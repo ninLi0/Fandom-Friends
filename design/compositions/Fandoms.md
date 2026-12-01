@@ -7,9 +7,10 @@ catalog and returns its shared tag and Wikimedia Commons picture when available.
 Choosing the same work again returns the same tag and updates its picture when one is available.
 The editor adds the tag to the draft and saves it in the usual way.
 
-[Adding a character](reaction:Fandoms.Characters.AddCharacter) requires a
-[fandom tag](view:Fandoms.Characters.FandomTag). The character is placed under
-its confirmed fandom before it becomes available for other bios and pairing searches.
+[Adding a character](reaction:Fandoms.Characters.AddCharacter) makes it available
+for other bios and pairing searches. The editor adds characters directly.
+An existing association is kept. An API caller may supply an
+[optional fandom tag](view:Fandoms.Characters.FandomTag) for a new character.
 
 If the catalog misses a work, a person can
 [request it for team review](reaction:Fandoms.Catalog.Request).

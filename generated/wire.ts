@@ -384,7 +384,7 @@ export type FandomFriendsWire = {
   };
   "/characters/add": {
     input: {
-      "fandomTag": Jsonify<OneOf<[AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["_above"]>[0], ["item"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["_canonical"]>[0], ["item"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_get"]>[0], ["tag"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["_canonical"]>>>, ["canonical"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_withName"]>>>, ["tag"]>]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["defineCharacter"]>[0], ["parent"]>]>>;
+      "fandomTag"?: Jsonify<OneOf<[AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["_above"]>[0], ["item"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["_canonical"]>[0], ["item"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_catalogCharacter"]>[0], ["tag"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_get"]>[0], ["tag"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["_canonical"]>>>, ["canonical"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_withName"]>>>, ["tag"]>]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["defineCharacter"]>[0], ["parent"]>]>>;
       "id": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["FandomCataloging"]["lookUpCharacter"]>[0], ["id"]>>;
       "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["use"]>[0], ["session"]>>;
     };
@@ -965,7 +965,7 @@ export type FandomFriendsHttp = {
   };
   "/characters/add": {
     input: {
-      "fandomTag": Jsonify<OneOf<[AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["_above"]>[0], ["item"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["_canonical"]>[0], ["item"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_get"]>[0], ["tag"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["_canonical"]>>>, ["canonical"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_withName"]>>>, ["tag"]>]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["defineCharacter"]>[0], ["parent"]>]>>;
+      "fandomTag"?: Jsonify<OneOf<[AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["_above"]>[0], ["item"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["_canonical"]>[0], ["item"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_catalogCharacter"]>[0], ["tag"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_get"]>[0], ["tag"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["_canonical"]>>>, ["canonical"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_withName"]>>>, ["tag"]>]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["defineCharacter"]>[0], ["parent"]>]>>;
       "id": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["FandomCataloging"]["lookUpCharacter"]>[0], ["id"]>>;
     };
     output: {

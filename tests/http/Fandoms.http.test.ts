@@ -55,7 +55,7 @@ test("search is read-only and a confirmed fandom can be shared and found by an a
   expect(found.body.people.map(({ handle }: { handle: string }) => handle)).toEqual(["genshin-fan"]);
 });
 
-test("characters are separate choices with a confirmed fandom, even when names match", async () => {
+test("existing character associations survive direct import, even when names match", async () => {
   const franchise: FandomCandidate = { id: "Q8337", name: "Harry Potter", description: "media franchise", aliases: [] };
   const harry: FandomCandidate = {
     id: "Q3244512", name: "Harry Potter", kind: "character", description: "fictional character",
@@ -96,10 +96,41 @@ test("characters are separate choices with a confirmed fandom, even when names m
   expect(added.body.tag.mainName).toBe("Harry Potter (character)");
   expect(added.body.tag.main).not.toBe(fandomTag);
   expect(added.body.tag.main).toBe(reserved.tag);
+  expect((await bob("/characters/add", { id: harry.id })).body).toEqual(added.body);
   expect((await bob("/characters/add", { id: harry.id, fandomTag: await app.tag("Frieren") })).body).toEqual(added.body);
   expect((await app.visitor("/tags/details", { tag: added.body.tag.main })).body)
     .toEqual({ picture: null, parents: [{ tag: fandomTag, name: "Harry Potter" }] });
   expect((await bob("/tags/suggest", { text: "Harry James Potter", limit: 10 })).body.tags[0].main).toBe(added.body.tag.main);
+});
+
+test("a character can be added directly and reused without assigning a fandom", async () => {
+  const gandalf: FandomCandidate = {
+    id: "Q8910", name: "Gandalf", kind: "character", description: "fictional wizard",
+    fandomName: "Tolkien's legendarium", aliases: ["Mithrandir"],
+  };
+  const app = await startApp(database(), {
+    fandomCatalog: {
+      async search() { return [gandalf]; },
+      async get(id) { return id === gandalf.id ? gandalf : undefined; },
+    },
+  });
+  expect((await app.visitor("/characters/add", { id: gandalf.id })).status).toBe(401);
+  const alice = await app.person("alice");
+  const bob = await app.person("bob");
+  const [first, second] = await Promise.all([
+    alice("/characters/add", { id: gandalf.id }),
+    bob("/characters/add", { id: gandalf.id }),
+  ]);
+  expect(first.status).toBe(200);
+  expect(second.status).toBe(200);
+  expect(first.body.fandomTag).toBeNull();
+  expect(second.body).toEqual(first.body);
+  const tag = first.body.tag.main;
+  expect((await bob("/tags/details", { tag })).body).toEqual({ picture: null, parents: [] });
+  expect((await bob("/tags/suggest", { text: "Mithrandir", limit: 10 })).body.tags[0].main).toBe(tag);
+  expect((await bob("/characters/add", { id: "Q123", fandomTag: tag })).body.code).toBe("CHARACTER_FANDOM_NOT_FOUND");
+  const { bio } = (await alice("/bios/start", { name: "My bio" })).body;
+  expect((await alice("/bios/tags/add", { bio, tag })).body.card.tags[0].under).toEqual([]);
 });
 
 test("an attributed picture from a reselected fandom appears on its existing cards", async () => {

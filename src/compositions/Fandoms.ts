@@ -1,5 +1,5 @@
 import { endpoint, receive, respond } from "@mit-sdg/sync-engine/boundary";
-import { no, view, where } from "@mit-sdg/sync-engine/language";
+import { is, no, view, where } from "@mit-sdg/sync-engine/language";
 import { isCatalogPicture } from "../catalog/picture.ts";
 import { concepts } from "../concepts.ts";
 import { interestsGroup } from "../seed/offered.ts";
@@ -24,8 +24,8 @@ const addInput = validator(
 
 const characterInput = validator(
   (value) => hasOnly(value, ["session", "id", "fandomTag"]) && fromCookie(value) &&
-    wikidataId(value.id) && text(value.fandomTag, 128),
-  "select a catalog character and a fandom",
+    wikidataId(value.id) && (value.fandomTag === null || text(value.fandomTag, 128)),
+  "select a catalog character and, optionally, a fandom tag",
 );
 
 const searchOutput = validator(
@@ -52,8 +52,9 @@ const addOutput = validator(
 );
 
 const characterOutput = validator(
-  (value) => hasOnly(value, ["tag", "fandomTag"]) && sharedTag(value.tag) && text(value.fandomTag, 128),
-  "response must contain the shared character tag and its fandom",
+  (value) => hasOnly(value, ["tag", "fandomTag"]) && sharedTag(value.tag) &&
+    (value.fandomTag === null || text(value.fandomTag, 128)),
+  "response must contain the shared character tag and its fandom if present",
 );
 
 const requestOutput = validator(
@@ -82,13 +83,18 @@ const Add = endpoint(
   { input: { required: ["session", "id"] }, validators: { input: addInput, output: addOutput } },
 );
 
-const FandomTag = view("(tag) is a fandom tag", ({ tag }) =>
-  where(
-    Tagging._get({ tag }),
-    Synonymizing._canonical({ item: tag }).is({ canonical: tag }),
-    no(Grouping._above({ item: tag })),
-    no(Tagging._withName({ name: interestsGroup }).is({ tag })),
-  ),
+const FandomTag = view(
+  "(tag) is blank or a fandom tag",
+  ({ tag }) => [
+    where(is.among(tag, [null])),
+    where(
+      Tagging._get({ tag }),
+      Synonymizing._canonical({ item: tag }).is({ canonical: tag }),
+      no(Grouping._above({ item: tag })),
+      no(Tagging._catalogCharacter({ tag })),
+      no(Tagging._withName({ name: interestsGroup }).is({ tag })),
+    ),
+  ],
 ).holds();
 
 const AddCharacter = endpoint(
@@ -103,12 +109,12 @@ const AddCharacter = endpoint(
           .then(Grouping.ensureParents({ item: tag, parents }).responds({}))
           .then(Tagging.publishCharacter({ tag }).responds({ name: savedName, parent: savedParent }))
           .then(respond({ tag: { tag, name: savedName, main: tag, mainName: savedName }, fandomTag: savedParent }))
-          .named("chosen-fandom"),
+          .named("catalog-character"),
         where(no(FandomTag({ tag: fandomTag })))
           .then(respond({ error: "CHARACTER_FANDOM_NOT_FOUND" }))
           .named("invalid-fandom"),
       ),
-  { input: { required: ["session", "id", "fandomTag"] }, validators: { input: characterInput, output: characterOutput } },
+  { input: { required: ["session", "id"], defaults: { fandomTag: null } }, validators: { input: characterInput, output: characterOutput } },
 );
 
 const Request = endpoint(

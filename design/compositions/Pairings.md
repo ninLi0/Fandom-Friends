@@ -7,8 +7,9 @@ Both curated and imported character tags can be found. Suggestions leave the
 database alone.
 
 [Picking a pairing](reaction:Pairings.Tags.Add) looks up
-[its characters](view:Pairings.Tags.PairingParents) and checks that each has
-[a fandom](view:Pairings.Tags.HasCharacterFandom). It reuses
+[its characters](view:Pairings.Tags.PairingParents). Curated characters must
+still [belong to their expected fandom](view:Pairings.Tags.MatchesCharacterFandom).
+Imported characters can be paired with or without a fandom. The app reuses
 [an existing tag](view:Pairings.Tags.StoredPairing), including an older
 generated tag. For a new pairing, the two character placements are set
 before the tag becomes available. Its identity comes from the characters so
@@ -32,9 +33,6 @@ pairingChoices(text: String, matches: CharacterMatches) : PairingChoices
 
 pairingDetails(characters: CharacterNames, matches: CharacterMatches) : PairingDetails
   Resolves the selected display names to the pairing's name, alternate names, parent identities, and any expected curated fandom.
-
-pairingFandomMatches(expected: String | null, actual: String) : FandomMatch
-  A curated character's fandom must match its expected fandom. An imported character may belong to any recorded fandom.
 
 pairingTagSource(first: Tagging.Tag, second: Tagging.Tag, existing: Tagging.Tag) : PairingSource
   The tag and source identities for two character tags, the same in either order. The tag is the existing pairing if supplied.

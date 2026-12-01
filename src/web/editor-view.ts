@@ -9,21 +9,13 @@ export const categories = [
   { id: "pairing", label: "Pairings" }, { id: "interest", label: "Interests & activities" },
 ] as const;
 
-type CatalogChoice = { id: string; name: string; description: string; kind: "fandom" | "character"; picture: CatalogPicture | null; fandomName: string | null };
+type CatalogChoice = { id: string; name: string; description: string; kind: "fandom" | "character"; picture: CatalogPicture | null };
 type PairingChoice = { name: string; characters: string[] };
 type KnownPairing = Pick<Tag, "name" | "parents">;
 type SearchResults<T> =
   | { status: "idle" | "loading" }
   | { status: "ready"; matches: T[] }
   | { status: "error"; message: string };
-
-interface ParentChoice { id: string; name: string; description: string; picture?: CatalogPicture | null; fromCatalog: boolean }
-
-export interface CharacterParentSearch {
-  character: CatalogChoice;
-  text: string;
-  results: SearchResults<ParentChoice>;
-}
 
 export interface EditorTagSearch {
   query: string;
@@ -32,7 +24,6 @@ export interface EditorTagSearch {
   pairings: SearchResults<PairingChoice>;
   selectedPairings: readonly KnownPairing[];
   fandoms: SearchResults<CatalogChoice>;
-  parent: CharacterParentSearch | null;
   pending: "add-fandom" | "add-character" | "request-fandom" | "add-pairing" | null;
   requested: boolean;
 }
@@ -41,7 +32,7 @@ export function pairingChoiceKey(characters: readonly string[]): string {
   return JSON.stringify([...characters].sort());
 }
 
-export function tagSearchView({ query, examples, local, pairings, selectedPairings, fandoms, parent, pending, requested }: EditorTagSearch, selected: string[]) {
+export function tagSearchView({ query, examples, local, pairings, selectedPairings, fandoms, pending, requested }: EditorTagSearch, selected: string[]) {
   function categoryLabel(category: Category) {
     return categories.find((item) => item.id === category)?.label ?? "";
   }
@@ -87,36 +78,14 @@ export function tagSearchView({ query, examples, local, pairings, selectedPairin
     category === "fandom" && [name, ...aliases].some((label) => label.toLocaleLowerCase() === text),
   );
   const lookupLabel = foundFandom ? "Search for another fandom or character" : "Search for fandoms and characters";
-  if (!text) return { suggestions, fandoms: "", parentOptions: "", announcement: "", lookupLabel };
-
-  if (parent) {
-    const { character, results } = parent;
-    let announcement = "";
-    let parentOptions = "";
-    if (pending === "add-character") announcement = "Adding character…";
-    else if (results.status === "loading") announcement = "Searching for fandoms…";
-    else if (results.status === "error") announcement = results.message;
-    else if (results.status === "ready" && !results.matches.length) announcement = "No matching fandoms. Try another title.";
-    if (announcement) parentOptions += `<p class="tag-empty">${e(announcement)}</p>`;
-    if (results.status === "ready" && results.matches.length) {
-      parentOptions += `<div class="tag-suggestions" role="group" aria-label="Fandom choices">${results.matches.map(({ id, name, description, picture, fromCatalog }) => option(fromCatalog ? "choose-catalog-parent" : "choose-local-parent", id, name, description, fromCatalog ? "Wikidata" : "Existing fandom", picture)).join("")}</div>`;
-      if (!announcement) announcement = `${results.matches.length} fandom ${results.matches.length === 1 ? "choice" : "choices"}.`;
-    }
-    const fandoms = `<div class="character-parent-search">
-      <label class="field-label" for="editor-parent-search">Choose a fandom for ${e(character.name)}</label>
-      <input class="input tag-search" id="editor-parent-search" type="search" maxlength="200" autocomplete="off" placeholder="Search for a fandom…" value="${e(parent.text)}" aria-controls="editor-parent-options"${pending ? " disabled" : ""}>
-      <div id="editor-parent-options">${parentOptions}</div>
-      <button type="button" class="button ghost small" data-action="cancel-character"${pending ? " disabled" : ""}>Back to catalog results</button>
-    </div>`;
-    return { suggestions, fandoms, parentOptions, announcement, lookupLabel };
-  }
+  if (!text) return { suggestions, fandoms: "", announcement: "", lookupLabel };
 
   const loading = fandoms.status === "loading";
   const button = fandoms.status === "ready" ? "" : `<button type="button" class="button secondary small" data-action="search-fandoms"${loading || pending ? " disabled" : ""}>${loading ? "Searching Wikidata…" : lookupLabel}</button>`;
   let results = "";
   if (fandoms.status === "ready") {
     results = fandoms.matches.length
-      ? `<div class="tag-suggestions" role="group" aria-label="Wikidata results">${fandoms.matches.map(({ id, name, description, kind, picture }) => option(kind === "character" ? "choose-character" : "add-fandom", id, name, description, kind === "character" ? "Character" : "Fandom", picture)).join("")}</div>`
+      ? `<div class="tag-suggestions" role="group" aria-label="Wikidata results">${fandoms.matches.map(({ id, name, description, kind, picture }) => option(kind === "character" ? "add-character" : "add-fandom", id, name, description, kind === "character" ? "Character" : "Fandom", picture)).join("")}</div>`
       : '<p class="tag-empty">No fandoms or characters found on Wikidata.</p>';
     results += requested
       ? '<p class="help-text">Fandom request submitted for review.</p>'
@@ -125,8 +94,8 @@ export function tagSearchView({ query, examples, local, pairings, selectedPairin
     results = `<p class="tag-empty">${e(fandoms.message)}</p>`;
   }
   let announcement = "";
-  if (pending === "add-fandom") {
-    announcement = "Adding fandom…";
+  if (pending === "add-fandom" || pending === "add-character") {
+    announcement = pending === "add-character" ? "Adding character…" : "Adding fandom…";
     results = `<p class="help-text">${announcement}</p>${results}`;
   } else if (pending === "request-fandom") announcement = "Sending fandom request…";
   else if (requested) announcement = "Fandom request submitted for review.";
@@ -136,7 +105,7 @@ export function tagSearchView({ query, examples, local, pairings, selectedPairin
     const count = fandoms.matches.length;
     announcement = count ? `${count} ${count === 1 ? "result" : "results"} found on Wikidata.` : "No fandoms or characters found on Wikidata.";
   }
-  return { suggestions, fandoms: `${button}${results}`, parentOptions: "", announcement, lookupLabel };
+  return { suggestions, fandoms: `${button}${results}`, announcement, lookupLabel };
 }
 
 export interface EditorViewState {
@@ -147,6 +116,13 @@ export interface EditorViewState {
   user: User;
   dirty: boolean;
   tagSearch: EditorTagSearch;
+}
+
+export function renderEditorPreview(draft: Draft, catalog: Catalog, handle: string | null, publication: Publication | null): string {
+  return renderCard({
+    ...draft, look: effectiveLook(draft, catalog), handle,
+    listed: publication?.item === draft.id && publication?.listed,
+  }, catalog);
 }
 
 export function editorView({ draft, catalog, bios, publication, user, dirty, tagSearch }: EditorViewState) {
@@ -177,13 +153,13 @@ function cardColorPicker(palette: string): string {
     const check = selected ? `; --swatch-check: ${swatchCheckColor(swatch)}` : "";
     return `<button type="button" class="card-color-swatch" data-action="pick-card-color" data-id="${swatch}"
         aria-label="${e(label)}" title="${e(label)}" aria-pressed="${selected}" tabindex="${swatch === start ? 0 : -1}">
-      <span class="card-color-dot" style="--swatch-color: ${swatch}${check}" aria-hidden="true"></span>
+      <span class="card-color-sample" style="--swatch-color: ${swatch}${check}" aria-hidden="true"></span>
     </button>`;
   }).join("");
   return `<div id="card-color-picker" class="card-color-picker">
     <button type="button" id="card-color-toggle" class="choice-button card-color-toggle" data-action="toggle-card-color"
       aria-label="Color, ${color}" aria-controls="card-color-popover" aria-expanded="false">
-      <span class="card-color-dot" style="--swatch-color: ${color}" aria-hidden="true"></span>Color
+      <span class="card-color-sample" style="--swatch-color: ${color}" aria-hidden="true"></span>Color
     </button>
     <div id="card-color-popover" class="card-color-popover" hidden>
       <div class="card-color-swatches" role="group" aria-label="Preset colors" aria-describedby="card-color-keys"
@@ -217,7 +193,7 @@ function renderFields(search: ReturnType<typeof tagSearchView>): string {
     <section class="panel">
       <div class="panel-heading"><div><h2>Layout</h2></div><button class="button ghost small" data-action="reset-style">Reset font & color</button></div>
       <p class="field-label">Layout</p><div class="template-options" role="group" aria-label="Card layout">${catalog.templates.filter((item) => ["poster", "columns", "minimal"].includes(item.layout)).map((item) => `<button id="template-${e(item.id)}" class="template-option ${draft.templateId === item.id ? 'selected' : ''}" data-action="template" data-id="${e(item.id)}" aria-pressed="${draft.templateId === item.id}"><span class="template-mini ${e(item.layout)}" aria-hidden="true"><span></span><span></span><span></span></span><span class="template-name">${e(item.name)}</span></button>`).join('')}</div>
-      <p class="field-label">Font</p><div class="choice-row" role="group" aria-label="Card font">${catalog.fonts.map((font) => `<button id="font-${e(font)}" class="choice-button ${look.font === font ? 'selected' : ''}" data-action="font" data-id="${e(font)}" aria-pressed="${look.font === font}">${e(font)}</button>`).join('')}</div>
+      <p class="field-label">Font</p><div class="choice-row font-choices" role="group" aria-label="Card font">${catalog.fonts.map((font) => `<button id="font-${e(font)}" class="choice-button ${look.font === font ? 'selected' : ''}" data-action="font" data-id="${e(font)}" data-font="${e(font)}" aria-pressed="${look.font === font}">${e(font)}</button>`).join('')}</div>
       ${cardColorPicker(look.palette)}
       <p class="help-text">Your font and color choices carry over when you switch layouts.</p>
     </section>
@@ -225,10 +201,6 @@ function renderFields(search: ReturnType<typeof tagSearchView>): string {
       <span class="save-status" id="save-status" role="status">${dirty ? 'Unsaved changes' : ''}</span>
       <div class="save-actions">${draft.id ? '<button class="button ghost small" data-action="delete-bio">Delete</button><button class="button secondary" data-action="save-as-new">Save as new</button>' : ''}<button class="button primary" data-action="save" aria-keyshortcuts="Meta+S Control+S">Save bio</button></div>
     </div>`;
-}
-
-function previewCard(): string {
-  return renderCard({ ...draft!, look: effectiveLook(draft!, catalog), handle: user?.handle, listed: publication?.item === draft?.id && publication?.listed }, catalog);
 }
 
 function publishingPanel(): string {
@@ -249,7 +221,7 @@ function tagSelection(ids: string[], context: 'editor' | 'discover'): string {
 
   const search = tagSearchView(tagSearch, draft.tagIds);
   const fields = renderFields(search);
-  const preview = previewCard();
+  const preview = renderEditorPreview(draft, catalog, user.handle, publication);
   const aside = `<div class="preview-label"><span>LIVE PREVIEW</span></div><div id="card-preview" class="preview-stage">${preview}</div><p class="preview-footer">Only one saved bio is public at a time. The rest stay yours.</p><section class="panel publish-panel">${publishingPanel()}</section>`;
   return {
     html: `<div class="page editor-page"><div class="editor-layout"><div class="editor-main">${renderBioTabs()}<div class="editor-fields">${fields}</div></div><aside class="editor-aside">${aside}</aside></div></div>`,

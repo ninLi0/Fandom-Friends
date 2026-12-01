@@ -1,5 +1,5 @@
 import { endpoint, receive, respond } from "@mit-sdg/sync-engine/boundary";
-import { compute, no, view, where, whether } from "@mit-sdg/sync-engine/language";
+import { compute, is, no, view, where, whether } from "@mit-sdg/sync-engine/language";
 import { computations, concepts } from "../concepts.ts";
 import { fromCookie, hasOnly, record, text, validator } from "./validators.ts";
 
@@ -34,17 +34,19 @@ const addOutput = validator(
   "response must contain the shared pairing tag",
 );
 
-/** A curated character has its expected fandom. An imported character has at least one fandom. */
-const HasCharacterFandom = view(
-  "the character (tag) has a fandom matching (expected)",
-  ({ tag, expected }, _outputs, { fandom, actual }) => where(
-    Grouping._above({ item: tag }).is({ broader: fandom, direct: true }),
-    Tagging._get({ tag: fandom }).is({ name: actual }),
-    compute(computations.pairingFandomMatches, { expected, actual }, { matches: true }),
-  ),
+/** Curated characters must still belong to their expected fandom. */
+const MatchesCharacterFandom = view(
+  "the character (tag) satisfies its expected fandom (expected)",
+  ({ tag, expected }, _outputs, { fandom }) => [
+    where(is.among(expected, [null])),
+    where(
+      Grouping._above({ item: tag }).is({ broader: fandom, direct: true }),
+      Tagging._get({ tag: fandom }).is({ name: expected }),
+    ),
+  ],
 ).holds();
 
-/** Both parents are existing character tags under their recorded fandoms. */
+/** Both parents are existing character tags, with the recorded placement for curated characters. */
 const PairingParents = view(
   "the pairing and parents for (characters)",
   ({ characters }, { name, first, second, aliases }, { names, curatedNames, matches, firstFandom, secondFandom }) =>
@@ -54,8 +56,8 @@ const PairingParents = view(
       compute(computations.pairingDetails, { characters, matches }, {
         found: true, name, aliases, first, second, firstFandom, secondFandom,
       }),
-      HasCharacterFandom({ tag: first, expected: firstFandom }),
-      HasCharacterFandom({ tag: second, expected: secondFandom }),
+      MatchesCharacterFandom({ tag: first, expected: firstFandom }),
+      MatchesCharacterFandom({ tag: second, expected: secondFandom }),
     ),
 ).optional();
 
@@ -126,4 +128,4 @@ const UnknownPairing = endpoint(
       .then(respond({ error: "PAIRING_NOT_FOUND" })),
 );
 
-export const composition = { Tags: { HasCharacterFandom, PairingParents, StoredPairing, Suggest, Add, UnknownPairing } };
+export const composition = { Tags: { MatchesCharacterFandom, PairingParents, StoredPairing, Suggest, Add, UnknownPairing } };

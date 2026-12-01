@@ -116,7 +116,7 @@ Every call is a `POST` under `/api` with a JSON body. The session is a cookie th
 | `/tags/details` | `tag` | `picture`, `parents` | anyone |
 | `/fandoms/search` | `text` | `candidates`: catalog titles, characters, and available picture credits | signed in |
 | `/fandoms/add` | Wikidata `id` | `tag`, `picture` | signed in |
-| `/characters/add` | Wikidata `id`, `fandomTag` | `tag`, `fandomTag` | signed in |
+| `/characters/add` | Wikidata `id`, optional `fandomTag` | `tag`, `fandomTag` | signed in |
 | `/fandoms/request` | `name` | `requested` | signed in |
 | `/pairings/suggest` | `text` | `candidates`: each `name`, `characters` | signed in |
 | `/pairings/add` | `characters`: two canonical character names | `tag`: the shared pairing tag | signed in |
@@ -156,7 +156,7 @@ Edits stay in the browser's draft and live preview until **Save bio** or **Save 
 
 Choosing a Wikidata result creates or reuses the shared tag immediately. Saving the bio attaches it to that bio. If a work is missing, **Request a fandom** records it for team review. To see requests in MongoDB, run `db.getCollection("fandomcataloging.requests").find().sort({ requestedAt: 1 })` in the app database. The team can add reviewed titles to the starter vocabulary.
 
-For character results, choose a fandom before adding the character. A fandom result with a reusable Wikimedia Commons picture shows its picture and credit in the picker and on the bio card. Selecting an earlier fandom result again can add its picture to existing bios.
+Choose a character result to add it to the bio draft. A fandom result with a reusable Wikimedia Commons picture shows its picture and credit in the picker and on the bio card. Selecting an earlier fandom result again can add its picture to existing bios.
 
 Typing two character names such as `Fern Stark` suggests `Fern/Stark`. Both starter and imported characters work. Choosing a pairing creates the shared tag if needed and places it under both characters. The same tag works in discovery once the bio is saved and listed.
 

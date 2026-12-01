@@ -1,10 +1,18 @@
 import { expect, test } from "bun:test";
-import type { FandomCandidate } from "../../src/catalog/wikidata.ts";
+import type { FandomCandidate, FandomCatalog } from "../../src/catalog/wikidata.ts";
 import { startApp, testTags } from "../support/app.ts";
 import { useTestDatabase } from "../support/database.ts";
 
 const database = useTestDatabase();
 const noPairings = testTags.filter(({ name }) => name !== "Fern/Stark");
+const importedCharacters: FandomCandidate[] = [
+  { id: "Q1001", name: "Falin Touden", aliases: ["ファリン"], description: "fictional character", kind: "character" },
+  { id: "Q1002", name: "Marcille Donato", aliases: [], description: "fictional character", kind: "character" },
+];
+const fandomCatalog: FandomCatalog = {
+  async search() { return importedCharacters; },
+  async get(id) { return importedCharacters.find((character) => character.id === id); },
+};
 
 test("search leaves the vocabulary alone and concurrent picks create one discoverable pairing", async () => {
   const app = await startApp(database(), { tags: noPairings });
@@ -76,19 +84,12 @@ test("only signed-in users can choose two distinct available characters", async 
 });
 
 test("imported characters can be paired by alias and keep their ancestry on a bio", async () => {
-  const characters: FandomCandidate[] = [
-    { id: "Q1001", name: "Falin Touden", aliases: ["ファリン"], description: "fictional character", kind: "character" },
-    { id: "Q1002", name: "Marcille Donato", aliases: [], description: "fictional character", kind: "character" },
-  ];
-  const app = await startApp(database(), { fandomCatalog: {
-    async search() { return characters; },
-    async get(id) { return characters.find((character) => character.id === id); },
-  } });
+  const app = await startApp(database(), { fandomCatalog });
   const alice = await app.person("alice");
   const fandomTag = await app.tag("Dungeon Meshi");
   const text = "Marcille × ファリン";
   expect((await alice("/pairings/suggest", { text })).body).toEqual({ candidates: [] });
-  for (const { id } of characters) {
+  for (const { id } of importedCharacters) {
     expect((await alice("/characters/add", { id, fandomTag })).status).toBe(200);
   }
 
@@ -113,5 +114,30 @@ test("imported characters can be paired by alias and keep their ancestry on a bi
   expect(saved.status).toBe(200);
   expect(saved.body.card.tags[0].under.map(({ name, direct }: { name: string; direct: boolean }) => [name, direct]).sort()).toEqual([
     ["Dungeon Meshi", false], ["Falin Touden", true], ["Marcille Donato", true],
+  ]);
+});
+
+test("two imported characters can be paired without a fandom", async () => {
+  const app = await startApp(database(), { fandomCatalog });
+  const alice = await app.person("alice");
+  for (const { id } of importedCharacters) {
+    const result = await alice("/characters/add", { id });
+    expect(result.status).toBe(200);
+    expect(result.body.fandomTag).toBeNull();
+  }
+
+  const characters = ["Falin Touden", "Marcille Donato"];
+  const pairingName = characters.join("/");
+  const found = await alice("/pairings/suggest", { text: "ファリン Marcille" });
+  expect(found.status).toBe(200);
+  expect(found.body).toEqual({ candidates: [{ name: pairingName, characters }] });
+
+  const added = await alice("/pairings/add", { characters });
+  expect(added.status).toBe(200);
+  const started = await alice("/bios/start", { name: "Standalone pairing" });
+  const saved = await alice("/bios/tags/add", { bio: started.body.bio, tag: added.body.tag.tag });
+  expect(saved.status).toBe(200);
+  expect(saved.body.card.tags[0].under.map(({ name, direct }: { name: string; direct: boolean }) => [name, direct]).sort()).toEqual([
+    ["Falin Touden", true], ["Marcille Donato", true],
   ]);
 });

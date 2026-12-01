@@ -39,7 +39,7 @@ a set of Items with
   a tags set of Tags
 
 Rule: A sourced tag has an external identity and may have alternate names. That identity selects one tag.
-Rule: A sourced character reserves one parent. Reads and attachment ignore the character until it is published.
+Rule: A sourced character can have an initial parent. Reads and attachment ignore the character until it is published.
 ```
 
 ## Actions
@@ -65,8 +65,8 @@ defineSourced (source: String, name: String, aliases: Names, qualifier: String, 
     if the name is taken, add the qualifier or source identifier to the displayed name and keep name as an alias
     returns tag, name, picture
 
-defineCharacter (source: String, name: String, aliases: Names, qualifier: String, parent: Tag) : returns (tag: Tag, parents: Parents)
-  where the source belongs to a tag without a character parent
+defineCharacter (source: String, name: String, aliases: Names, qualifier: String, parent?: Tag | null) : returns (tag: Tag, parents: Parents)
+  where the source belongs to another type of tag
   then
     refuses TAG_NOT_FOUND "There is no such tag."
   where the source has a character
@@ -74,11 +74,11 @@ defineCharacter (source: String, name: String, aliases: Names, qualifier: String
     returns tag, parents
   where no tag exists for source
   then
-    reserve a sourced character tag and its first parent, leaving the character pending
+    reserve a sourced character tag and any supplied parent, leaving the character pending
     returns tag, parents
 
-publishCharacter (tag: Tag) : returns (tag: Tag, name: String, parent: Tag)
-  where tag is unknown or has no character parent
+publishCharacter (tag: Tag) : returns (tag: Tag, name: String, parent: Tag | null)
+  where tag is unknown or is another type of tag
   then
     refuses TAG_NOT_FOUND "There is no such tag."
   where tag is a reserved character
@@ -142,6 +142,8 @@ _named (names: Names) : many (tag: Tag, name: String)
   answers tags with an exact stored name in names, in identity order
 _withName (name: String) : many (tag: Tag, name: String)
   answers tags with the exact stored name, in identity order
+_catalogCharacter (tag: Tag) : optional (tag: Tag)
+  answers the tag identity for a published character from the catalog
 _characters (names: Names, curatedNames: Names) : one (matches: Characters)
   answers published sourced characters matching normalized names, alternate names, or the first word of a multiword name, along with curated tags with the requested exact names
   orders matches by tag identity

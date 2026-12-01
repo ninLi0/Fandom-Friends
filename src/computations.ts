@@ -64,10 +64,6 @@ export function pairingDetails({ characters, matches }: { characters: string[]; 
   };
 }
 
-export function pairingFandomMatches({ expected, actual }: { expected: string | null; actual: string }) {
-  return { matches: expected === null || expected === actual };
-}
-
 export function pairingTagSource({ first, second, existing }: { first: Tag; second: Tag; existing: Tag | null }) {
   const source = `pairing:${[first, second].sort().join(":")}`;
   return { source, tag: existing ?? sourcedTagId(source), parents: [first, second] };

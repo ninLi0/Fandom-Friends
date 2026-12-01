@@ -10,6 +10,11 @@ import { isSourcedCharacter, isSourcedFandom, type Catalog, type CatalogPicture,
 /** The row of prints holds at most this many places; with more pictures the last place says how many are left. */
 const PRINTS = 6;
 
+type PictureShape = "portrait" | "square" | "landscape" | "wide";
+
+// The editor rebuilds the preview as its fields change. Reuse the shape once an image has loaded.
+const pictureShapes = new Map<string, PictureShape>();
+
 const escape = (value: string): string =>
   value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
@@ -42,17 +47,18 @@ function curatedPictures(tag: Tag, catalog: Catalog) {
 /** The row of prints under the name: each tag's own picture, in the order the card lists its tags. */
 export function pictureRow(tags: readonly Tag[]): string {
   const prints = tags.flatMap((tag) => {
+    if (tag.picture) {
+      const print = catalogPictureImage(tag.picture, "card-picture-image", tag.name);
+      const shape = pictureShapes.get(tag.picture.url) ?? "landscape";
+      if (print) return [`<figure class="card-picture card-picture-imported" data-picture-shape="${shape}">${print}</figure>`];
+    }
     const picture = hasCuratedArt(tag) ? pictureOf(tag.name) : undefined;
-    const print = tag.picture ? catalogPictureImage(tag.picture, "card-picture-image sourced-picture", tag.name) : "";
-    if (print) return [print];
-    return picture ? [image("card-picture-image", picture.image, tag.name)] : [];
+    return picture ? [`<figure class="card-picture">${image("card-picture-image", picture.image, tag.name)}</figure>`] : [];
   });
   if (prints.length === 0) return "";
   const shown = prints.length > PRINTS ? prints.slice(0, PRINTS - 1) : prints;
   const more = prints.length - shown.length;
-  return `<div class="card-pictures">${shown
-    .map((print) => `<figure class="card-picture">${print}</figure>`)
-    .join("")}${more ? `<p class="card-picture card-picture-more" aria-label="and ${more} more">+${more}</p>` : ""}</div>`;
+  return `<div class="card-pictures">${shown.join("")}${more ? `<p class="card-picture card-picture-more" aria-label="and ${more} more">+${more}</p>` : ""}</div>`;
 }
 
 /** The small round pictures before a tag's name: its own, or for a pairing its two characters'. */
@@ -79,11 +85,28 @@ export function pictureCreditLine(tags: readonly Tag[], catalog: Catalog): strin
   return credits.length ? `<div class="card-credit">${credits.map((credit) => `<p>${credit}</p>`).join("")}</div>` : "";
 }
 
-/**
- * Takes a picture off the card when it cannot be loaded, so a card never shows a broken image.
- * Call once. A load failure does not bubble, so this listens on the way down instead.
- */
+function sizeImportedPicture(loaded: HTMLImageElement): void {
+  const frame = loaded.closest<HTMLElement>(".card-picture-imported");
+  if (!frame || !loaded.naturalWidth || !loaded.naturalHeight) return;
+
+  const ratio = loaded.naturalWidth / loaded.naturalHeight;
+  let shape: PictureShape = "portrait";
+  if (ratio >= 2.2) shape = "wide";
+  else if (ratio >= 1.2) shape = "landscape";
+  else if (ratio >= 0.85) shape = "square";
+
+  frame.dataset.pictureShape = shape;
+  const source = loaded.getAttribute("src");
+  if (source) pictureShapes.set(source, shape);
+}
+
+/** Sizes imported pictures when loaded and removes broken pictures. Call once to capture both events. */
 export function hideBrokenCardPictures(root: Document = document): void {
+  root.addEventListener("load", (event) => {
+    if (event.target instanceof HTMLImageElement) sizeImportedPicture(event.target);
+  }, true);
+  root.querySelectorAll<HTMLImageElement>(".card-picture-imported .card-picture-image").forEach(sizeImportedPicture);
+
   root.addEventListener(
     "error",
     (event) => {
@@ -115,13 +138,20 @@ export const cardPictureStyles = `
 .card.bio-card .card-picture:nth-child(2n) { transform: rotate(1.6deg) translateY(4px); }
 .card.bio-card .card-picture:nth-child(3n) { transform: rotate(-.7deg) translateY(-2px); }
 .card.bio-card .card-picture-image { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 18%; }
+.card.bio-card .card-pictures:has(.card-picture-imported) { flex-wrap: wrap; align-items: center; row-gap: 14px; }
+.card.bio-card :where(.card-pictures:has(.card-picture-imported)) .card-picture { flex-basis: 52px; }
+.card.bio-card .card-picture-imported .card-picture-image { object-position: center; }
+.card.bio-card .card-picture-imported[data-picture-shape="square"] { flex: 1.15 1 60px; max-width: min(114px, 100%); aspect-ratio: 1; }
+.card.bio-card .card-picture-imported[data-picture-shape="landscape"] { flex: 1.5 1 76px; max-width: min(144px, 100%); aspect-ratio: 3 / 2; }
+.card.bio-card .card-picture-imported[data-picture-shape="wide"] { display: grid; place-items: center; flex: 1.7 1 86px; max-width: min(164px, 100%); min-height: 32px; aspect-ratio: auto; }
+.card.bio-card .card-picture-imported[data-picture-shape="wide"] .card-picture-image { height: auto; max-height: 64px; object-fit: contain; padding: 2px 4px; }
 .card.bio-card .card-picture-more { display: grid; place-items: center; color: var(--card-accent); font-size: 15px; font-weight: 750; line-height: 1; }
 .card.bio-card .card-tag.has-picture { display: inline-flex; align-items: center; gap: 7px; }
 .card.bio-card:is([data-layout="minimal"],[data-layout="Spotlight"]) .card-tag.has-picture:not(:last-child)::after { margin-left: -7px; }
 .card.bio-card .card-avatars { display: inline-flex; flex: none; }
 .card.bio-card .card-avatar { display: block; width: 28px; height: 28px; max-width: none; border-radius: 50%; object-fit: cover; object-position: center 12%; border: 2px solid #fff; background: var(--card-soft); box-shadow: 0 0 0 1px var(--card-line); }
 .card.bio-card .card-avatar + .card-avatar { margin-left: -10px; }
-.card.bio-card .sourced-picture { object-fit: contain; object-position: center; }
+.card.bio-card .card-avatar.sourced-picture { object-fit: contain; object-position: center; }
 .card.bio-card .card-credit { margin: 20px 0 0; font-size: 10px; line-height: 1.5; color: var(--card-accent); position: relative; z-index: 1; }
 .card.bio-card .card-credit p { margin: 0; }
 .card.bio-card .card-credit a { color: inherit; }

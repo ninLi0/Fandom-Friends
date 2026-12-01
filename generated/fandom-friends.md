@@ -208,9 +208,9 @@ Defined in [Tagging](../design/concepts/Tagging.md), line 1.
 - `define(name: String) : returns (tag: Tag)`
   - Refuses `INVALID_TAG_NAME`: A tag name must not be blank and must be at most 64 characters.
 - `defineSourced(source: String, name: String, aliases: Names, qualifier: String, picture?: Picture | null) : returns (tag: Tag, name: String, picture: Picture)`
-- `defineCharacter(source: String, name: String, aliases: Names, qualifier: String, parent: Tag) : returns (tag: Tag, parents: Parents)`
+- `defineCharacter(source: String, name: String, aliases: Names, qualifier: String, parent?: Tag | null) : returns (tag: Tag, parents: Parents)`
   - Refuses `TAG_NOT_FOUND`: There is no such tag.
-- `publishCharacter(tag: Tag) : returns (tag: Tag, name: String, parent: Tag)`
+- `publishCharacter(tag: Tag) : returns (tag: Tag, name: String, parent: Tag | null)`
   - Refuses `TAG_NOT_FOUND`: There is no such tag.
 - `rename(tag: Tag, name: String) : returns (tag: Tag)`
   - Refuses `TAG_NOT_FOUND`: There is no such tag.
@@ -228,6 +228,7 @@ Defined in [Tagging](../design/concepts/Tagging.md), line 1.
 - `_suggest(text: String, limit?: Number | null) : many (tag: Tag, name: String)`
 - `_named(names: Names) : many (tag: Tag, name: String)`
 - `_withName(name: String) : many (tag: Tag, name: String)`
+- `_catalogCharacter(tag: Tag) : optional (tag: Tag)`
 - `_characters(names: Names, curatedNames: Names) : one (matches: Characters)`
 - `_get(tag: Tag) : optional (name: String)`
 - `_picture(tag: Tag) : optional (picture: Picture)`
@@ -289,11 +290,10 @@ Defined in [Templating](../design/concepts/Templating.md), line 1.
 
 ## Computations
 
-- `pairingChoices(text: String, matches: CharacterMatches) : PairingChoices` — [Pairings](../design/compositions/Pairings.md), line 30.
-- `pairingDetails(characters: CharacterNames, matches: CharacterMatches) : PairingDetails` — [Pairings](../design/compositions/Pairings.md), line 33.
-- `pairingFandomMatches(expected: String | null, actual: String) : FandomMatch` — [Pairings](../design/compositions/Pairings.md), line 36.
-- `pairingLookupNames(text?: String, characters?: CharacterNames) : PairingLookup` — [Pairings](../design/compositions/Pairings.md), line 27.
-- `pairingTagSource(first: Tagging.Tag, second: Tagging.Tag, existing: Tagging.Tag) : PairingSource` — [Pairings](../design/compositions/Pairings.md), line 39.
+- `pairingChoices(text: String, matches: CharacterMatches) : PairingChoices` — [Pairings](../design/compositions/Pairings.md), line 31.
+- `pairingDetails(characters: CharacterNames, matches: CharacterMatches) : PairingDetails` — [Pairings](../design/compositions/Pairings.md), line 34.
+- `pairingLookupNames(text?: String, characters?: CharacterNames) : PairingLookup` — [Pairings](../design/compositions/Pairings.md), line 28.
+- `pairingTagSource(first: Tagging.Tag, second: Tagging.Tag, existing: Tagging.Tag) : PairingSource` — [Pairings](../design/compositions/Pairings.md), line 37.
 - `searchedTagAt(tags: TagList, at: Number) : SearchedTag` — [Discovery](../design/compositions/Discovery.md), line 29.
 - `searchedTags(tags: TagList) : TagList` — [Discovery](../design/compositions/Discovery.md), line 26.
 
@@ -377,17 +377,19 @@ Authored path: `Discovery.Matching.LacksASearchedTag`.
     no view "(bio) counts as having (main)" with (bio) has (main)
 ```
 
-### (tag) is a fandom tag
+### (tag) is blank or a fandom tag
 
 Authored path: `Fandoms.Characters.FandomTag`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 11.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 13.
 
 ```view
-(tag) is a fandom tag — inputs (tag); outputs (); bindings ()
+(tag) is blank or a fandom tag — inputs (tag); outputs (); bindings ()
+  where tag is among [null]
   where
     Tagging._get (tag)
     Synonymizing._canonical (item: tag) has (canonical: tag)
     no Grouping._above (item: tag)
+    no Tagging._catalogCharacter (tag)
     no Tagging._withName (name: "Interests") has (tag)
 ```
 
@@ -403,17 +405,17 @@ the bio shown at (handle) — inputs (handle); outputs (bio); bindings (person) 
     Publishing._published (publisher: person) has (item: bio)
 ```
 
-### the character (tag) has a fandom matching (expected)
+### the character (tag) satisfies its expected fandom (expected)
 
-Authored path: `Pairings.Tags.HasCharacterFandom`.
+Authored path: `Pairings.Tags.MatchesCharacterFandom`.
 - Covered by [Pairings](../design/compositions/Pairings.md), line 11.
 
 ```view
-the character (tag) has a fandom matching (expected) — inputs (tag, expected); outputs (); bindings (fandom, actual)
+the character (tag) satisfies its expected fandom (expected) — inputs (tag, expected); outputs (); bindings (fandom)
+  where expected is among [null]
   where
     Grouping._above (item: tag) has (broader: fandom, direct: true)
-    Tagging._get (tag: fandom) has (name: actual)
-    (matches: true) is pairingFandomMatches (actual, expected)
+    Tagging._get (tag: fandom) has (name: expected)
 ```
 
 ### the pairing and parents for (characters)
@@ -427,14 +429,14 @@ the pairing and parents for (characters) — inputs (characters); outputs (name,
     (curatedNames, names) is pairingLookupNames (characters)
     Tagging._characters (curatedNames, names) has (matches)
     (aliases, first, firstFandom, found: true, name, second, secondFandom) is pairingDetails (characters, matches)
-    view "the character (tag) has a fandom matching (expected)" with (expected: firstFandom, tag: first)
-    view "the character (tag) has a fandom matching (expected)" with (expected: secondFandom, tag: second)
+    view "the character (tag) satisfies its expected fandom (expected)" with (expected: firstFandom, tag: first)
+    view "the character (tag) satisfies its expected fandom (expected)" with (expected: secondFandom, tag: second)
 ```
 
 ### the tag called (name) directly under (first) and (second)
 
 Authored path: `Pairings.Tags.StoredPairing`.
-- Covered by [Pairings](../design/compositions/Pairings.md), line 12.
+- Covered by [Pairings](../design/compositions/Pairings.md), line 13.
 
 ```view
 the tag called (name) directly under (first) and (second) — inputs (name, first, second); outputs (tag); bindings () — answers at most one (tag)
@@ -1336,7 +1338,7 @@ then
 
 Authored path: `Fandoms.Catalog.Add`.
 - Covered by [Fandoms](../design/compositions/Fandoms.md), line 5.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 19.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 20.
 
 ```reaction
 when RequestBoundary.request (id, path: "/fandoms/add", requestId, session)
@@ -1348,7 +1350,7 @@ then
 
 Authored path: `Fandoms.Catalog.Add`.
 - Covered by [Fandoms](../design/compositions/Fandoms.md), line 5.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 19.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 20.
 
 ```reaction
 when Sessioning.use (session), asked by Fandoms.Catalog.Add
@@ -1362,7 +1364,7 @@ then
 
 Authored path: `Fandoms.Catalog.Add`.
 - Covered by [Fandoms](../design/compositions/Fandoms.md), line 5.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 19.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 20.
 
 ```reaction
 when FandomCataloging.lookUp (id, aliases, name, picture, qualifier, source), asked by Fandoms.Catalog.Add#2
@@ -1374,7 +1376,7 @@ then
 
 Authored path: `Fandoms.Catalog.Add`.
 - Covered by [Fandoms](../design/compositions/Fandoms.md), line 5.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 19.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 20.
 
 ```reaction
 when Tagging.defineSourced (aliases, name, picture, qualifier, source, result.name: savedName, result.picture: savedPicture, tag), asked by Fandoms.Catalog.Add#3
@@ -1387,8 +1389,8 @@ then
 ### Fandoms.Catalog.Request
 
 Authored path: `Fandoms.Catalog.Request`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 15.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 20.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 16.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 21.
 
 ```reaction
 when RequestBoundary.request (name, path: "/fandoms/request", requestId, session)
@@ -1399,8 +1401,8 @@ then
 ### Fandoms.Catalog.Request#2
 
 Authored path: `Fandoms.Catalog.Request`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 15.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 20.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 16.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 21.
 
 ```reaction
 when Sessioning.use (session), asked by Fandoms.Catalog.Request
@@ -1413,8 +1415,8 @@ then
 ### Fandoms.Catalog.Request#3
 
 Authored path: `Fandoms.Catalog.Request`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 15.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 20.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 16.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 21.
 
 ```reaction
 when FandomCataloging.request (name, requested), asked by Fandoms.Catalog.Request#2
@@ -1428,7 +1430,7 @@ then
 
 Authored path: `Fandoms.Catalog.Search`.
 - Covered by [Fandoms](../design/compositions/Fandoms.md), line 3.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 18.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 19.
 
 ```reaction
 when RequestBoundary.request (path: "/fandoms/search", requestId, session, text)
@@ -1440,7 +1442,7 @@ then
 
 Authored path: `Fandoms.Catalog.Search`.
 - Covered by [Fandoms](../design/compositions/Fandoms.md), line 3.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 18.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 19.
 
 ```reaction
 when Sessioning.use (session), asked by Fandoms.Catalog.Search
@@ -1454,7 +1456,7 @@ then
 
 Authored path: `Fandoms.Catalog.Search`.
 - Covered by [Fandoms](../design/compositions/Fandoms.md), line 3.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 18.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 19.
 
 ```reaction
 when FandomCataloging.search (text, candidates), asked by Fandoms.Catalog.Search#2
@@ -1468,7 +1470,7 @@ then
 
 Authored path: `Fandoms.Characters.AddCharacter`.
 - Covered by [Fandoms](../design/compositions/Fandoms.md), line 10.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 21.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 22.
 
 ```reaction
 when RequestBoundary.request (fandomTag, id, path: "/characters/add", requestId, session)
@@ -1476,67 +1478,67 @@ then
   Sessioning.use (session)
 ```
 
-### Fandoms.Characters.AddCharacter:chosen-fandom#2
+### Fandoms.Characters.AddCharacter:catalog-character#2
 
 Authored path: `Fandoms.Characters.AddCharacter`.
 - Covered by [Fandoms](../design/compositions/Fandoms.md), line 10.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 21.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 22.
 
 ```reaction
 when Sessioning.use (session), asked by Fandoms.Characters.AddCharacter
 where
   earlier, RequestBoundary.request (fandomTag, id, path: "/characters/add", requestId, session)
-  view "(tag) is a fandom tag" with (tag: fandomTag)
+  view "(tag) is blank or a fandom tag" with (tag: fandomTag)
 then
   FandomCataloging.lookUpCharacter (id)
 ```
 
-### Fandoms.Characters.AddCharacter:chosen-fandom#3
+### Fandoms.Characters.AddCharacter:catalog-character#3
 
 Authored path: `Fandoms.Characters.AddCharacter`.
 - Covered by [Fandoms](../design/compositions/Fandoms.md), line 10.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 21.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 22.
 
 ```reaction
-when FandomCataloging.lookUpCharacter (id, aliases, name, qualifier, source), asked by Fandoms.Characters.AddCharacter:chosen-fandom#2
+when FandomCataloging.lookUpCharacter (id, aliases, name, qualifier, source), asked by Fandoms.Characters.AddCharacter:catalog-character#2
 where
   earlier, RequestBoundary.request (fandomTag, id, path: "/characters/add", requestId, session)
 then
   Tagging.defineCharacter (aliases, name, parent: fandomTag, qualifier, source)
 ```
 
-### Fandoms.Characters.AddCharacter:chosen-fandom#4
+### Fandoms.Characters.AddCharacter:catalog-character#4
 
 Authored path: `Fandoms.Characters.AddCharacter`.
 - Covered by [Fandoms](../design/compositions/Fandoms.md), line 10.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 21.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 22.
 
 ```reaction
-when Tagging.defineCharacter (aliases, name, parent: fandomTag, qualifier, source, parents, tag), asked by Fandoms.Characters.AddCharacter:chosen-fandom#3
+when Tagging.defineCharacter (aliases, name, parent: fandomTag, qualifier, source, parents, tag), asked by Fandoms.Characters.AddCharacter:catalog-character#3
 then
   Grouping.ensureParents (item: tag, parents)
 ```
 
-### Fandoms.Characters.AddCharacter:chosen-fandom#5
+### Fandoms.Characters.AddCharacter:catalog-character#5
 
 Authored path: `Fandoms.Characters.AddCharacter`.
 - Covered by [Fandoms](../design/compositions/Fandoms.md), line 10.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 21.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 22.
 
 ```reaction
-when Grouping.ensureParents (item: tag, parents), asked by Fandoms.Characters.AddCharacter:chosen-fandom#4
+when Grouping.ensureParents (item: tag, parents), asked by Fandoms.Characters.AddCharacter:catalog-character#4
 then
   Tagging.publishCharacter (tag)
 ```
 
-### Fandoms.Characters.AddCharacter:chosen-fandom#6
+### Fandoms.Characters.AddCharacter:catalog-character#6
 
 Authored path: `Fandoms.Characters.AddCharacter`.
 - Covered by [Fandoms](../design/compositions/Fandoms.md), line 10.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 21.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 22.
 
 ```reaction
-when Tagging.publishCharacter (tag, name: savedName, parent: savedParent), asked by Fandoms.Characters.AddCharacter:chosen-fandom#5
+when Tagging.publishCharacter (tag, name: savedName, parent: savedParent), asked by Fandoms.Characters.AddCharacter:catalog-character#5
 where
   earlier, RequestBoundary.request (fandomTag, id, path: "/characters/add", requestId, session)
 then
@@ -1547,13 +1549,13 @@ then
 
 Authored path: `Fandoms.Characters.AddCharacter`.
 - Covered by [Fandoms](../design/compositions/Fandoms.md), line 10.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 21.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 22.
 
 ```reaction
 when Sessioning.use (session), asked by Fandoms.Characters.AddCharacter
 where
   earlier, RequestBoundary.request (fandomTag, id, path: "/characters/add", requestId, session)
-  no view "(tag) is a fandom tag" with (tag: fandomTag)
+  no view "(tag) is blank or a fandom tag" with (tag: fandomTag)
 then
   RequestBoundary.respond (error: "CHARACTER_FANDOM_NOT_FOUND", requestId)
 ```
@@ -1562,7 +1564,7 @@ then
 
 Authored path: `Pairings.Tags.Add`.
 - Covered by [Pairings](../design/compositions/Pairings.md), line 9.
-- Covered by [Pairings](../design/compositions/Pairings.md), line 22.
+- Covered by [Pairings](../design/compositions/Pairings.md), line 23.
 
 ```reaction
 when RequestBoundary.request (characters, path: "/pairings/add", requestId, session)
@@ -1576,7 +1578,7 @@ then
 
 Authored path: `Pairings.Tags.Add`.
 - Covered by [Pairings](../design/compositions/Pairings.md), line 9.
-- Covered by [Pairings](../design/compositions/Pairings.md), line 22.
+- Covered by [Pairings](../design/compositions/Pairings.md), line 23.
 
 ```reaction
 when Sessioning.use (session), asked by Pairings.Tags.Add
@@ -1594,7 +1596,7 @@ then
 
 Authored path: `Pairings.Tags.Add`.
 - Covered by [Pairings](../design/compositions/Pairings.md), line 9.
-- Covered by [Pairings](../design/compositions/Pairings.md), line 22.
+- Covered by [Pairings](../design/compositions/Pairings.md), line 23.
 
 ```reaction
 when Grouping.ensureParents (item: proposed, parents), asked by Pairings.Tags.Add#2
@@ -1611,7 +1613,7 @@ then
 
 Authored path: `Pairings.Tags.Add`.
 - Covered by [Pairings](../design/compositions/Pairings.md), line 9.
-- Covered by [Pairings](../design/compositions/Pairings.md), line 22.
+- Covered by [Pairings](../design/compositions/Pairings.md), line 23.
 
 ```reaction
 when Tagging.defineSourced (aliases, name, qualifier: "Pairing", source, result.name: savedName, tag), asked by Pairings.Tags.Add:create-pairing#3
@@ -1625,7 +1627,7 @@ then
 
 Authored path: `Pairings.Tags.Add`.
 - Covered by [Pairings](../design/compositions/Pairings.md), line 9.
-- Covered by [Pairings](../design/compositions/Pairings.md), line 22.
+- Covered by [Pairings](../design/compositions/Pairings.md), line 23.
 
 ```reaction
 when Grouping.ensureParents (item: proposed, parents), asked by Pairings.Tags.Add#2
@@ -1641,7 +1643,7 @@ then
 
 Authored path: `Pairings.Tags.Suggest`.
 - Covered by [Pairings](../design/compositions/Pairings.md), line 3.
-- Covered by [Pairings](../design/compositions/Pairings.md), line 21.
+- Covered by [Pairings](../design/compositions/Pairings.md), line 22.
 
 ```reaction
 when RequestBoundary.request (path: "/pairings/suggest", requestId, session, text)
@@ -1653,7 +1655,7 @@ then
 
 Authored path: `Pairings.Tags.Suggest`.
 - Covered by [Pairings](../design/compositions/Pairings.md), line 3.
-- Covered by [Pairings](../design/compositions/Pairings.md), line 21.
+- Covered by [Pairings](../design/compositions/Pairings.md), line 22.
 
 ```reaction
 when Sessioning.use (session), asked by Pairings.Tags.Suggest
@@ -1670,8 +1672,8 @@ then
 ### Pairings.Tags.UnknownPairing
 
 Authored path: `Pairings.Tags.UnknownPairing`.
-- Covered by [Pairings](../design/compositions/Pairings.md), line 17.
-- Covered by [Pairings](../design/compositions/Pairings.md), line 23.
+- Covered by [Pairings](../design/compositions/Pairings.md), line 18.
+- Covered by [Pairings](../design/compositions/Pairings.md), line 24.
 
 ```reaction
 when RequestBoundary.request (characters, path: "/pairings/add", requestId, session)
@@ -1684,8 +1686,8 @@ then
 ### Pairings.Tags.UnknownPairing#2
 
 Authored path: `Pairings.Tags.UnknownPairing`.
-- Covered by [Pairings](../design/compositions/Pairings.md), line 17.
-- Covered by [Pairings](../design/compositions/Pairings.md), line 23.
+- Covered by [Pairings](../design/compositions/Pairings.md), line 18.
+- Covered by [Pairings](../design/compositions/Pairings.md), line 24.
 
 ```reaction
 when Sessioning.use (session), asked by Pairings.Tags.UnknownPairing
@@ -2204,7 +2206,7 @@ not listed here have no explicit input contract.
 - `/bios/tags/remove` — requires `session`, `bio`, `tag`
 - `/bios/view` — requires `session`, `bio`
 - `/cards/view` — requires `handle`
-- `/characters/add` — requires `session`, `id`, `fandomTag`
+- `/characters/add` — requires `session`, `id`; fills `fandomTag` with null when absent
 - `/fandoms/add` — requires `session`, `id`
 - `/fandoms/request` — requires `session`, `name`
 - `/fandoms/search` — requires `session`, `text`
