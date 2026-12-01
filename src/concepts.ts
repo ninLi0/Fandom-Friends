@@ -5,6 +5,7 @@ import { drafting } from "./concepts/Drafting/registry.ts";
 import { describing } from "./concepts/Describing/registry.ts";
 import { fandomCataloging } from "./concepts/FandomCataloging/registry.ts";
 import { grouping } from "./concepts/Grouping/registry.ts";
+import { matching } from "./concepts/Matching/registry.ts";
 import { publishing } from "./concepts/Publishing/registry.ts";
 import { sessioning } from "./concepts/Sessioning/registry.ts";
 import { synonymizing } from "./concepts/Synonymizing/registry.ts";
@@ -27,6 +28,7 @@ export const applicationConceptSet = conceptSet({
   Grouping: grouping,
   Templating: templating,
   Publishing: publishing,
+  Matching: matching,
 }, { searchedTagAt, searchedTags, pairingChoices, pairingDetails, pairingLookupNames, pairingTagSource });
 
 export const { concepts, computations } = applicationConceptSet;
@@ -43,4 +45,5 @@ export const registrations = [
   grouping,
   templating,
   publishing,
+  matching,
 ] as const;

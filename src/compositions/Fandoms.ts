@@ -83,7 +83,7 @@ const Add = endpoint(
   { input: { required: ["session", "id"] }, validators: { input: addInput, output: addOutput } },
 );
 
-const FandomTag = view(
+export const FandomTag = view(
   "(tag) is blank or a fandom tag",
   ({ tag }) => [
     where(is.among(tag, [null])),

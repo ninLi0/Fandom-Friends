@@ -64,9 +64,11 @@ export const publicErrors: Readonly<Record<string, HttpPublicErrorCategory>> = O
   NOT_LISTED: "CONFLICT",
   NO_HANDLE: "CONFLICT",
   STILL_PUBLISHED: "CONFLICT",
+  SELF_MATCH: "INVALID_REQUEST",
   // Answered by an endpoint itself, not by a concept
   BIO_NOT_FOUND: "NOT_FOUND",
   CARD_NOT_FOUND: "NOT_FOUND",
+  MATCH_CARD_UNAVAILABLE: "NOT_FOUND",
   PAIRING_NOT_FOUND: "NOT_FOUND",
   CHARACTER_FANDOM_NOT_FOUND: "NOT_FOUND",
 });
@@ -80,6 +82,7 @@ const applicationSentences: Readonly<Record<string, string>> = Object.freeze({
   // Answered by an endpoint itself
   BIO_NOT_FOUND: "There is no such bio among your saved bios.",
   CARD_NOT_FOUND: "Nobody is displaying a bio at that handle.",
+  MATCH_CARD_UNAVAILABLE: "This card is no longer available for matching.",
   PAIRING_NOT_FOUND: "Choose two different characters from the tag list.",
   CHARACTER_FANDOM_NOT_FOUND: "The selected tag must be a fandom.",
   // Drafting: a draft is a saved bio

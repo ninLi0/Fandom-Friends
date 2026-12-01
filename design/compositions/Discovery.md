@@ -12,7 +12,8 @@ Discovery.Searching.Search at /search
 
 A bio must have every searched tag. It
 [counts as having a tag](view:Discovery.Matching.CountsAsHaving) when one of its
-own tags means the same thing, or lies under it at any depth: a bio tagged
+own [canonical tags](view:Discovery.Matching.ExactTag) matches, or one of its
+tags lies under it at any depth: a bio tagged
 "Fern/Stark" is found by "Frieren", and searching "Sousou no Frieren" finds what
 "Frieren" finds. A bio is left out when
 [it lacks one of the searched tags](view:Discovery.Matching.LacksASearchedTag).

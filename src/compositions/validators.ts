@@ -339,3 +339,26 @@ export const searchOutput = validator(
     ),
   "response must list people with their handle, listing time, and card",
 );
+
+export const choiceInput = validator(
+  (value) => hasOnly(value, ["session", "handle", "bio", "interested"]) && fromCookie(value) &&
+    text(value.handle, 128) && identity(value.bio) && typeof value.interested === "boolean",
+  "send the card's handle and bio identity and an interested choice",
+);
+
+export const choiceOutput = validator(
+  (value) => hasOnly(value, ["saved"]) && value.saved === true,
+  "response must confirm the choice",
+);
+
+export const matchScreenOutput = validator(
+  (value) => hasOnly(value, ["candidates", "matches"]) &&
+    rows(value.candidates, (row) =>
+      hasOnly(row, ["handle", "bio", "card", "exactTags", "inferredSeries"]) &&
+      isString(row.handle) && identity(row.bio) && validCard(row.card) &&
+      Array.isArray(row.exactTags) && row.exactTags.every(identity) &&
+      Array.isArray(row.inferredSeries) && row.inferredSeries.every(identity)) &&
+    rows(value.matches, (row) =>
+      hasOnly(row, ["handle", "card"]) && isString(row.handle) && validCard(row.card)),
+  "response must list candidate and matched cards",
+);
