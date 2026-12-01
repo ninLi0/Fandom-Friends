@@ -49,6 +49,7 @@ const LOOK_NOT_CUSTOMIZED = refusal(
   "This bio has no font or color scheme of its own.",
 );
 const CARD_NOT_FOUND = refusal(404, "NOT_FOUND", "CARD_NOT_FOUND", "Nobody is displaying a bio at that handle.");
+const INVALID_PALETTE_INPUT = `palette must be a six-digit lowercase hex color or one of ${palettes.join(", ")}`;
 
 /** The answer to a request that an endpoint's validator rejects. It has no code, only the validator's reason. */
 function notUnderstood(reason: string) {
@@ -487,6 +488,25 @@ describe("styling a bio", () => {
     }
   });
 
+  test("a custom card color is saved, survives a template change, and can be reset", async () => {
+    const { app, alice, bio } = await aliceWithABio();
+    const { classic, sideBySide } = await templateLooks(app);
+    const palette = "#c14678";
+    const chosen = await alice("/bios/look/palette", { bio, palette });
+    expect(chosen.status).toBe(200);
+    expect(chosen.body.card.look).toEqual({ ...classic, palette });
+
+    const switched = await alice("/bios/look/template", { bio, template: sideBySide.template });
+    expect(switched.status).toBe(200);
+    const reloaded = await alice("/bios/view", { bio });
+    expect(reloaded.body.card.look).toEqual({ ...sideBySide, palette });
+    expect(reloaded.body.overrides).toEqual({ font: null, palette });
+
+    const reset = await alice("/bios/look/reset", { bio });
+    expect(reset.status).toBe(200);
+    expect(reset.body.card.look).toEqual(sideBySide);
+  });
+
   test("a font that is not offered is refused, and the answer names the fonts that are", async () => {
     const { app, alice, bio } = await aliceWithABio();
     const { classic } = await templateLooks(app);
@@ -497,13 +517,15 @@ describe("styling a bio", () => {
     expect((await cardOf(alice, bio)).look).toEqual(classic);
   });
 
-  test("a color scheme that is not offered is refused, and the answer names the ones that are", async () => {
+  test("an unrecognized palette or malformed custom color is refused", async () => {
     const { app, alice, bio } = await aliceWithABio();
     const { classic } = await templateLooks(app);
 
-    const refused = await alice("/bios/look/palette", { bio, palette: "Neon" });
+    for (const palette of ["Neon", "#123", "#1234567", "#123456\n", "var(--color)"]) {
+      const refused = await alice("/bios/look/palette", { bio, palette });
+      expect(statusAndBody(refused)).toEqual(notUnderstood(INVALID_PALETTE_INPUT));
+    }
 
-    expect(statusAndBody(refused)).toEqual(notUnderstood(`palette must be one of ${palettes.join(", ")}`));
     expect((await cardOf(alice, bio)).look).toEqual(classic);
   });
 
@@ -784,7 +806,7 @@ describe("the shape of a request", () => {
     "/bios/tags/remove": "bio and tag must be identities and session must come from the cookie",
     "/bios/look/template": "bio and template must be identities and session must come from the cookie",
     "/bios/look/font": `font must be one of ${fonts.join(", ")}`,
-    "/bios/look/palette": `palette must be one of ${palettes.join(", ")}`,
+    "/bios/look/palette": INVALID_PALETTE_INPUT,
     "/bios/look/reset": "bio must be a bio identity and session must come from the cookie",
   };
 

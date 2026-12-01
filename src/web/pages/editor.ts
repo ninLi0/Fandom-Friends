@@ -1,4 +1,5 @@
 /** The local MVP editor workflow, connected to the alpha's concept API. */
+import { normalizeColor, paletteColor } from "../../client/color.ts";
 import { suggestPairings } from "../../pairings.ts";
 import { tags as seedTags } from "../../seed/vocabulary.ts";
 import { interestsGroup } from "../../seed/offered.ts";
@@ -538,6 +539,38 @@ export const editorPage: Page = (context) => {
     if (publish) publish.textContent = publication?.item === draft.id ? "Save public changes" : "Save & display this bio";
   }
 
+  function setCardColorOpen(open: boolean, restoreFocus = false) {
+    const toggle = root.querySelector<HTMLButtonElement>("#card-color-toggle");
+    const popover = root.querySelector<HTMLElement>("#card-color-popover");
+    if (!toggle || !popover || popover.hidden === !open) return;
+    toggle.setAttribute("aria-expanded", String(open));
+    popover.hidden = !open;
+    if (!open) {
+      const input = popover.querySelector<HTMLInputElement>("#card-color-input")!;
+      input.value = input.defaultValue;
+      clearCardColorError(input);
+      if (restoreFocus) toggle.focus({ preventScroll: true });
+    }
+  }
+
+  function clearCardColorError(input: HTMLInputElement) {
+    input.removeAttribute("aria-invalid");
+    const error = root.querySelector<HTMLElement>("#card-color-error")!;
+    error.hidden = true;
+    error.textContent = "";
+  }
+
+  function applyCardColor(palette: string) {
+    if (!draft) return;
+    if (effectiveLook(draft, catalog).palette === palette) {
+      setCardColorOpen(false, true);
+      return;
+    }
+    draft.palette = palette;
+    dirty = true;
+    render("card-color-toggle");
+  }
+
   /** Keep the original explicit Save workflow; API calls happen only after Save or Publish. */
   async function save(asNew = false): Promise<Bio> {
     if (!draft) throw new Error("Choose a bio first.");
@@ -630,10 +663,9 @@ export const editorPage: Page = (context) => {
     if (name === "choose-local-parent" || name === "choose-catalog-parent") return addCharacter(id, name === "choose-catalog-parent");
     if (name === "cancel-character") return closeCharacterSearch();
     if (name === "request-fandom") return requestFandom();
-    if (["template", "font", "palette", "reset-style"].includes(name)) {
+    if (["template", "font", "reset-style"].includes(name)) {
       if (name === "template") draft.templateId = id;
       if (name === "font") draft.font = id;
-      if (name === "palette") draft.palette = id;
       if (name === "reset-style") { draft.font = null; draft.palette = null; }
       dirty = true; const focused = (document.activeElement as HTMLElement | null)?.id; render(focused); return;
     }
@@ -692,6 +724,15 @@ export const editorPage: Page = (context) => {
     const name = control.dataset.action ?? "";
     if (name === "retry") { void run(loadAll); return; }
     if (name === "search-fandoms") { void searchFandoms(); return; }
+    if (name === "toggle-card-color") {
+      setCardColorOpen(control.getAttribute("aria-expanded") !== "true");
+      return;
+    }
+    if (name === "pick-card-color") {
+      const color = normalizeColor(control.dataset.id);
+      if (color) applyCardColor(catalog.palettes.find((preset) => paletteColor(preset) === color) ?? color);
+      return;
+    }
     if (name === "select-bio" && control instanceof HTMLButtonElement) {
       if (event.detail < 2) selectBio(control);
       return;
@@ -714,6 +755,12 @@ export const editorPage: Page = (context) => {
     }
   });
 
+  function dismissCardColorOutside(event: Event) {
+    if (event.target instanceof Element && !event.target.closest("#card-color-picker")) setCardColorOpen(false);
+  }
+  document.addEventListener("pointerdown", dismissCardColorOutside, { signal: lifetime.signal });
+  document.addEventListener("focusin", dismissCardColorOutside, { signal: lifetime.signal });
+
   root.addEventListener("input", (event) => {
     const input = event.target;
     if (!(input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) || !draft) return;
@@ -723,6 +770,10 @@ export const editorPage: Page = (context) => {
     }
     if (input.id === "editor-parent-search") {
       changeParentQuery(input.value, event instanceof InputEvent && event.isComposing);
+      return;
+    }
+    if (input instanceof HTMLInputElement && input.id === "card-color-input") {
+      clearCardColorError(input);
       return;
     }
     if (input.dataset.field === "displayName" || input.dataset.field === "note") {
@@ -737,8 +788,25 @@ export const editorPage: Page = (context) => {
   });
 
   root.addEventListener("submit", (event) => {
-    if (!(event.target instanceof HTMLFormElement) || event.target.id !== "handle-form") return;
-    event.preventDefault(); const form = event.target;
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement)) return;
+    if (form.id === "card-color-form") {
+      event.preventDefault();
+      if (busy) return;
+      const input = form.querySelector<HTMLInputElement>("#card-color-input")!;
+      const color = normalizeColor(input.value);
+      if (color) applyCardColor(color);
+      else {
+        input.setAttribute("aria-invalid", "true");
+        const error = form.querySelector<HTMLElement>("#card-color-error")!;
+        error.hidden = false;
+        error.textContent = "Enter a valid HEX, RGB, or HSL color.";
+        input.focus();
+      }
+      return;
+    }
+    if (form.id !== "handle-form") return;
+    event.preventDefault();
     void run(async () => {
       await answer(api.sharing.claim({ handle: String(new FormData(form).get("handle") ?? "") }));
       await refreshSharing(); render(); toast("Your public handle is reserved.");
@@ -759,6 +827,11 @@ export const editorPage: Page = (context) => {
 
   window.addEventListener("keydown", (event) => {
     if (event.isComposing || event.keyCode === 229) return;
+    if (event.key === "Escape" && root.querySelector('#card-color-toggle[aria-expanded="true"]')) {
+      event.preventDefault();
+      setCardColorOpen(false, true);
+      return;
+    }
     if ((event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "s") {
       event.preventDefault();
       if (!event.repeat && !busy) {

@@ -10,6 +10,7 @@
 import type { EndpointValidator } from "@mit-sdg/sync-engine/boundary";
 import { isCatalogPicture } from "../catalog/picture.ts";
 import { mostSearchedTags } from "../computations.ts";
+import { palettes } from "../seed/offered.ts";
 
 export function record(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -164,7 +165,7 @@ export const bioTemplateInput = validator(
   "bio and template must be identities and session must come from the cookie",
 );
 
-/** A bio with one choice from a fixed list, such as a font or a color scheme. */
+/** A bio with one choice from a fixed list. */
 export function bioChoiceInput(field: string, offered: readonly string[]) {
   return validator(
     (value) =>
@@ -175,6 +176,16 @@ export function bioChoiceInput(field: string, offered: readonly string[]) {
     `${field} must be one of ${offered.join(", ")}`,
   );
 }
+
+export const bioPaletteInput = validator(
+  (value) =>
+    hasOnly(value, ["session", "bio", "palette"]) &&
+    fromCookie(value) &&
+    identity(value.bio) &&
+    (palettes.some((palette) => value.palette === palette) ||
+      (text(value.palette, 7) && /^#[0-9a-f]{6}$/u.test(value.palette))),
+  `palette must be a six-digit lowercase hex color or one of ${palettes.join(", ")}`,
+);
 
 export const claimInput = validator(
   (value) => hasOnly(value, ["session", "handle"]) && fromCookie(value) && words(value.handle),

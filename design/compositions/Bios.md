@@ -61,10 +61,11 @@ Bios.Tagging.RemoveTag at /bios/tags/remove
 A bio shows the default template until its owner
 [chooses a template](reaction:Bios.Styling.ChooseTemplate). The owner may also
 [choose a font](reaction:Bios.Styling.ChooseFont) and
-[a color scheme](reaction:Bios.Styling.ChoosePalette) of their own, which stay
-when they switch templates, and may
-[go back to the template's own](reaction:Bios.Styling.ResetLook). Each answers
-with the updated card.
+[a card color](reaction:Bios.Styling.ChoosePalette) of their own. The color
+endpoint accepts a normalized six-digit hex color such as `#234ee8` or an
+existing named palette. The chosen font and color stay when the owner switches
+templates. The owner can [restore the template defaults](reaction:Bios.Styling.ResetLook).
+Each operation answers with the updated card.
 
 ```endpoints
 Bios.Styling.ChooseTemplate at /bios/look/template

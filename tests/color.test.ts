@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { COLOR_SWATCHES, normalizeColor, paletteColor } from '../src/client/color.js';
+import { COLOR_SWATCHES, customCardPalette, normalizeColor, paletteColor } from '../src/client/color.js';
 
 test('Color parsing normalizes short and long HEX with an optional hash', () => {
   for (const [input, expected] of [
@@ -46,6 +46,9 @@ test('Legacy palettes and hex swatches remain compatible with stored colors', ()
   assert.equal(paletteColor('Ocean'), '#234ee8');
   assert.equal(paletteColor('Sunset'), '#bd442f');
   assert.equal(paletteColor('Forest'), '#25664c');
+  assert.equal(paletteColor('Parchment'), '#d9bd86');
+  assert.equal(paletteColor('Midnight'), '#14213d');
+  assert.equal(paletteColor('Sakura'), '#e6a1b7');
   assert.equal(paletteColor('rgb(255 0 128)'), '#ff0080');
   assert.equal(paletteColor('#ABC'), '#aabbcc');
   assert.equal(paletteColor('invalid'), '#234ee8');
@@ -53,4 +56,24 @@ test('Legacy palettes and hex swatches remain compatible with stored colors', ()
   assert.ok(COLOR_SWATCHES.length >= 7);
   assert.ok(COLOR_SWATCHES.every(color => /^#[0-9a-f]{6}$/.test(color)));
   assert.equal(new Set(COLOR_SWATCHES).size, COLOR_SWATCHES.length);
+});
+
+test('Custom card shades keep text readable even over the poster decoration', () => {
+  const channels = (hex: string) => [1, 3, 5].map(offset => parseInt(hex.slice(offset, offset + 2), 16));
+  const luminance = (rgb: number[]) => rgb.map(channel => channel / 255)
+    .map(channel => channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4)
+    .reduce((sum, channel, index) => sum + channel * [0.2126, 0.7152, 0.0722][index]!, 0);
+
+  for (const color of [...COLOR_SWATCHES, '#ffffff', '#000000', '#ffff00', '#00ffff', '#00ff00', '#ff00ff', '#ffeeee']) {
+    const palette = customCardPalette(color);
+    assert.ok(palette);
+    assert.equal(palette.color, color);
+    const posterBackground = channels(palette.soft).map((channel, index) => channel * 0.925 + channels(color)[index]! * 0.075);
+    for (const foreground of [palette.accent, palette.deep, palette.text]) {
+      const contrast = (luminance(posterBackground) + 0.05) / (luminance(channels(foreground)) + 0.05);
+      assert.ok(contrast >= 4.5, `${color} using ${foreground} has contrast ${contrast}`);
+    }
+  }
+  assert.equal(customCardPalette('Midnight'), null);
+  assert.equal(customCardPalette('#abc" onload="alert(1)'), null);
 });

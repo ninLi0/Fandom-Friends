@@ -950,7 +950,7 @@ then
 
 Authored path: `Bios.Styling.ChooseFont`.
 - Covered by [Bios](../design/compositions/Bios.md), line 63.
-- Covered by [Bios](../design/compositions/Bios.md), line 71.
+- Covered by [Bios](../design/compositions/Bios.md), line 72.
 
 ```reaction
 when RequestBoundary.request (bio, font, path: "/bios/look/font", requestId, session)
@@ -962,7 +962,7 @@ then
 
 Authored path: `Bios.Styling.ChooseFont`.
 - Covered by [Bios](../design/compositions/Bios.md), line 63.
-- Covered by [Bios](../design/compositions/Bios.md), line 71.
+- Covered by [Bios](../design/compositions/Bios.md), line 72.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Styling.ChooseFont
@@ -977,7 +977,7 @@ then
 
 Authored path: `Bios.Styling.ChooseFont`.
 - Covered by [Bios](../design/compositions/Bios.md), line 63.
-- Covered by [Bios](../design/compositions/Bios.md), line 71.
+- Covered by [Bios](../design/compositions/Bios.md), line 72.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Styling.ChooseFont
@@ -992,7 +992,7 @@ then
 
 Authored path: `Bios.Styling.ChooseFont`.
 - Covered by [Bios](../design/compositions/Bios.md), line 63.
-- Covered by [Bios](../design/compositions/Bios.md), line 71.
+- Covered by [Bios](../design/compositions/Bios.md), line 72.
 
 ```reaction
 when Templating.setFont (font, item: bio), asked by Bios.Styling.ChooseFont:own-bio#2
@@ -1006,7 +1006,7 @@ then
 
 Authored path: `Bios.Styling.ChoosePalette`.
 - Covered by [Bios](../design/compositions/Bios.md), line 64.
-- Covered by [Bios](../design/compositions/Bios.md), line 72.
+- Covered by [Bios](../design/compositions/Bios.md), line 73.
 
 ```reaction
 when RequestBoundary.request (bio, palette, path: "/bios/look/palette", requestId, session)
@@ -1018,7 +1018,7 @@ then
 
 Authored path: `Bios.Styling.ChoosePalette`.
 - Covered by [Bios](../design/compositions/Bios.md), line 64.
-- Covered by [Bios](../design/compositions/Bios.md), line 72.
+- Covered by [Bios](../design/compositions/Bios.md), line 73.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Styling.ChoosePalette
@@ -1033,7 +1033,7 @@ then
 
 Authored path: `Bios.Styling.ChoosePalette`.
 - Covered by [Bios](../design/compositions/Bios.md), line 64.
-- Covered by [Bios](../design/compositions/Bios.md), line 72.
+- Covered by [Bios](../design/compositions/Bios.md), line 73.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Styling.ChoosePalette
@@ -1048,7 +1048,7 @@ then
 
 Authored path: `Bios.Styling.ChoosePalette`.
 - Covered by [Bios](../design/compositions/Bios.md), line 64.
-- Covered by [Bios](../design/compositions/Bios.md), line 72.
+- Covered by [Bios](../design/compositions/Bios.md), line 73.
 
 ```reaction
 when Templating.setPalette (item: bio, palette), asked by Bios.Styling.ChoosePalette:own-bio#2
@@ -1062,7 +1062,7 @@ then
 
 Authored path: `Bios.Styling.ChooseTemplate`.
 - Covered by [Bios](../design/compositions/Bios.md), line 62.
-- Covered by [Bios](../design/compositions/Bios.md), line 70.
+- Covered by [Bios](../design/compositions/Bios.md), line 71.
 
 ```reaction
 when RequestBoundary.request (bio, path: "/bios/look/template", requestId, session, template)
@@ -1074,7 +1074,7 @@ then
 
 Authored path: `Bios.Styling.ChooseTemplate`.
 - Covered by [Bios](../design/compositions/Bios.md), line 62.
-- Covered by [Bios](../design/compositions/Bios.md), line 70.
+- Covered by [Bios](../design/compositions/Bios.md), line 71.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Styling.ChooseTemplate
@@ -1089,7 +1089,7 @@ then
 
 Authored path: `Bios.Styling.ChooseTemplate`.
 - Covered by [Bios](../design/compositions/Bios.md), line 62.
-- Covered by [Bios](../design/compositions/Bios.md), line 70.
+- Covered by [Bios](../design/compositions/Bios.md), line 71.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Styling.ChooseTemplate
@@ -1104,7 +1104,7 @@ then
 
 Authored path: `Bios.Styling.ChooseTemplate`.
 - Covered by [Bios](../design/compositions/Bios.md), line 62.
-- Covered by [Bios](../design/compositions/Bios.md), line 70.
+- Covered by [Bios](../design/compositions/Bios.md), line 71.
 
 ```reaction
 when Templating.apply (item: bio, template), asked by Bios.Styling.ChooseTemplate:own-bio#2
@@ -1117,8 +1117,8 @@ then
 ### Bios.Styling.ResetLook
 
 Authored path: `Bios.Styling.ResetLook`.
-- Covered by [Bios](../design/compositions/Bios.md), line 66.
-- Covered by [Bios](../design/compositions/Bios.md), line 73.
+- Covered by [Bios](../design/compositions/Bios.md), line 67.
+- Covered by [Bios](../design/compositions/Bios.md), line 74.
 
 ```reaction
 when RequestBoundary.request (bio, path: "/bios/look/reset", requestId, session)
@@ -1129,8 +1129,8 @@ then
 ### Bios.Styling.ResetLook:not-own-bio#2
 
 Authored path: `Bios.Styling.ResetLook`.
-- Covered by [Bios](../design/compositions/Bios.md), line 66.
-- Covered by [Bios](../design/compositions/Bios.md), line 73.
+- Covered by [Bios](../design/compositions/Bios.md), line 67.
+- Covered by [Bios](../design/compositions/Bios.md), line 74.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Styling.ResetLook
@@ -1144,8 +1144,8 @@ then
 ### Bios.Styling.ResetLook:own-bio#2
 
 Authored path: `Bios.Styling.ResetLook`.
-- Covered by [Bios](../design/compositions/Bios.md), line 66.
-- Covered by [Bios](../design/compositions/Bios.md), line 73.
+- Covered by [Bios](../design/compositions/Bios.md), line 67.
+- Covered by [Bios](../design/compositions/Bios.md), line 74.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Styling.ResetLook
@@ -1159,8 +1159,8 @@ then
 ### Bios.Styling.ResetLook:own-bio#3
 
 Authored path: `Bios.Styling.ResetLook`.
-- Covered by [Bios](../design/compositions/Bios.md), line 66.
-- Covered by [Bios](../design/compositions/Bios.md), line 73.
+- Covered by [Bios](../design/compositions/Bios.md), line 67.
+- Covered by [Bios](../design/compositions/Bios.md), line 74.
 
 ```reaction
 when Templating.reset (item: bio), asked by Bios.Styling.ResetLook:own-bio#2

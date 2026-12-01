@@ -1,4 +1,5 @@
 /** Editor markup taken from local MVP commit 89c72bf. */
+import { COLOR_SWATCHES, paletteColor } from "../client/color.ts";
 import { catalogPictureCredit, catalogPictureImage } from "./card-pictures.ts";
 import { effectiveLook, escapeHtml as e, renderCard } from "./mvp-card.ts";
 import type { Bio, Catalog, CatalogPicture, Category, Draft, Publication, Tag, User } from "./mvp-types.ts";
@@ -165,8 +166,35 @@ function renderBioTabs(): string {
   </div>`;
 }
 
+function cardColorPicker(palette: string): string {
+  const color = paletteColor(palette);
+  const swatches = COLOR_SWATCHES.map((swatch) => {
+    const name = catalog.palettes.find((preset) => paletteColor(preset) === swatch);
+    const label = name ? `${name} (${swatch})` : swatch;
+    return `<button type="button" class="card-color-swatch" data-action="pick-card-color" data-id="${swatch}" aria-label="${e(label)}" title="${e(label)}" aria-pressed="${swatch === color}">
+      <span class="card-color-dot" style="--swatch-color: ${swatch}" aria-hidden="true"></span>
+    </button>`;
+  }).join("");
+  return `<div id="card-color-picker" class="card-color-picker">
+    <button type="button" id="card-color-toggle" class="choice-button card-color-toggle" data-action="toggle-card-color"
+      aria-label="Card color, ${color}" aria-controls="card-color-popover" aria-expanded="false">
+      <span class="card-color-dot" style="--swatch-color: ${color}" aria-hidden="true"></span>Card color
+    </button>
+    <div id="card-color-popover" class="card-color-popover" hidden>
+      <div class="card-color-swatches" role="group" aria-label="Preset colors">${swatches}</div>
+      <form id="card-color-form">
+        <label class="field-label" for="card-color-input">Custom color <span class="help-inline">HEX, RGB, or HSL · Press Enter</span></label>
+        <input class="input" id="card-color-input" type="text" value="${color}" maxlength="96" autocomplete="off" autocapitalize="off"
+          spellcheck="false" enterkeyhint="done" aria-describedby="card-color-error">
+        <p id="card-color-error" class="card-color-error" role="status" hidden></p>
+      </form>
+    </div>
+  </div>`;
+}
+
 function renderFields(search: ReturnType<typeof tagSearchView>): string {
   const current = publication?.item === draft.id;
+  const look = effectiveLook(draft, catalog);
   return `<section class="panel editor-intro">
     ${current ? '<p class="editor-public-note">Saving updates your public card.</p>' : ''}
     <div class="field"><label class="field-label" for="display-name">Display name</label><input class="input" id="display-name" data-field="displayName" value="${e(draft.displayName)}" maxlength="60" required autocomplete="nickname"></div><div class="field"><label class="field-label" for="bio-note">A little about you <span class="help-inline">Optional</span></label><textarea class="textarea" id="bio-note" data-field="note" rows="3" maxlength="280" placeholder="Currently thinking about…">${e(draft.note)}</textarea><p class="help-text">Skip sensitive details such as your exact age or location. <span id="note-count">${draft.note.length}</span>/280</p></div>
@@ -178,7 +206,13 @@ function renderFields(search: ReturnType<typeof tagSearchView>): string {
       <div id="editor-fandoms" class="fandom-search">${search.fandoms}</div>
       <span id="editor-fandom-status" class="sr-only" role="status">${e(search.announcement)}</span>
     </div></section>
-    <section class="panel"><div class="panel-heading"><div><h2>Layout</h2></div><button class="button ghost small" data-action="reset-style">Reset font & color</button></div><p class="field-label">Layout</p><div class="template-options" role="group" aria-label="Card layout">${catalog.templates.filter((item) => ["poster", "columns", "minimal"].includes(item.layout)).map((item) => `<button id="template-${e(item.id)}" class="template-option ${draft!.templateId === item.id ? 'selected' : ''}" data-action="template" data-id="${e(item.id)}" aria-pressed="${draft!.templateId === item.id}"><span class="template-mini ${e(item.layout)}" aria-hidden="true"><span></span><span></span><span></span></span><span class="template-name">${e(item.name)}</span></button>`).join('')}</div><p class="field-label">Font</p><div class="choice-row" role="group" aria-label="Card font">${catalog.fonts.map((font) => `<button id="font-${e(font)}" class="choice-button ${effectiveLook(draft!, catalog).font === font ? 'selected' : ''}" data-action="font" data-id="${e(font)}" aria-pressed="${effectiveLook(draft!, catalog).font === font}">${e(font)}</button>`).join('')}</div><p class="field-label">Color story</p><div class="choice-row" role="group" aria-label="Card palette">${catalog.palettes.map((palette) => `<button id="palette-${e(palette)}" class="choice-button ${effectiveLook(draft!, catalog).palette === palette ? 'selected' : ''}" data-action="palette" data-id="${e(palette)}" aria-pressed="${effectiveLook(draft!, catalog).palette === palette}"><span class="palette-swatch ${e(palette)}" aria-hidden="true"></span>${e(palette)}</button>`).join('')}</div><p class="help-text">Your font and color choices carry over when you switch layouts.</p></section>
+    <section class="panel">
+      <div class="panel-heading"><div><h2>Layout</h2></div><button class="button ghost small" data-action="reset-style">Reset font & color</button></div>
+      <p class="field-label">Layout</p><div class="template-options" role="group" aria-label="Card layout">${catalog.templates.filter((item) => ["poster", "columns", "minimal"].includes(item.layout)).map((item) => `<button id="template-${e(item.id)}" class="template-option ${draft.templateId === item.id ? 'selected' : ''}" data-action="template" data-id="${e(item.id)}" aria-pressed="${draft.templateId === item.id}"><span class="template-mini ${e(item.layout)}" aria-hidden="true"><span></span><span></span><span></span></span><span class="template-name">${e(item.name)}</span></button>`).join('')}</div>
+      <p class="field-label">Font</p><div class="choice-row" role="group" aria-label="Card font">${catalog.fonts.map((font) => `<button id="font-${e(font)}" class="choice-button ${look.font === font ? 'selected' : ''}" data-action="font" data-id="${e(font)}" aria-pressed="${look.font === font}">${e(font)}</button>`).join('')}</div>
+      ${cardColorPicker(look.palette)}
+      <p class="help-text">Your font and color choices carry over when you switch layouts.</p>
+    </section>
     <div class="save-bar">
       <span class="save-status" id="save-status" role="status">${dirty ? 'Unsaved changes' : ''}</span>
       <div class="save-actions">${draft.id ? '<button class="button ghost small" data-action="delete-bio">Delete</button><button class="button secondary" data-action="save-as-new">Save as new</button>' : ''}<button class="button primary" data-action="save" aria-keyshortcuts="Meta+S Control+S">Save bio</button></div>

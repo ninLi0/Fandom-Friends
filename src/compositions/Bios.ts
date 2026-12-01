@@ -9,15 +9,16 @@
 import { endpoint, receive, respond } from "@mit-sdg/sync-engine/boundary";
 import { each, form, former, no, reaction, view, when, where, whether } from "@mit-sdg/sync-engine/language";
 import { concepts } from "../concepts.ts";
-import { fonts, palettes } from "../seed/offered.ts";
+import { fonts } from "../seed/offered.ts";
 import {
   bioCardOutput,
+  bioChoiceInput,
   bioDetailsInput,
   bioNameInput,
   bioOnlyInput,
   bioOutput,
+  bioPaletteInput,
   bioRenameInput,
-  bioChoiceInput,
   bioTagInput,
   bioTemplateInput,
   ownBioOutput,
@@ -283,7 +284,7 @@ const ChoosePalette = endpoint(
       ),
   {
     input: { required: ["session", "bio", "palette"] },
-    validators: { input: bioChoiceInput("palette", palettes), output: bioCardOutput },
+    validators: { input: bioPaletteInput, output: bioCardOutput },
   },
 );
 

@@ -11,6 +11,9 @@ const LEGACY_COLORS = new Map([
   ['Ocean', COLOR_SWATCHES[0]],
   ['Sunset', COLOR_SWATCHES[1]],
   ['Forest', COLOR_SWATCHES[2]],
+  ['Parchment', '#d9bd86'],
+  ['Midnight', '#14213d'],
+  ['Sakura', '#e6a1b7'],
 ]);
 
 function hex(channels: number[]): string {
@@ -94,4 +97,53 @@ export function normalizeColor(input: unknown): string | null {
 /** Keep old saved palette names readable while allowing normalized custom colors. */
 export function paletteColor(palette: string): string {
   return LEGACY_COLORS.get(palette.trim()) ?? normalizeColor(palette) ?? COLOR_SWATCHES[0];
+}
+
+type Channels = [number, number, number];
+const white: Channels = [255, 255, 255];
+const black: Channels = [0, 0, 0];
+const ink: Channels = [21, 29, 43];
+
+function blend(from: Channels, to: Channels, fraction: number): Channels {
+  return [0, 1, 2].map(channel => Math.round(from[channel]! * (1 - fraction) + to[channel]! * fraction)) as Channels;
+}
+
+function luminance([red, green, blue]: Channels): number {
+  const linear = (channel: number) => {
+    const srgb = channel / 255;
+    return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue);
+}
+
+function readableAccent(color: Channels, background: Channels): Channels {
+  // Allow for rounding when the browser composites the decoration over the card.
+  const luminanceLimit = (luminance(background) + 0.05) / 4.55 - 0.05;
+  if (luminance(color) <= luminanceLimit) return color;
+  let dark = 0;
+  let light = 1;
+  for (let step = 0; step < 10; step += 1) {
+    const middle = (dark + light) / 2;
+    if (luminance(blend(black, color, middle)) <= luminanceLimit) dark = middle;
+    else light = middle;
+  }
+  return blend(black, color, dark);
+}
+
+/** Keep the selected color for decoration and derive legible shades for card text. */
+export function customCardPalette(palette: string) {
+  const color = normalizeColor(palette);
+  if (!color) return null;
+  const channels: Channels = [parseInt(color.slice(1, 3), 16), parseInt(color.slice(3, 5), 16), parseInt(color.slice(5, 7), 16)];
+  const soft = blend(white, channels, 0.08);
+  // Text in the poster can overlap its faint decorative star.
+  const accent = readableAccent(channels, blend(soft, channels, 0.075));
+  return {
+    color,
+    accent: hex(accent),
+    soft: hex(soft),
+    deep: hex(blend(ink, accent, 0.45)),
+    line: hex(blend(white, accent, 0.23)),
+    text: hex(blend(ink, accent, 0.25)),
+  };
 }
