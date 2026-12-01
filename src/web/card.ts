@@ -2,7 +2,7 @@
 import { interestsGroup } from "../seed/offered.ts";
 import type { Card, CardTag } from "./api.ts";
 import { renderCard } from "./mvp-card.ts";
-import type { Catalog } from "./mvp-types.ts";
+import { isSourcedFandom, type Catalog } from "./mvp-types.ts";
 
 export interface CardTagGroup {
   key: "fandom" | "character" | "pairing" | "interest";
@@ -21,7 +21,7 @@ export function groupCardTags(tags: readonly CardTag[]): CardTagGroup[] {
 
   for (const tag of tags) {
     // This root organizes interests; it is not itself a fan's interest.
-    if (tag.name === interestsGroup) continue;
+    if (tag.name === interestsGroup && !isSourcedFandom(tag.tag)) continue;
     const category = tag.under.some((parent) => parent.name === interestsGroup)
       ? "interest"
       : tag.under.length === 0

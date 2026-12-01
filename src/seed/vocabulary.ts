@@ -1,14 +1,12 @@
 /**
  * The starter vocabulary: the tags, their other names, what lies under what, and the templates.
  *
- * The team maintains the characters and interests; every two characters generate a pairing. The server
- * loads this vocabulary at startup (see apply.ts) and only adds what is missing, so editing a name here
- * adds a new tag; it does not rename the old one.
+ * The team maintains the characters and interests. At startup, apply.ts adds missing tags.
+ * Editing a name here adds a new tag alongside the previous one.
  *
  * How the list is shaped:
  * - A fandom (a series) has nothing above it.
  * - A character lies under its series.
- * - A pairing lies under each of its characters, so it also counts as its series.
  * - An interest lies under the one tag "Interests".
  * Groups are placed between main tags only, never on another name of a tag.
  */
@@ -57,7 +55,7 @@ const INTERESTS = interestsGroup;
 const character = (name: string, ...alsoCalled: string[]): SeedTag => ({ name, alsoCalled, under: [SERIES] });
 const interest = (name: string, ...alsoCalled: string[]): SeedTag => ({ name, alsoCalled, under: [INTERESTS] });
 
-/** Add a character here and every pairing involving it is generated below. */
+/** The characters in the starter fandom. */
 export const characters: readonly SeedCharacter[] = [
   // The elf's tag is disambiguated, while her existing pairing names stay "Frieren/...".
   { ...character("Frieren (character)", "フリーレン"), pairingName: "Frieren" },
@@ -83,25 +81,6 @@ export const characters: readonly SeedCharacter[] = [
   character("Mimic", "ミミック"),
 ];
 
-/** One tag for each unordered pair: n characters produce n(n-1)/2 pairings, in catalog order. */
-export function generatePairings(characters: readonly SeedCharacter[]): SeedTag[] {
-  const pairings: SeedTag[] = [];
-  for (const [index, first] of characters.entries()) {
-    for (const second of characters.slice(index + 1)) {
-      const left = first.pairingName ?? first.name;
-      const right = second.pairingName ?? second.name;
-      const name = `${left}/${right}`;
-      const asciiName = name.normalize("NFD").replace(/\p{M}/gu, "");
-      pairings.push({
-        name,
-        alsoCalled: [...new Set([`${right}/${left}`, `${left} × ${right}`, asciiName])].filter((alias) => alias !== name),
-        under: [first.name, second.name],
-      });
-    }
-  }
-  return pairings;
-}
-
 export const tags: readonly SeedTag[] = [
   // The series.
   {
@@ -110,7 +89,6 @@ export const tags: readonly SeedTag[] = [
   },
 
   ...characters.map(({ pairingName: _pairingName, ...tag }) => tag),
-  ...generatePairings(characters),
 
   // Interests: what a person wants to do with other fans.
   { name: INTERESTS },

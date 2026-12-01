@@ -4,6 +4,7 @@ import { createHttpHandler } from "@mit-sdg/sync-engine-http/handler";
 import type { Db } from "mongodb";
 import type { FandomFriendsWire } from "../../generated/wire.ts";
 import { assembleApplication, createInstances, executionLimits } from "../assembly.ts";
+import { createWikidataCatalog, type FandomCatalog } from "../catalog/wikidata.ts";
 import type { PasswordHashing } from "../concepts/Authenticating/Authenticating.ts";
 import { fandomFriendsPolicy, publicErrors, refusalSentence } from "./http-policy.ts";
 
@@ -25,14 +26,18 @@ export function explanationOf(code: string): Explanation {
  * Assembles the application on one database and binds it to HTTP.
  * Tests call this with their own database and origin; the server calls it once at startup.
  */
-export function createRuntime({ database, publicOrigin, clock = () => new Date(), passwordHashing }: {
+export function createRuntime({ database, publicOrigin, clock = () => new Date(), passwordHashing, fandomCatalog }: {
   database: Db;
   publicOrigin: string;
   clock?: () => Date;
   /** Only tests pass this, to make registering many people quick. */
   passwordHashing?: PasswordHashing;
+  fandomCatalog?: FandomCatalog;
 }) {
-  const instances = createInstances(database, clock, { passwordHashing });
+  const instances = createInstances(database, clock, {
+    passwordHashing,
+    fandomCatalog: fandomCatalog ?? createWikidataCatalog({ userAgent: `FandomFriends/1.0 (${publicOrigin}; https://github.com/ninLi0/Fandom-Friends)` }),
+  });
   const application = assembleApplication(instances, clock);
   const gateway = createGateway<FandomFriendsWire>({ application, executionLimits });
 

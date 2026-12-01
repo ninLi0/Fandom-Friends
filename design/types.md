@@ -29,6 +29,8 @@ instantiate Describing with
 instantiate Tagging with
   Item is Drafting.Draft
 
+instantiate FandomCataloging
+
 instantiate Synonymizing with
   Item is Tagging.Tag
 

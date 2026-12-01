@@ -9,7 +9,6 @@ import { interestsGroup, tags as starterTags } from "../../src/seed/vocabulary.t
 const mainNames = new Set(starterTags.map((tag) => tag.name));
 const series = starterTags.filter((tag) => (tag.under ?? []).length === 0 && tag.name !== interestsGroup).map((tag) => tag.name);
 const characters = starterTags.filter((tag) => (tag.under ?? []).length === 1 && series.includes(tag.under![0]!)).map((tag) => tag.name);
-const pairings = starterTags.filter((tag) => (tag.under ?? []).length === 2);
 
 describe("the pictures tags show", () => {
   test("every picture belongs to a tag's main name", () => {
@@ -43,14 +42,6 @@ describe("the pictures tags show", () => {
     expect(without).toEqual(["Mimic"]);
   });
 
-  test("a pairing has no picture of its own, and both of its characters have one", () => {
-    expect(pairings.length).toBeGreaterThan(0);
-    for (const pairing of pairings) {
-      expect(pictureOf(pairing.name), pairing.name).toBeUndefined();
-      for (const character of pairing.under!) expect(pictureOf(character)?.image, `${pairing.name}: ${character}`).toBeString();
-    }
-  });
-
   test("an interest has no picture", () => {
     const interests = starterTags.filter((tag) => (tag.under ?? []).includes(interestsGroup));
     expect(interests.length).toBeGreaterThan(0);
@@ -65,9 +56,9 @@ describe("the pictures tags show", () => {
 
   test("a tag shows its own picture, a pairing shows its two characters, in order", () => {
     expect(picturesFor("Fern", ["Frieren"])).toEqual([pictureOf("Fern")!]);
-    for (const pairing of pairings) {
-      expect(picturesFor(pairing.name, pairing.under), pairing.name).toEqual(pairing.under!.map((character) => pictureOf(character)!));
-    }
+    expect(pictureOf("Fern/Stark")).toBeUndefined();
+    expect(picturesFor("Fern/Stark", ["Fern", "Stark"])).toEqual([pictureOf("Fern")!, pictureOf("Stark")!]);
+    expect(picturesFor("Fern/Mimic", ["Fern", "Mimic"])).toEqual([pictureOf("Fern")!]);
   });
 
   test("a character without a picture does not borrow its series', and an interest shows none", () => {

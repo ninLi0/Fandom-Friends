@@ -1,0 +1,113 @@
+import { expect, test } from "bun:test";
+import { createWikidataCatalog } from "../../src/catalog/wikidata.ts";
+
+const statement = (value: { id?: string; text?: string; time?: string; precision?: number }) => ({
+  rank: "normal", mainsnak: { datavalue: { value } },
+});
+
+const series = {
+  id: "Q100",
+  labels: { en: { value: "Example Series" }, ja: { value: "みほん" }, "zh-hans": { value: "样本" } },
+  descriptions: { en: { value: "Japanese anime television series" } },
+  aliases: { en: [{ value: "EXAMPLE SERIES" }, { value: "Example" }] },
+  claims: {
+    P31: [statement({ id: "Q63952888" })],
+    P1476: [statement({ text: "みほん" })],
+    P577: [statement({ time: "+00000002025-01-02T00:00:00Z", precision: 11 })],
+  },
+};
+
+test("Wikidata searches relevant languages and returns specific works with alternate titles", async () => {
+  const spokenLanguages: string[] = [];
+  const catalog = createWikidataCatalog({
+    userAgent: "ExampleTest/1.0 (https://example.com)",
+    async fetch(url, init) {
+      expect(url.hostname).toBe("www.wikidata.org");
+      expect(new Headers(init.headers).get("User-Agent")).toBe("ExampleTest/1.0 (https://example.com)");
+      expect(init.signal).toBeInstanceOf(AbortSignal);
+      if (url.searchParams.get("action") === "wbsearchentities") {
+        spokenLanguages.push(url.searchParams.get("language")!);
+        expect(url.searchParams.get("search")).toBe("样本");
+        return Response.json({ search: [{ id: "Q200" }, { id: "Q100" }, { id: "Q300" }] });
+      }
+      expect(url.searchParams.get("ids")).toBe("Q200|Q100|Q300");
+      return Response.json({ entities: {
+        Q100: series,
+        Q200: {
+          id: "Q200",
+          labels: { en: { value: "Unrelated author" } },
+          descriptions: { en: { value: "writer of a novel" } },
+          claims: { P31: [statement({ id: "Q5" })] },
+        },
+        Q300: { id: "Q300", labels: { en: { value: "Other item" } }, descriptions: { en: { value: "town" } } },
+      } });
+    },
+  });
+
+  expect(await catalog.search(" 样本 ")).toEqual([{
+    id: "Q100",
+    name: "Example Series",
+    description: "Japanese anime television series · 2025",
+    aliases: ["みほん", "样本", "Example"],
+    qualifier: "Anime series, 2025",
+  }]);
+  expect(spokenLanguages).toEqual(["zh", "ja", "en"]);
+});
+
+test("Wikidata excludes wiki projects and entries for individual seasons", async () => {
+  const catalog = createWikidataCatalog({
+    async fetch(url) {
+      if (url.searchParams.get("action") === "wbsearchentities") {
+        return Response.json({ search: [{ id: "Q200" }, { id: "Q300" }, { id: "Q400" }, { id: "Q100" }] });
+      }
+      return Response.json({ entities: {
+        Q100: series,
+        Q200: {
+          id: "Q200",
+          labels: { en: { value: "Example task force" } },
+          descriptions: { en: { value: "Sub-project of WikiProject Video games" } },
+        },
+        Q300: {
+          id: "Q300",
+          labels: { en: { value: "Example Series, season 1" } },
+          descriptions: { en: { value: "season of television series" } },
+        },
+        Q400: {
+          id: "Q400",
+          labels: { en: { value: "Example Series, season 2" } },
+          descriptions: { en: { value: "television series" } },
+          claims: { P31: [statement({ id: "Q3464665" })] },
+        },
+      } });
+    },
+  });
+
+  expect((await catalog.search("Example")).map(({ id }) => id)).toEqual(["Q100"]);
+});
+
+test("Wikidata validates IDs and resolves catalog redirects with the canonical ID", async () => {
+  const requests: string[] = [];
+  const catalog = createWikidataCatalog({
+    async fetch(url) {
+      const id = url.searchParams.get("ids")!;
+      requests.push(id);
+      if (id === "Q101") return Response.json({ entities: { Q101: { ...series, redirects: { from: "Q101", to: "Q100" } } } });
+      return Response.json({ entities: { Q404: { id: "Q404", missing: "" } } });
+    },
+  });
+
+  expect(await catalog.get("https://example.com/Q100")).toBeUndefined();
+  expect((await catalog.get("Q101"))?.id).toBe("Q100");
+  expect(await catalog.get("Q404")).toBeUndefined();
+  expect(requests).toEqual(["Q101", "Q404"]);
+});
+
+test("Wikidata API errors are distinct from an empty search", async () => {
+  const unavailable = createWikidataCatalog({
+    fetch: async () => Response.json({ error: { code: "ratelimited" } }),
+  });
+  const empty = createWikidataCatalog({ fetch: async () => Response.json({ search: [] }) });
+
+  await expect(unavailable.search("Example")).rejects.toThrow("unsuccessful response");
+  expect(await empty.search("Example")).toEqual([]);
+});

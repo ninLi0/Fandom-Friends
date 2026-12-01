@@ -6,7 +6,7 @@
  * public page, and the search results all show the same thing. A card with no pictures gets nothing from here.
  */
 import { pictureCredit, pictureOf, picturesFor } from "../seed/pictures.ts";
-import type { Catalog, Tag } from "./mvp-types.ts";
+import { isSourcedFandom, type Catalog, type Tag } from "./mvp-types.ts";
 
 /** The row of prints holds at most this many places; with more pictures the last place says how many are left. */
 const PRINTS = 6;
@@ -23,12 +23,12 @@ const under = (tag: Tag, catalog: Catalog): string[] =>
   tag.parents.map((parent) => catalog.tags.find((other) => other.id === parent)?.name ?? parent);
 
 const showsAny = (tags: readonly Tag[], catalog: Catalog): boolean =>
-  tags.some((tag) => picturesFor(tag.name, under(tag, catalog)).length > 0);
+  tags.some((tag) => !isSourcedFandom(tag.id) && picturesFor(tag.name, under(tag, catalog)).length > 0);
 
 /** The row of prints under the name: each tag's own picture, in the order the card lists its tags. */
 export function pictureRow(tags: readonly Tag[]): string {
   const prints = tags.flatMap((tag) => {
-    const picture = pictureOf(tag.name);
+    const picture = isSourcedFandom(tag.id) ? undefined : pictureOf(tag.name);
     return picture ? [{ name: tag.name, picture }] : [];
   });
   if (prints.length === 0) return "";
@@ -41,6 +41,7 @@ export function pictureRow(tags: readonly Tag[]): string {
 
 /** The small round pictures before a tag's name: its own, or for a pairing its two characters'. */
 export function tagPictures(tag: Tag, catalog: Catalog): string {
+  if (isSourcedFandom(tag.id)) return "";
   const pictures = picturesFor(tag.name, under(tag, catalog));
   if (pictures.length === 0) return "";
   // The name is written right after these, so the pictures add nothing for a screen reader.

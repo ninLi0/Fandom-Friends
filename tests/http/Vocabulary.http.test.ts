@@ -248,10 +248,38 @@ describe("tag suggestions", () => {
   test("a field suggestions do not take is rejected", async () => {
     const app = await startApp(database());
 
-    const answer = await app.visitor("/tags/suggest", { text: "Frieren", limit: 5 });
+    const answer = await app.visitor("/tags/suggest", { text: "Frieren", offset: 5 });
 
     expect(answer.status).toBe(400);
-    expect(answer.body).toEqual(textNotUnderstood);
+    expect(answer.body).toEqual({
+      error: "INVALID_REQUEST",
+      detail: "The request was not understood: only text and an optional limit are accepted.",
+    });
+  });
+
+  test("a limit gives exact matches and prefixes first, even when they come later by name", async () => {
+    const app = await startApp(database(), { tags: [
+      { name: "A Fern zine" }, { name: "Fern club" }, { name: "Fern", alsoCalled: ["The fern"] },
+    ] });
+
+    const answer = await app.visitor("/tags/suggest", { text: "fern", limit: 2 });
+
+    expect(answer.status).toBe(200);
+    expect(names(answer)).toEqual(["Fern", "Fern club"]);
+    expect(await suggested(app, "fern")).toEqual(["A Fern zine", "Fern", "Fern club", "The fern"]);
+  });
+
+  test("a bounded search rejects a limit outside one to 50 or a non-integer limit", async () => {
+    const app = await startApp(database());
+
+    for (const limit of [0, 51, 2.5, "3"]) {
+      const answer = await app.visitor("/tags/suggest", { text: "Frieren", limit });
+      expect(answer.status).toBe(400);
+      expect(answer.body).toEqual({
+        error: "INVALID_REQUEST",
+        detail: "The request was not understood: limit must be an integer from 1 to 50.",
+      });
+    }
   });
 });
 
@@ -378,9 +406,7 @@ describe("the starter vocabulary the server loads", () => {
     const app = await startApp(database(), { tags: starterTags, templates: starterTemplates });
 
     const accented = await suggested(app, "übel");
-    expect(accented).toEqual(expect.arrayContaining(["Land/Übel", "Übel", "Übel × Land", "Übel/Land"]));
-    expect(accented.length).toBeGreaterThan(4);
-    expect(accented.every((name) => name.toLowerCase().includes("übel"))).toBe(true);
+    expect(accented).toEqual(["Übel"]);
     expect(await suggested(app, "フリーレン")).toEqual(["フリーレン", "葬送のフリーレン"]);
   });
 

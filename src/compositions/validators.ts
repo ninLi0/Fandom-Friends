@@ -184,10 +184,19 @@ export const handleInput = validator(
   "handle must be text",
 );
 
-export const suggestInput = validator(
-  (value) => hasOnly(value, ["text"]) && typeof value.text === "string" && value.text.length <= 64,
-  "text must be at most 64 characters",
-);
+export const suggestInput: EndpointValidator = (value) => {
+  if (!record(value) || !hasOnly(value, ["text", "limit"])) {
+    return { ok: false, detail: "only text and an optional limit are accepted" };
+  }
+  const { limit, text } = value;
+  if (limit !== null && (typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > 50)) {
+    return { ok: false, detail: "limit must be an integer from 1 to 50" };
+  }
+  const max = limit === null ? 64 : 200;
+  return typeof text === "string" && text.length <= max
+    ? { ok: true }
+    : { ok: false, detail: `text must be at most ${max} characters` };
+};
 
 export const searchInput = validator(
   (value) =>

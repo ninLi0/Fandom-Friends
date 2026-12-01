@@ -8,9 +8,15 @@ export class TagNotAdded extends Error {}
 
 export type Tag = string & { readonly __brand: "Tag" };
 
+export function sourcedTagId(source: string): Tag {
+  return `source:${source}` as Tag;
+}
+
 interface TagDocument {
   _id: Tag;
   name: string;
+  aliases?: string[];
+  importedName?: string;
 }
 
 /** One tag on one item. The pair is unique. */
@@ -63,6 +69,7 @@ export class TaggingConcept<Item extends string = string> {
     this.indexes ??= Promise.all([
       this.added.createIndex({ item: 1, tag: 1 }, { unique: true }),
       this.added.createIndex({ tag: 1 }),
+      this.tags.createIndex({ importedName: 1 }, { unique: true, sparse: true }),
     ]).catch((error: unknown) => {
       this.indexes = undefined;
       throw error;
@@ -75,6 +82,56 @@ export class TaggingConcept<Item extends string = string> {
     const tag = this.freshID() as Tag;
     await this.tags.insertOne({ _id: tag, name });
     return { tag };
+  }
+
+  /** A catalog record and the other names people search for fit in a single atomic insert. */
+  async defineSourced({ source, name, aliases, qualifier }: {
+    source: string;
+    name: string;
+    aliases: string[];
+    qualifier: string;
+  }) {
+    const tag = sourcedTagId(source);
+    const existing = await this.tags.findOne({ _id: tag });
+    if (existing) return { tag, name: existing.name };
+    await this.#ready();
+
+    const withSuffix = (label: string) => {
+      const suffix = ` (${label})`;
+      return name.slice(0, 200 - suffix.length).toWellFormed().trimEnd() + suffix;
+    };
+    const distinctNames = new Set([name, qualifier ? withSuffix(qualifier) : name, withSuffix(source)]);
+    for (const displayName of distinctNames) {
+      const taken = await this.tags.findOne({ name: { $regex: `^${escapeRegex(displayName)}$`, $options: "i" } });
+      if (taken?._id === tag) return { tag, name: taken.name };
+      if (taken) continue;
+
+      const otherNames = displayName === name ? aliases : [...new Set([name, ...aliases])];
+      const importedName = displayName.normalize("NFKC").toLowerCase();
+      try {
+        const saved = await this.tags.findOneAndUpdate(
+          { _id: tag },
+          { $setOnInsert: { name: displayName, aliases: otherNames, importedName } },
+          { upsert: true, returnDocument: "after" },
+        );
+        if (saved) return { tag, name: saved.name };
+      } catch (error) {
+        if (!isDuplicateKey(error)) throw error;
+        const saved = await this.tags.findOne({ _id: tag });
+        if (saved) return { tag, name: saved.name };
+      }
+    }
+    throw new Error("The imported tag could not be saved with a distinct name.");
+  }
+
+  /** Reads actual stored names in one call when loading the starter vocabulary. */
+  async _named({ names }: { names: string[] }): Promise<Array<{ tag: Tag; name: string }>> {
+    const found = await this.tags.find({ name: { $in: names } }).sort({ _id: 1 }).toArray();
+    return found.map(({ _id, name }) => ({ tag: _id, name }));
+  }
+
+  async _withName({ name }: { name: string }): Promise<Array<{ tag: Tag; name: string }>> {
+    return this._named({ names: [name] });
   }
 
   async rename({ tag, name }: { tag: Tag; name: string }) {
@@ -112,9 +169,30 @@ export class TaggingConcept<Item extends string = string> {
     return { item, tag };
   }
 
-  async _suggest({ text }: { text: string }): Promise<Array<{ tag: Tag; name: string }>> {
-    const found = await this.tags.find({ name: { $regex: escapeRegex(text), $options: "i" } }).toArray();
-    return found.map(({ _id, name }) => ({ tag: _id, name })).sort(byName);
+  async _suggest({ text, limit }: { text: string; limit?: number | null }): Promise<Array<{ tag: Tag; name: string }>> {
+    const escaped = escapeRegex(text);
+    const matches = { $regex: escaped, $options: "i" };
+    const names = [
+      { $match: { $or: [{ name: matches }, { aliases: matches }] } },
+      { $project: { name: { $concatArrays: [["$name"], { $ifNull: ["$aliases", []] }] } } },
+      { $unwind: "$name" },
+      { $match: { name: matches } },
+    ];
+    if (limit == null) {
+      const found = await this.tags.aggregate<TagDocument>(names).toArray();
+      return found.map(({ _id, name }) => ({ tag: _id, name })).sort(byName);
+    }
+
+    const matchesPattern = (regex: string) => ({ $regexMatch: { input: "$name", regex, options: "i" } });
+    const found = await this.tags.aggregate<TagDocument>([
+      ...names,
+      { $set: { rank: { $cond: [matchesPattern(`\\A${escaped}\\z`), 0, { $cond: [matchesPattern(`\\A${escaped}`), 1, 2] }] } } },
+      { $group: { _id: "$_id", best: { $top: { sortBy: { rank: 1, name: 1 }, output: { rank: "$rank", name: "$name" } } } } },
+      { $sort: { "best.rank": 1, "best.name": 1, _id: 1 } },
+      { $limit: limit },
+      { $project: { name: "$best.name" } },
+    ], { collation: { locale: "en", strength: 2 } }).toArray();
+    return found.map(({ _id, name }) => ({ tag: _id, name }));
   }
 
   async _get({ tag }: { tag: Tag }): Promise<Array<{ name: string }>> {

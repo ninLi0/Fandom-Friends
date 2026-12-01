@@ -1,8 +1,11 @@
 import { assemble, type ConceptImplementation } from "@mit-sdg/sync-engine/assembly";
 import type { ExecutionLimits } from "@mit-sdg/sync-engine/boundary";
 import type { Db } from "mongodb";
+import { createWikidataCatalog, type FandomCatalog } from "./catalog/wikidata.ts";
 import { composition as Bios } from "./compositions/Bios.ts";
 import { composition as Discovery } from "./compositions/Discovery.ts";
+import { composition as Fandoms } from "./compositions/Fandoms.ts";
+import { composition as Pairings } from "./compositions/Pairings.ts";
 import { composition as Sessions } from "./compositions/Sessions.ts";
 import { composition as Sharing } from "./compositions/Sharing.ts";
 import { composition as Vocabulary } from "./compositions/Vocabulary.ts";
@@ -10,6 +13,7 @@ import { applicationConceptSet } from "./concepts.ts";
 import { AuthenticatingConcept, type PasswordHashing } from "./concepts/Authenticating/Authenticating.ts";
 import { Drafting } from "./concepts/Drafting/registry.ts";
 import { Describing } from "./concepts/Describing/registry.ts";
+import { FandomCataloging } from "./concepts/FandomCataloging/FandomCataloging.ts";
 import { Grouping } from "./concepts/Grouping/registry.ts";
 import { Publishing } from "./concepts/Publishing/registry.ts";
 import { Sessioning } from "./concepts/Sessioning/registry.ts";
@@ -32,6 +36,7 @@ export interface Instances {
   Drafting: ConceptImplementation<typeof Drafting>;
   Describing: ConceptImplementation<typeof Describing>;
   Tagging: ConceptImplementation<typeof Tagging>;
+  FandomCataloging: ConceptImplementation<typeof FandomCataloging>;
   Synonymizing: ConceptImplementation<typeof Synonymizing>;
   Grouping: ConceptImplementation<typeof Grouping>;
   Templating: ConceptImplementation<typeof Templating>;
@@ -42,7 +47,10 @@ export interface Instances {
 export function createInstances(
   database: Db,
   clock: () => Date = () => new Date(),
-  { passwordHashing }: { passwordHashing?: PasswordHashing } = {},
+  { passwordHashing, fandomCatalog = createWikidataCatalog() }: {
+    passwordHashing?: PasswordHashing;
+    fandomCatalog?: FandomCatalog;
+  } = {},
 ) {
   return {
     Authenticating: new AuthenticatingConcept(database, "Authenticating", passwordHashing),
@@ -50,6 +58,7 @@ export function createInstances(
     Drafting: new Drafting(database, "Drafting"),
     Describing: new Describing(database, "Describing"),
     Tagging: new Tagging(database, "Tagging"),
+    FandomCataloging: new FandomCataloging(database, fandomCatalog),
     Synonymizing: new Synonymizing(database, "Synonymizing"),
     Grouping: new Grouping(database, "Grouping"),
     Templating: new Templating(database, "Templating"),
@@ -61,7 +70,7 @@ export function assembleApplication(instances: Instances, clock: () => Date = ()
   return assemble({
     conceptSet: applicationConceptSet,
     instances,
-    composition: { Sessions, Bios, Sharing, Vocabulary, Discovery },
+    composition: { Sessions, Bios, Sharing, Vocabulary, Fandoms, Pairings, Discovery },
     // One request reuses what it has already read; every new request starts from fresh reads.
     queryCache: "memoize",
     executionLimits,

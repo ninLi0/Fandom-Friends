@@ -19,6 +19,8 @@ items. Retiring the tag removes it from every item.
 ```types
 external Item
   The thing a tag is added to.
+opaque Names
+  A list of tag names.
 ```
 
 ## State
@@ -29,6 +31,8 @@ a set of Tags with
 
 a set of Items with
   a tags set of Tags
+
+Rule: A sourced tag has an external identity and may have alternate names. That identity selects one tag.
 ```
 
 ## Actions
@@ -42,6 +46,17 @@ define (name: String) : returns (tag: Tag)
   then
     add a new tag with name
     returns tag
+
+defineSourced (source: String, name: String, aliases: Names, qualifier: String) : returns (tag: Tag, name: String)
+  where a tag exists for source
+  then
+    look up the tag and its name
+    returns tag, name
+  where no tag exists for source
+  then
+    add a new tag with source, name, and aliases
+    if the name is taken, add the qualifier or source identifier to the displayed name and keep name as an alias
+    returns tag, name
 
 rename (tag: Tag, name: String) : returns (tag: Tag)
   where tag is unknown
@@ -89,10 +104,16 @@ remove (item: Item, tag: Tag) : returns (item: Item, tag: Tag)
 ## Queries
 
 ```queries
-_suggest (text: String) : many (tag: Tag, name: String)
-  answers the tags whose name contains text, ignoring case
-  answers every tag when text is empty, and no rows when no name contains text
-  orders rows by name ignoring case, then by name, then by tag identity
+_suggest (text: String, limit?: Number | null) : many (tag: Tag, name: String)
+  answers the tags whose name or alternate name contains text, ignoring case
+  answers every tag when text is empty and there is no limit, and no rows when no name contains text
+  without a limit, orders rows by name ignoring case, then by name, then by tag identity
+  with a limit, returns at most that many rows, with one matching name per tag and exact matches before prefixes, followed by other matches
+  orders equally ranked rows by name ignoring case, then by tag identity
+_named (names: Names) : many (tag: Tag, name: String)
+  answers tags with an exact stored name in names, in identity order
+_withName (name: String) : many (tag: Tag, name: String)
+  answers tags with the exact stored name, in identity order
 _get (tag: Tag) : optional (name: String)
   answers the tag's name
   answers no row for an unknown tag

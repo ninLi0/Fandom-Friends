@@ -1,18 +1,31 @@
 /** The local MVP editor workflow, connected to the alpha's concept API. */
+import { suggestPairings } from "../../pairings.ts";
 import { tags as seedTags } from "../../seed/vocabulary.ts";
 import { interestsGroup } from "../../seed/offered.ts";
 import { api, codeOf, reason, refused, type SavedBio, type Suggestion, type Template } from "../api.ts";
 import type { Page } from "../client.ts";
 import { h } from "../dom.ts";
-import { editorView } from "../editor-view.ts";
+import { categories, editorView, tagSearchView, type EditorTagSearch } from "../editor-view.ts";
 import { effectiveLook, escapeHtml } from "../mvp-card.ts";
-import type { Bio, Catalog, Category, Draft, Publication, Tag, User } from "../mvp-types.ts";
+import { isSourcedFandom, isSourcedPairing, type Bio, type Catalog, type Category, type Draft, type Publication, type Tag, type User } from "../mvp-types.ts";
 
 type BioID = SavedBio["bio"];
 type TagID = Suggestion["tag"];
 type TemplateID = Template["template"];
 type Viewed = Exclude<Awaited<ReturnType<typeof api.bios.view>>, { error: unknown }>;
 const maxBioNameLength = 60;
+const tagSuggestionLimit = 24;
+const seedByName = new Map(seedTags.map((tag) => [tag.name, tag]));
+
+function categoryOf(parents: readonly string[]): Category {
+  if (parents.includes(interestsGroup)) return "interest";
+  if (parents.length > 1) return "pairing";
+  return parents.length ? "character" : "fandom";
+}
+
+const examples = seedTags.filter(({ name }) => name !== interestsGroup).map(({ name, under = [] }) => ({
+  name, category: categoryOf(under),
+}));
 
 /** Raise the same readable refusal the alpha API supplies. */
 async function answer<Result extends object>(request: Promise<Result>): Promise<Exclude<Result, { error: unknown }>> {
@@ -34,6 +47,13 @@ export const editorPage: Page = (context) => {
   let dirty = false;
   let busy = false;
   let editorQuery = "";
+  let searchRevision = 0;
+  let suggestionTimer: ReturnType<typeof setTimeout> | undefined;
+  let localTags: EditorTagSearch["local"] = { status: "idle" };
+  let pairingMatches: EditorTagSearch["pairings"] = { status: "idle" };
+  let fandomMatches: EditorTagSearch["fandoms"] = { status: "idle" };
+  let pendingTagAction: EditorTagSearch["pending"] = null;
+  let fandomRequested = false;
   let pendingSaveID: string | null = null;
   let nameInput: HTMLInputElement | undefined;
   let toastTimer: ReturnType<typeof setTimeout> | undefined;
@@ -42,7 +62,7 @@ export const editorPage: Page = (context) => {
   toastRegion.setAttribute("aria-live", "polite");
   toastRegion.setAttribute("aria-atomic", "true");
   document.body.append(toastRegion);
-  context.onLeave(() => { clearTimeout(toastTimer); toastRegion.remove(); });
+  context.onLeave(() => { clearTimeout(toastTimer); clearTimeout(suggestionTimer); toastRegion.remove(); });
 
   function toast(message: string, error = false, duration = 6000) {
     if (!root.isConnected) return;
@@ -80,19 +100,16 @@ export const editorPage: Page = (context) => {
       look: effectiveLook({ templateId, font: overrides.font, palette: overrides.palette }, catalog), updatedAt: "" };
   }
 
-  async function loadCatalog(offered: Template[], suggestions: Suggestion[]) {
-    const seedByName = new Map(seedTags.map((tag, index) => [tag.name, { tag, index }]));
-    const mains = new Map<string, Suggestion>();
-    for (const tag of suggestions) if (tag.mainName !== interestsGroup && !mains.has(tag.main)) mains.set(tag.main, tag);
-    const categoryOf = (name: string): Category => {
-      const parents = seedByName.get(name)?.tag.under ?? [];
-      return parents.includes(interestsGroup) ? "interest" : parents.length > 1 ? "pairing" : parents.length ? "character" : "fandom";
-    };
-    const tags: Tag[] = [...mains.values()].sort((left, right) => (seedByName.get(left.mainName)?.index ?? Infinity) - (seedByName.get(right.mainName)?.index ?? Infinity)).map((tag) => ({
-      id: tag.main, name: tag.mainName, category: categoryOf(tag.mainName), aliases: suggestions.filter((other) => other.main === tag.main && other.tag !== tag.main).map((other) => other.name),
-      // By name, so the card can show a pairing its two characters' pictures.
-      parents: [...(seedByName.get(tag.mainName)?.tag.under ?? [])],
-    }));
+  function tagFromSuggestion({ main, mainName }: Suggestion, characters?: string[]): Tag {
+    // Keep parent names so the card can show a pairing's character pictures.
+    const inferredPairingParents = () => mainName.includes("/")
+      ? suggestPairings(mainName).find(({ name }) => name === mainName)?.characters : undefined;
+    const parents = isSourcedFandom(main) ? [] : [...(characters ?? seedByName.get(mainName)?.under ?? inferredPairingParents() ?? [])];
+    const category = isSourcedPairing(main) ? "pairing" : categoryOf(parents);
+    return { id: main, name: mainName, parents, category, aliases: [] };
+  }
+
+  function loadCatalog(offered: Template[]) {
     const wanted = ["Convention poster", "Side by side (MVP)", "Quiet notes"];
     const templates = wanted.map((name) => {
       const template = offered.find((item) => item.name === name);
@@ -103,23 +120,24 @@ export const editorPage: Page = (context) => {
     templates.push(...offered.filter((template) => !wanted.includes(template.name)).map((template) => ({
       id: template.template, name: template.name, layout: template.layout, font: template.font, palette: template.palette,
     })));
-    catalog = { tags, templates, fonts: ["Sans", "Serif", "Mono"], palettes: ["Ocean", "Sunset", "Forest"] };
+    catalog = { tags: [], templates, fonts: ["Sans", "Serif", "Mono"], palettes: ["Ocean", "Sunset", "Forest"] };
   }
 
   async function loadAll() {
-    const [list, templates, vocabulary, sharing] = await Promise.all([
-      answer(api.bios.list({})), answer(api.templates.list({})), answer(api.tags.suggest({ text: "" })), answer(api.sharing.status({})),
+    const [list, templates, sharing] = await Promise.all([
+      answer(api.bios.list({})), answer(api.templates.list({})), answer(api.sharing.status({})),
     ]);
-    await loadCatalog(templates.templates, vocabulary.tags);
+    loadCatalog(templates.templates);
     user.handle = sharing.sharing.handle;
     publication = sharing.sharing.displayed ? { item: sharing.sharing.displayed, listed: sharing.sharing.open === true } : null;
     bios = [];
     for (const entry of list.bios) {
       const viewed = await answer(api.bios.view({ bio: entry.bio }));
-      // Preserve any server tag not yet present in the starter vocabulary.
+      // Load saved tags with the bio, including tags added from Wikidata.
       for (const tag of viewed.card.tags) {
-        if (catalog.tags.some((item) => item.id === tag.tag) || tag.name === interestsGroup) continue;
-        catalog.tags.push({ id: tag.tag, name: tag.name, aliases: [], parents: tag.under.filter((parent) => parent.direct).map((parent) => parent.name), category: tag.under.some((parent) => parent.name === interestsGroup) ? "interest" : tag.under.filter((parent) => parent.direct).length > 1 ? "pairing" : tag.under.length ? "character" : "fandom" });
+        if (catalog.tags.some((item) => item.id === tag.tag) || (tag.name === interestsGroup && !isSourcedFandom(tag.tag))) continue;
+        const parents = tag.under.filter((parent) => parent.direct).map((parent) => parent.name);
+        catalog.tags.push({ id: tag.tag, name: tag.name, aliases: [], parents, category: categoryOf(parents) });
       }
       bios.push(fromViewed(viewed));
     }
@@ -128,8 +146,175 @@ export const editorPage: Page = (context) => {
     render();
   }
 
+  function tagSearch(): EditorTagSearch {
+    const selected = catalog.tags.filter(({ id }) => draft!.tagIds.includes(id) && !isSourcedFandom(id));
+    const selectedNames = new Set(selected.map(({ name }) => name));
+    return {
+      query: editorQuery,
+      examples: editorQuery.trim() ? [] : categories.flatMap(({ id }) => examples.filter(({ category, name }) => category === id && !selectedNames.has(name)).slice(0, 2)),
+      local: localTags,
+      pairings: pairingMatches,
+      selectedPairings: selected.filter(({ category }) => category === "pairing").map(({ name }) => name),
+      fandoms: fandomMatches,
+      pending: pendingTagAction,
+      requested: fandomRequested,
+    };
+  }
+
   function state() {
-    return { draft: draft!, catalog, bios, publication, user, dirty, editorQuery };
+    return { draft: draft!, catalog, bios, publication, user, dirty, tagSearch: tagSearch() };
+  }
+
+  function drawTagSearch(view: ReturnType<typeof tagSearchView>, section?: "local" | "fandoms") {
+    if (section !== "fandoms") root.querySelector("#editor-suggestions")!.innerHTML = view.suggestions;
+    if (section !== "local") {
+      root.querySelector("#editor-fandoms")!.innerHTML = view.fandoms;
+      root.querySelector("#editor-fandom-status")!.textContent = view.announcement;
+    } else {
+      const lookup = root.querySelector('[data-action="search-fandoms"]:not(:disabled)');
+      if (lookup) lookup.textContent = view.lookupLabel;
+    }
+  }
+
+  function updateTagSearch(section?: "local" | "fandoms") {
+    if (!draft || lifetime.signal.aborted) return;
+    drawTagSearch(tagSearchView(tagSearch(), draft.tagIds), section);
+  }
+
+  function searchInput() {
+    return root.querySelector<HTMLInputElement>("#editor-search")!;
+  }
+
+  function resetTagSearch(query = "") {
+    searchRevision += 1;
+    clearTimeout(suggestionTimer);
+    editorQuery = query;
+    localTags = { status: query.trim() ? "loading" : "idle" };
+    pairingMatches = { status: "idle" };
+    fandomMatches = { status: "idle" };
+    fandomRequested = false;
+  }
+
+  async function suggestTags(text: string, revision: number) {
+    const [tags, pairings] = await Promise.allSettled([
+      answer(api.tags.suggest({ text, limit: tagSuggestionLimit })),
+      /[\s/×]/u.test(text.normalize("NFKC")) ? answer(api.pairings.suggest({ text })) : Promise.resolve({ candidates: [] }),
+    ]);
+    if (revision !== searchRevision || lifetime.signal.aborted) return;
+    if (tags.status === "fulfilled") {
+      const matches = new Map<string, Tag>();
+      for (const suggestion of tags.value.tags) {
+        if (suggestion.mainName === interestsGroup && !isSourcedFandom(suggestion.main)) continue;
+        const tag = matches.get(suggestion.main) ?? tagFromSuggestion(suggestion);
+        if (suggestion.name !== suggestion.mainName) tag.aliases.push(suggestion.name);
+        matches.set(tag.id, tag);
+      }
+      localTags = { status: "ready", matches: [...matches.values()] };
+    } else {
+      const error: unknown = tags.reason;
+      localTags = { status: "error", message: error instanceof Error ? error.message : "Tags couldn’t be loaded. Try the search again." };
+    }
+    pairingMatches = pairings.status === "fulfilled"
+      ? { status: "ready", matches: pairings.value.candidates }
+      : { status: "error", message: "Pairing suggestions couldn’t be loaded. Try the search again." };
+    updateTagSearch("local");
+  }
+
+  function changeTagQuery(query: string, isComposing = false) {
+    resetTagSearch(query);
+    updateTagSearch();
+    const text = query.trim();
+    if (!text || isComposing) return;
+    const revision = searchRevision;
+    suggestionTimer = setTimeout(() => void suggestTags(text, revision), 180);
+  }
+
+  async function searchFandoms() {
+    const text = editorQuery.trim();
+    if (!text || fandomMatches.status === "loading" || pendingTagAction) return;
+    const revision = searchRevision;
+    fandomMatches = { status: "loading" };
+    searchInput().focus({ preventScroll: true });
+    updateTagSearch("fandoms");
+    try {
+      const { candidates } = await answer(api.fandoms.search({ text }));
+      if (revision !== searchRevision || lifetime.signal.aborted) return;
+      fandomMatches = { status: "ready", matches: candidates };
+    } catch (error) {
+      if (revision !== searchRevision || lifetime.signal.aborted) return;
+      fandomMatches = { status: "error", message: error instanceof Error ? error.message : "Wikidata couldn’t be reached. Try again." };
+    }
+    updateTagSearch("fandoms");
+  }
+
+  function addTag(tag: Tag, clearSearch = true) {
+    if (!catalog.tags.some(({ id }) => id === tag.id)) catalog.tags.push(tag);
+    if (!draft!.tagIds.includes(tag.id)) {
+      draft!.tagIds.push(tag.id);
+      dirty = true;
+    }
+    if (clearSearch) resetTagSearch();
+    updateEditor(true, clearSearch);
+  }
+
+  async function addPairing(name: string) {
+    const choice = pairingMatches.status === "ready" && pairingMatches.matches.find((pairing) => pairing.name === name);
+    if (!choice) return;
+    const revision = searchRevision;
+    pendingTagAction = "add-pairing";
+    searchInput().focus({ preventScroll: true });
+    updateTagSearch();
+    try {
+      const { tag } = await answer(api.pairings.add({ characters: choice.characters }));
+      if (!lifetime.signal.aborted) {
+        addTag(tagFromSuggestion(tag, choice.characters), revision === searchRevision);
+        toast(`“${tag.mainName}” is in your bio draft.`);
+      }
+    } catch (error) {
+      toast(error instanceof Error ? error.message : "The pairing couldn’t be added. Try again.", true);
+    } finally {
+      pendingTagAction = null;
+      updateTagSearch();
+    }
+  }
+
+  async function addFandom(id: string) {
+    if (fandomMatches.status !== "ready" || !fandomMatches.matches.some((candidate) => candidate.id === id)) return;
+    const revision = searchRevision;
+    pendingTagAction = "add-fandom";
+    searchInput().focus({ preventScroll: true });
+    updateTagSearch();
+    try {
+      const { tag } = await answer(api.fandoms.add({ id }));
+      if (!lifetime.signal.aborted) {
+        addTag(tagFromSuggestion(tag), revision === searchRevision);
+        toast(`“${tag.mainName}” is in your bio draft.`);
+      }
+    } catch (error) {
+      toast(error instanceof Error ? error.message : "The fandom couldn’t be added. Try again.", true);
+    } finally {
+      pendingTagAction = null;
+      updateTagSearch();
+    }
+  }
+
+  async function requestFandom() {
+    const name = editorQuery.trim();
+    if (!name || fandomMatches.status !== "ready" || fandomRequested) return;
+    const revision = searchRevision;
+    pendingTagAction = "request-fandom";
+    searchInput().focus({ preventScroll: true });
+    updateTagSearch();
+    try {
+      await answer(api.fandoms.request({ name }));
+      if (revision === searchRevision) fandomRequested = true;
+      else toast("Fandom request submitted.");
+    } catch (error) {
+      toast(error instanceof Error ? error.message : "The request couldn’t be sent. Try again.", true);
+    } finally {
+      pendingTagAction = null;
+      updateTagSearch();
+    }
   }
 
   function showTabName(tab: HTMLButtonElement, name: string) {
@@ -175,7 +360,7 @@ export const editorPage: Page = (context) => {
     draft = fromBio(bio);
     pendingSaveID = null;
     dirty = false;
-    editorQuery = "";
+    resetTagSearch();
     render(undefined, tab);
     tab.focus({ preventScroll: true });
     return true;
@@ -225,7 +410,7 @@ export const editorPage: Page = (context) => {
     input.select();
   }
 
-  function updateEditor(tagsChanged = false) {
+  function updateEditor(tagsChanged = false, focusSearch = true) {
     if (!draft) return;
     const view = editorView(state());
     root.querySelector("#card-preview")!.innerHTML = view.preview;
@@ -233,10 +418,9 @@ export const editorPage: Page = (context) => {
     root.querySelector("#note-count")!.textContent = String(draft.note.length);
     if (tagsChanged) {
       root.querySelector("#editor-tags")!.innerHTML = view.tags;
-      root.querySelector("#editor-suggestions")!.innerHTML = view.suggestions;
-      const search = root.querySelector<HTMLInputElement>("#editor-search")!;
-      search.value = editorQuery;
-      search.focus({ preventScroll: true });
+      drawTagSearch(view.search);
+      searchInput().value = editorQuery;
+      if (focusSearch) searchInput().focus({ preventScroll: true });
     }
     const publish = root.querySelector<HTMLButtonElement>('[data-action="publish"]');
     if (publish) publish.textContent = publication?.item === draft.id ? "Save public changes" : "Save & display this bio";
@@ -303,14 +487,34 @@ export const editorPage: Page = (context) => {
       if (!mayDiscard()) return;
       draft = newDraft();
       pendingSaveID = null;
-      dirty = false; editorQuery = ""; render();
+      dirty = false; resetTagSearch(); render();
       root.querySelector<HTMLButtonElement>('.bio-tab[aria-pressed="true"]')?.focus({ preventScroll: true });
       return;
     }
-    if (name === "add-tag" || name === "remove-tag") {
-      draft.tagIds = name === "add-tag" ? [...new Set([...draft.tagIds, id])] : draft.tagIds.filter((tag) => tag !== id);
-      dirty = true; editorQuery = ""; updateEditor(true); return;
+    if (name === "add-example-tag") {
+      const revision = searchRevision;
+      const { tags } = await answer(api.tags.suggest({ text: id, limit: tagSuggestionLimit }));
+      if (lifetime.signal.aborted) return;
+      const match = tags.find((tag) => tag.name === id && tag.mainName === id && !isSourcedFandom(tag.main));
+      if (!match) throw new Error(`The tag “${id}” couldn’t be found. Try searching by name.`);
+      addTag(tagFromSuggestion(match), revision === searchRevision);
+      return;
     }
+    if (name === "add-tag" && localTags.status === "ready") {
+      const tag = localTags.matches.find((match) => match.id === id);
+      if (tag) addTag(tag);
+      return;
+    }
+    if (name === "remove-tag") {
+      draft.tagIds = draft.tagIds.filter((tag) => tag !== id);
+      dirty = true;
+      resetTagSearch();
+      updateEditor(true);
+      return;
+    }
+    if (name === "add-pairing") return addPairing(id);
+    if (name === "add-fandom") return addFandom(id);
+    if (name === "request-fandom") return requestFandom();
     if (["template", "font", "palette", "reset-style"].includes(name)) {
       if (name === "template") draft.templateId = id;
       if (name === "font") draft.font = id;
@@ -335,7 +539,7 @@ export const editorPage: Page = (context) => {
       await answer(api.bios.discard({ bio: draft.id as BioID }));
       if (publication?.item === draft.id) publication = null;
       bios = bios.filter((bio) => bio.id !== draft!.id);
-      draft = bios.length ? fromBio(bios[0]!) : newDraft(); dirty = false; render(); toast("Bio deleted."); return;
+      draft = bios.length ? fromBio(bios[0]!) : newDraft(); dirty = false; resetTagSearch(); render(); toast("Bio deleted."); return;
     }
     if (name === "copy-link") {
       const link = `${location.origin}/u/${user.handle}`;
@@ -372,6 +576,7 @@ export const editorPage: Page = (context) => {
     event.preventDefault();
     const name = control.dataset.action ?? "";
     if (name === "retry") { void run(loadAll); return; }
+    if (name === "search-fandoms") { void searchFandoms(); return; }
     if (name === "select-bio" && control instanceof HTMLButtonElement) {
       if (event.detail < 2) selectBio(control);
       return;
@@ -398,11 +603,16 @@ export const editorPage: Page = (context) => {
     const input = event.target;
     if (!(input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) || !draft) return;
     if (input.id === "editor-search") {
-      editorQuery = input.value; root.querySelector("#editor-suggestions")!.innerHTML = editorView(state()).suggestions; return;
+      changeTagQuery(input.value, event instanceof InputEvent && event.isComposing);
+      return;
     }
     if (input.dataset.field === "displayName" || input.dataset.field === "note") {
       draft[input.dataset.field] = input.value; dirty = true; updateEditor();
     }
+  });
+
+  root.addEventListener("compositionend", (event) => {
+    if (event.target instanceof HTMLInputElement && event.target.id === "editor-search") changeTagQuery(event.target.value);
   });
 
   root.addEventListener("submit", (event) => {
@@ -433,8 +643,21 @@ export const editorPage: Page = (context) => {
       if (!event.repeat && !busy) {
         root.querySelector<HTMLButtonElement>('[data-action="save"]')?.click();
       }
-    } else if (event.key === "ArrowDown" && event.target instanceof HTMLInputElement && event.target.id === "editor-search") {
-      event.preventDefault(); root.querySelector<HTMLElement>("#editor-suggestions button")?.focus();
+    } else if (event.target instanceof HTMLInputElement && event.target.id === "editor-search" && !busy) {
+      const local = root.querySelector<HTMLButtonElement>("#editor-suggestions button:not(:disabled)");
+      const candidate = root.querySelector<HTMLButtonElement>('[data-action="add-fandom"]:not(:disabled)');
+      const lookup = root.querySelector<HTMLButtonElement>('[data-action="search-fandoms"]:not(:disabled)');
+      const request = root.querySelector<HTMLButtonElement>('[data-action="request-fandom"]:not(:disabled)');
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        (local ?? candidate ?? lookup ?? request)?.focus();
+      } else if (event.key === "Enter") {
+        event.preventDefault();
+        if (local) local.click();
+        else if (candidate) candidate.focus();
+        else if (lookup && localTags.status !== "loading") lookup.click();
+        else request?.focus();
+      }
     }
   }, { signal: lifetime.signal });
 

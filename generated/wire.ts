@@ -373,6 +373,73 @@ export type FandomFriendsWire = {
     };
     error: { error: AppWideError | "CARD_NOT_FOUND" | "INVALID_INPUT" };
   };
+  "/fandoms/add": {
+    input: {
+      "id": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["FandomCataloging"]["lookUp"]>[0], ["id"]>>;
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["use"]>[0], ["session"]>>;
+    };
+    output: {
+      "tag": {
+        "main": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["defineSourced"]>>, ["tag"]>>;
+        "mainName": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["defineSourced"]>>, ["name"]>>;
+        "name": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["defineSourced"]>>, ["name"]>>;
+        "tag": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["defineSourced"]>>, ["tag"]>>;
+      };
+    };
+    error: { error: AppWideError | "FANDOM_NOT_FOUND" | "INVALID_INPUT" | "NOT_SIGNED_IN" };
+  };
+  "/fandoms/request": {
+    input: {
+      "name": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["FandomCataloging"]["request"]>[0], ["name"]>>;
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["use"]>[0], ["session"]>>;
+    };
+    output: {
+      "requested": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["FandomCataloging"]["request"]>>, ["requested"]>>;
+    };
+    error: { error: AppWideError | "INVALID_INPUT" | "NOT_SIGNED_IN" };
+  };
+  "/fandoms/search": {
+    input: {
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["use"]>[0], ["session"]>>;
+      "text": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["FandomCataloging"]["search"]>[0], ["text"]>>;
+    };
+    output: {
+      "candidates": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["FandomCataloging"]["search"]>>, ["candidates"]>>;
+    };
+    error: { error: AppWideError | "INVALID_INPUT" | "NOT_SIGNED_IN" };
+  };
+  "/pairings/add": {
+    input: {
+      "characters": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.computations)["pairingDetails"]["fn"]>[0], ["characters"]>>;
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["use"]>[0], ["session"]>>;
+    };
+    output: {
+      "tag": {
+        "main": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["defineSourced"]>>, ["tag"]>>;
+        "mainName": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["defineSourced"]>>, ["name"]>>;
+        "name": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["defineSourced"]>>, ["name"]>>;
+        "tag": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["defineSourced"]>>, ["tag"]>>;
+      };
+    } | {
+      "tag": {
+        "main": Jsonify<AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["_above"]>[0], ["item"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_withName"]>>>, ["tag"]>]>>;
+        "mainName": Jsonify<AllOf<[AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.computations)["pairingDetails"]["fn"]>>, ["name"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_withName"]>[0], ["name"]>]>>;
+        "name": Jsonify<AllOf<[AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.computations)["pairingDetails"]["fn"]>>, ["name"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_withName"]>[0], ["name"]>]>>;
+        "tag": Jsonify<AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["_above"]>[0], ["item"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_withName"]>>>, ["tag"]>]>>;
+      };
+    };
+    error: { error: AppWideError | "GROUP_CYCLE" | "GROUP_SAME_ITEM" | "INVALID_INPUT" | "NOT_SIGNED_IN" | "PAIRING_NOT_FOUND" };
+  };
+  "/pairings/suggest": {
+    input: {
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["use"]>[0], ["session"]>>;
+      "text": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.computations)["pairingChoices"]["fn"]>[0], ["text"]>>;
+    };
+    output: {
+      "candidates": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.computations)["pairingChoices"]["fn"]>>, []>>;
+    };
+    error: { error: AppWideError | "INVALID_INPUT" | "NOT_SIGNED_IN" };
+  };
   "/search": {
     input: {
       "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["use"]>[0], ["session"]>>;
@@ -476,6 +543,7 @@ export type FandomFriendsWire = {
   };
   "/tags/suggest": {
     input: {
+      "limit"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_suggest"]>[0], ["limit"]>>;
       "text": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_suggest"]>[0], ["text"]>>;
     };
     output: {
@@ -845,6 +913,68 @@ export type FandomFriendsHttp = {
     };
     error: { error: HttpAppWideError | "INVALID_REQUEST" | "NOT_FOUND" };
   };
+  "/fandoms/add": {
+    input: {
+      "id": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["FandomCataloging"]["lookUp"]>[0], ["id"]>>;
+    };
+    output: {
+      "tag": {
+        "main": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["defineSourced"]>>, ["tag"]>>;
+        "mainName": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["defineSourced"]>>, ["name"]>>;
+        "name": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["defineSourced"]>>, ["name"]>>;
+        "tag": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["defineSourced"]>>, ["tag"]>>;
+      };
+    };
+    error: { error: HttpAppWideError | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
+  };
+  "/fandoms/request": {
+    input: {
+      "name": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["FandomCataloging"]["request"]>[0], ["name"]>>;
+    };
+    output: {
+      "requested": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["FandomCataloging"]["request"]>>, ["requested"]>>;
+    };
+    error: { error: HttpAppWideError | "INVALID_REQUEST" | "UNAUTHORIZED" };
+  };
+  "/fandoms/search": {
+    input: {
+      "text": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["FandomCataloging"]["search"]>[0], ["text"]>>;
+    };
+    output: {
+      "candidates": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["FandomCataloging"]["search"]>>, ["candidates"]>>;
+    };
+    error: { error: HttpAppWideError | "INVALID_REQUEST" | "UNAUTHORIZED" };
+  };
+  "/pairings/add": {
+    input: {
+      "characters": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.computations)["pairingDetails"]["fn"]>[0], ["characters"]>>;
+    };
+    output: {
+      "tag": {
+        "main": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["defineSourced"]>>, ["tag"]>>;
+        "mainName": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["defineSourced"]>>, ["name"]>>;
+        "name": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["defineSourced"]>>, ["name"]>>;
+        "tag": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["defineSourced"]>>, ["tag"]>>;
+      };
+    } | {
+      "tag": {
+        "main": Jsonify<AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["_above"]>[0], ["item"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_withName"]>>>, ["tag"]>]>>;
+        "mainName": Jsonify<AllOf<[AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.computations)["pairingDetails"]["fn"]>>, ["name"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_withName"]>[0], ["name"]>]>>;
+        "name": Jsonify<AllOf<[AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.computations)["pairingDetails"]["fn"]>>, ["name"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_withName"]>[0], ["name"]>]>>;
+        "tag": Jsonify<AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["_above"]>[0], ["item"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_withName"]>>>, ["tag"]>]>>;
+      };
+    };
+    error: { error: HttpAppWideError | "CONFLICT" | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
+  };
+  "/pairings/suggest": {
+    input: {
+      "text": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.computations)["pairingChoices"]["fn"]>[0], ["text"]>>;
+    };
+    output: {
+      "candidates": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.computations)["pairingChoices"]["fn"]>>, []>>;
+    };
+    error: { error: HttpAppWideError | "INVALID_REQUEST" | "UNAUTHORIZED" };
+  };
   "/search": {
     input: {
       "tags": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.computations)["searchedTags"]["fn"]>[0], ["tags"]>>;
@@ -935,6 +1065,7 @@ export type FandomFriendsHttp = {
   };
   "/tags/suggest": {
     input: {
+      "limit"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_suggest"]>[0], ["limit"]>>;
       "text": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_suggest"]>[0], ["text"]>>;
     };
     output: {

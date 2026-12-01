@@ -21,6 +21,8 @@ nothing under "Frieren".
 ```types
 external Item
   The thing that is placed under broader things.
+opaque Parents
+  A list of items used as parents.
 ```
 
 ## State
@@ -49,6 +51,18 @@ place (item: Item, parent: Item) : returns (item: Item, parent: Item)
   then
     add parent to item's parents
     returns item, parent
+
+ensureParents (item: Item, parents: Parents) : returns (item: Item)
+  where item occurs in parents
+  then
+    refuses GROUP_SAME_ITEM "An item cannot be placed under itself."
+  where item lies above a parent at any depth
+  then
+    refuses GROUP_CYCLE "The item cannot be placed under a parent that already lies under it."
+  where the placements are possible
+  then
+    add each missing parent to item's parents
+    returns item
 
 remove (item: Item, parent: Item) : returns (item: Item, parent: Item)
   where parent is not among item's parents

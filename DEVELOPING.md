@@ -78,6 +78,7 @@ Not covered: there are no automated browser tests, so the pages are checked by h
 | Drafting | a person's saved bios, by name | several bios per person |
 | Describing | a bio's public display name and short note | public profile details |
 | Tagging | the tag list, and which bio has which tag | a bio's tags |
+| FandomCataloging | pending requests for missing works | looking up fandoms in Wikidata and requesting missing ones |
 | Synonymizing | which tag names mean the same tag | "Sousou no Frieren" = "Frieren" |
 | Grouping | which tag lies under which | "Fern/Stark" counts as "Frieren" |
 | Templating | templates, and each bio's template, font, and color scheme | a bio's look |
@@ -111,7 +112,12 @@ Every call is a `POST` under `/api` with a JSON body. The session is a cookie th
 | `/sharing/open`, `/sharing/close` | | `open` | signed in |
 | `/cards/view` | `handle` | `handle`, `card` | anyone |
 | `/search` | `tags` (a list, may be empty) | `people`: each `handle`, `listedOn`, `card` | signed in |
-| `/tags/suggest` | `text` | `tags`: each `tag`, `name`, `main`, `mainName` | anyone |
+| `/tags/suggest` | `text`, optional `limit` | `tags`: each `tag`, `name`, `main`, `mainName` | anyone |
+| `/fandoms/search` | `text` | `candidates`: each `id`, `name`, `description` | signed in |
+| `/fandoms/add` | Wikidata `id` | `tag`: the shared tag and its display name | signed in |
+| `/fandoms/request` | `name` | `requested` | signed in |
+| `/pairings/suggest` | `text` | `candidates`: each `name`, `characters` | signed in |
+| `/pairings/add` | `characters`: two canonical character names | `tag`: the shared pairing tag | signed in |
 | `/templates/list` | | `templates` | anyone |
 
 A `card` is what a bio shows: `displayName`, `note`, `tags` (each with `name` and the broader tags it lies `under`), and `look` (`template`, `layout`, `font`, `palette`). The owner's `overrides` distinguish chosen font/palette values from a template's defaults.
@@ -138,13 +144,17 @@ The call names follow the paths, and TypeScript knows every input and answer.
 
 - **A page:** edit its file in `src/web/pages/`, save, and reload the browser.
 - **A tag, another name, or a group:** edit `src/seed/vocabulary.ts` and restart. The loader only adds; it never renames or removes. To rename or remove something already loaded, empty your local database with `docker compose down -v`, then `bun run db:up`. A deployed database has to be fixed by hand.
-- **A character or pairing:** add characters to the `characters` list in `src/seed/vocabulary.ts`. Every two distinct characters automatically produce one `character1/character2` tag, for `n(n-1)/2` pairings. Append new characters to keep the existing pairing-name order. Restarting adds the new pairs while retaining saved tag identities.
+- **A starter character:** add it to the `characters` list in `src/seed/vocabulary.ts`. The list order determines how newly added pairings are named, so append characters to preserve that order. Pairing tags are created when a user chooses one in the editor. Previously saved pairings keep their tags and aliases.
 - **An endpoint:** edit its file in `src/compositions/`, say what it does in the matching file in `design/compositions/`, then run `bun run generate` and `bun run check`.
 - **A refusal message:** `applicationSentences` in `src/host/http-policy.ts`.
 
 ## How the editor saves
 
 Edits stay in the browser's draft and live preview until **Save bio** or **Save & display this bio**. **Save as new** makes a copy, Ctrl/Cmd+S saves, and the page asks before discarding unsaved changes. The editor offers three layouts (Convention poster, Side by side, and Quiet notes), three fonts, and three color schemes.
+
+Choosing a Wikidata result creates or reuses the shared tag immediately. Saving the bio attaches it to that bio. If a work is missing, **Request a fandom** records it for team review. To see requests in MongoDB, run `db.getCollection("fandomcataloging.requests").find().sort({ requestedAt: 1 })` in the app database. The team can add reviewed titles to the starter vocabulary.
+
+Typing two character names such as `Fern Stark` suggests `Fern/Stark`. Choosing it creates the shared tag if needed and places it under both characters. The same tag works in discovery once the bio is saved and listed.
 
 A bio's saved name stays private; its display name and note are what other people see. Saved names must be unique, so **Save as new** gives a copy with the same name a `(copy)` suffix. A bio keeps its look until its owner changes it. Saving calls one endpoint per change; if a request fails midway, the draft stays unsaved, and the next save reads the server's current state before retrying.
 
@@ -170,7 +180,7 @@ This app serves its pages and API from one server. The guide's two-server plain-
 ## What is left after the alpha
 
 - **Stars and a person's own pictures.** Both are in `user-journey.md` and neither is built. Cards show pictures already, but they come from the tag, not from the person (see `src/seed/pictures.ts`).
-- **More series.** Adding one means adding its tags to `src/seed/vocabulary.ts` and its pictures to `src/seed/pictures.ts`. `tests/seed/Pictures.test.ts` fails if a picture names a tag that does not exist.
+- **More curated tags and pictures.** Add curated tags in `src/seed/vocabulary.ts` and optional pictures in `src/seed/pictures.ts`. `tests/seed/Pictures.test.ts` checks that each picture names a real starter tag.
 - **Reporting a card.** The description on a bio is free text and nothing filters it.
 - **The tag list.** A second person should review every name in `src/seed/vocabulary.ts`.
 - **The beta's features.** For You, Pass with undo, private interest with matching, PNG export with copy as text, and account deletion are scheduled in `development-plan.md` and not built.

@@ -10,7 +10,6 @@ import type { Tag } from "../../src/concepts/Tagging/Tagging.ts";
 import { seedVocabulary, type VocabularyConcepts } from "../../src/seed/apply.ts";
 import {
   fonts,
-  generatePairings,
   layouts,
   palettes,
   tags as starterTags,
@@ -58,13 +57,15 @@ function everythingAbove(list: readonly SeedTag[], name: string): Set<string> {
   return reached;
 }
 
-// The four kinds of tag the header comment of vocabulary.ts describes. The list does not label them, so they
-// are told apart by what a tag lies directly under. Every tag falls into exactly one kind, and the tests hold
-// each kind to its promise, so a tag placed anywhere unexpected fails one of them.
 const tops = starterTags.filter((tag) => placedUnder(tag).length === 0);
 const interests = starterTags.filter((tag) => placedUnder(tag).includes(INTERESTS));
 const characters = starterTags.filter((tag) => placedUnder(tag).includes(SERIES) && !interests.includes(tag));
-const pairings = starterTags.filter((tag) => ![...tops, ...interests, ...characters].includes(tag));
+
+const legacyPairing: SeedTag = {
+  name: "Fern/Stark",
+  alsoCalled: ["Stark/Fern", "Fern × Stark"],
+  under: ["Fern", "Stark"],
+};
 
 // ---- Reading back what was loaded ----
 
@@ -190,54 +191,8 @@ describe("the starter tag list", () => {
     expect(mainNames(characters.filter((tag) => !onlyUnder(tag, SERIES)))).toEqual([]);
   });
 
-  test("every pairing lies directly under two characters that are in the list, and so counts as the series", () => {
-    expect(mainNames(pairings)).toContain("Fern/Stark");
-    const characterNames = mainNames(characters);
-    const misplaced = pairings.filter((tag) => {
-      const [first, second, ...more] = placedUnder(tag);
-      const twoCharacters =
-        first !== undefined &&
-        second !== undefined &&
-        more.length === 0 &&
-        first !== second &&
-        characterNames.includes(first) &&
-        characterNames.includes(second);
-      return !twoCharacters;
-    });
-    expect(mainNames(misplaced)).toEqual([]);
-
-    const outsideTheSeries = pairings.filter((tag) => !everythingAbove(starterTags, tag.name).has(SERIES));
-    expect(mainNames(outsideTheSeries)).toEqual([]);
-  });
-
-  test("every two distinct characters have exactly one pairing", () => {
-    expect(pairings).toHaveLength(characters.length * (characters.length - 1) / 2);
-    const keys = pairings.map((tag) => JSON.stringify([...placedUnder(tag)].sort()));
-    expect(new Set(keys).size).toBe(pairings.length);
-    for (const character of characters) {
-      expect(pairings.filter((pairing) => placedUnder(pairing).includes(character.name))).toHaveLength(characters.length - 1);
-    }
-  });
-
-  test("pair generation handles small catalogs and uses character names instead of a fixed pairing list", () => {
-    expect(generatePairings([])).toEqual([]);
-    expect(generatePairings([{ name: "A" }])).toEqual([]);
-    const generated = generatePairings(["A", "B", "C", "D"].map((name) => ({ name })));
-    expect(mainNames(generated)).toEqual(["A/B", "A/C", "A/D", "B/C", "B/D", "C/D"]);
-    const pairing = generated.find((tag) => tag.name === "A/D");
-    expect(pairing?.under).toEqual(["A", "D"]);
-    expect(pairing?.alsoCalled).toEqual(["D/A", "A × D"]);
-  });
-
-  test("existing pairing names, spellings, and character parents remain compatible", () => {
-    const frieren = pairings.find((tag) => tag.name === "Frieren/Himmel");
-    expect(frieren?.under).toEqual(["Frieren (character)", "Himmel"]);
-    expect(frieren?.alsoCalled).toContain("Frieren × Himmel");
-    expect(frieren?.alsoCalled).toContain("Himmel/Frieren");
-    const ubel = pairings.find((tag) => tag.name === "Übel/Land");
-    for (const alias of ["Ubel/Land", "Übel × Land", "Land/Übel"]) expect(ubel?.alsoCalled).toContain(alias);
-    expect(mainNames(pairings)).toContain("Fern/Stark");
-    expect(mainNames(pairings)).toContain("Kanne/Lawine");
+  test("the starter vocabulary contains only the series, interest group, characters, and interests", () => {
+    expect(starterTags).toHaveLength(tops.length + interests.length + characters.length);
   });
 
   test('every interest lies directly under "Interests" and nothing else', () => {
@@ -308,24 +263,14 @@ describe("loading a vocabulary into the concepts", () => {
     expect(sameNames.sort()).toEqual(["Frieren", "Frieren: Beyond Journey's End", "Sousou no Frieren", "葬送のフリーレン"]);
   });
 
-  test('"Fern/Stark" lies directly under "Fern" and "Stark" and further up under "Frieren", which holds every character and pairing', async () => {
+  test("the starter vocabulary groups characters and interests without creating pairings", async () => {
     const vocabulary = createInstances(database());
     await seedVocabulary(vocabulary);
     const { Grouping } = vocabulary;
     const tagCalled = await tagFinder(vocabulary);
 
-    expect(await above(vocabulary, tagCalled("Fern/Stark"))).toEqual([
-      ["Fern", true],
-      ["Frieren", false],
-      ["Stark", true],
-    ]);
-
-    // Characters are one step under the series, and pairings are reached through their characters. Nothing else is there.
     expect(await under(vocabulary, tagCalled(SERIES))).toEqual(
-      inNameOrder([
-        ...characters.map(({ name }): Placed => [name, true]),
-        ...pairings.map(({ name }): Placed => [name, false]),
-      ]),
+      inNameOrder(characters.map(({ name }): Placed => [name, true])),
     );
     expect(await under(vocabulary, tagCalled(INTERESTS))).toEqual(
       inNameOrder(interests.map(({ name }): Placed => [name, true])),
@@ -346,22 +291,24 @@ describe("loading a vocabulary into the concepts", () => {
     expect(placedOtherNames).toEqual([]);
   });
 
-  test("expanding the four original pairings keeps their saved identities and bio tags", async () => {
+  test("restarting with the starter list preserves an existing pairing, its aliases and groups, and saved bio tags", async () => {
     const vocabulary = createInstances(database());
-    const originalNames = new Set(["Fern/Stark", "Frieren/Himmel", "Übel/Land", "Kanne/Lawine"]);
-    const originalPairs = pairings.filter((tag) => originalNames.has(tag.name));
-    const originalTags = starterTags.filter((tag) => !pairings.includes(tag) || originalNames.has(tag.name));
-    await seedVocabulary(vocabulary, originalTags);
-    const originalTagCalled = await tagFinder(vocabulary);
-    const identities = new Map(everyName(originalPairs).map((name) => [name, originalTagCalled(name)]));
-    const bio = "bio-with-an-existing-pairing" as Draft;
-    await vocabulary.Tagging.add({ item: bio, tag: originalTagCalled("Fern/Stark") });
-
-    await seedVocabulary(vocabulary);
+    await seedVocabulary(vocabulary, [...starterTags, legacyPairing]);
     const tagCalled = await tagFinder(vocabulary);
-    for (const [name, identity] of identities) expect(tagCalled(name)).toBe(identity);
-    expect(await vocabulary.Tagging._tagsOf({ item: bio })).toEqual([{ tag: identities.get("Fern/Stark")!, name: "Fern/Stark" }]);
-    expect(await above(vocabulary, tagCalled("Fern/Mimic"))).toEqual([["Fern", true], ["Frieren", false], ["Mimic", true]]);
+    const pairing = tagCalled(legacyPairing.name);
+    const bio = "bio-with-an-existing-pairing" as Draft;
+    await vocabulary.Tagging.add({ item: bio, tag: pairing });
+
+    const restarted = createInstances(database());
+    expect(await seedVocabulary(restarted)).toEqual(nothingAdded);
+    const reloaded = await tagFinder(restarted);
+    expect(reloaded(legacyPairing.name)).toBe(pairing);
+    for (const alias of otherNames(legacyPairing)) {
+      expect(reloaded(alias)).toBe(tagCalled(alias));
+      expect(await restarted.Synonymizing._canonical({ item: reloaded(alias) })).toEqual({ canonical: pairing });
+    }
+    expect(await restarted.Tagging._tagsOf({ item: bio })).toEqual([{ tag: pairing, name: legacyPairing.name }]);
+    expect(await above(restarted, pairing)).toEqual([["Fern", true], ["Frieren", false], ["Stark", true]]);
   });
 
   test('the alpha and MVP templates exist, "Classic" is the default, and a bio with nothing chosen shows its look', async () => {

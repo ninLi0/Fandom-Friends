@@ -90,11 +90,12 @@ export async function seedVocabulary(
   const report = { tagsDefined: 0, namesLinked: 0, placementsMade: 0, templatesDefined: 0 };
 
   // Tags, by exact name. A name already in use keeps the tag it has.
+  const names = everyName(tags);
   const byName = new Map<string, Tag>();
-  for (const { tag, name } of await Tagging._suggest({ text: "" })) {
+  for (const { tag, name } of await Tagging._named({ names })) {
     if (!byName.has(name)) byName.set(name, tag);
   }
-  for (const name of everyName(tags)) {
+  for (const name of names) {
     if (byName.has(name)) continue;
     byName.set(name, (await Tagging.define({ name })).tag);
     report.tagsDefined += 1;

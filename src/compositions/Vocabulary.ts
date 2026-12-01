@@ -1,7 +1,7 @@
 /**
  * The shared vocabulary every page reads: the tags a person can pick and the templates a bio can use.
  *
- * Both lists are kept by the team (see src/seed), so there is nothing private in them and no session is asked for.
+ * Both lists are public, so reading them requires no session.
  */
 import { endpoint, receive, respond } from "@mit-sdg/sync-engine/boundary";
 import { each, former } from "@mit-sdg/sync-engine/language";
@@ -14,8 +14,8 @@ const { Synonymizing, Tagging, Templating } = concepts;
  * The tags whose name contains the text, each with the main tag it stands for.
  * For a main tag, `main` is the tag itself.
  */
-const MatchingTags = former("the tags matching (text)", ({ text }, { tag, name, main, mainName }) =>
-  each(Tagging._suggest({ text }).is({ tag, name }))
+const MatchingTags = former("the tags matching (text) up to (limit)", ({ text, limit }, { tag, name, main, mainName }) =>
+  each(Tagging._suggest({ text, limit }).is({ tag, name }))
     .where(
       Synonymizing._canonical({ item: tag }).is({ canonical: main }),
       Tagging._get({ tag: main }).is({ name: mainName }),
@@ -25,8 +25,8 @@ const MatchingTags = former("the tags matching (text)", ({ text }, { tag, name, 
 
 const SuggestTags = endpoint(
   "/tags/suggest",
-  ({ text }) => receive({ text }).then(respond({ tags: MatchingTags({ text }) })),
-  { input: { required: ["text"] }, validators: { input: suggestInput, output: tagsOutput } },
+  ({ text, limit }) => receive({ text, limit }).then(respond({ tags: MatchingTags({ text, limit }) })),
+  { input: { required: ["text"], defaults: { limit: null } }, validators: { input: suggestInput, output: tagsOutput } },
 );
 
 /** Every template, with the one a new bio shows marked as the default. */

@@ -1,5 +1,14 @@
 /** Frontend view types retained from local MVP commit 89c72bf. */
 export type Category = 'fandom' | 'character' | 'pairing' | 'interest';
+/** Imported works have catalog identities independent of the team's starter tag names. */
+export function isSourcedFandom(id: string): boolean {
+  return id.startsWith("source:wikidata:");
+}
+
+export function isSourcedPairing(id: string): boolean {
+  return id.startsWith("source:pairing:");
+}
+
 export interface Tag { id: string; name: string; category: Category; aliases: string[]; parents: string[] }
 export interface Template { id: string; name: string; layout: string; font: string; palette: string }
 export interface Catalog { tags: Tag[]; templates: Template[]; fonts: string[]; palettes: string[] }

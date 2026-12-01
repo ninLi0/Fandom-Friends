@@ -26,7 +26,7 @@ const declared = registrations.flatMap(({ specification }) =>
 const declaredCodes = [...new Set(declared.map(({ code }) => code))];
 
 /** The codes an endpoint answers itself, without any concept refusing. */
-const endpointCodes = ["BIO_NOT_FOUND", "CARD_NOT_FOUND"];
+const endpointCodes = ["BIO_NOT_FOUND", "CARD_NOT_FOUND", "PAIRING_NOT_FOUND"];
 
 /** The sentence a concept's specification gives a code, as written under design/concepts/. */
 function specificationSentence(concept: string, code: string): string | undefined {
@@ -91,14 +91,14 @@ describe("refusal codes and their sentences", () => {
     expect(disagreeing).toEqual([]);
   });
 
-  test("publicErrors lists only codes a concept declares and the two an endpoint answers itself", () => {
+  test("publicErrors lists only codes a concept declares or an endpoint answers itself", () => {
     const stale = Object.keys(publicErrors).filter(
       (code) => !declaredCodes.includes(code) && !endpointCodes.includes(code),
     );
     expect(stale).toEqual([]);
   });
 
-  test("the two codes an endpoint answers itself are the application's own, reported as NOT_FOUND with a sentence", () => {
+  test("codes an endpoint answers itself are reported as NOT_FOUND with a sentence", () => {
     expect(endpointCodes.filter((code) => declaredCodes.includes(code))).toEqual([]);
     expect(endpointCodes.filter((code) => publicErrors[code] !== "NOT_FOUND")).toEqual([]);
     expect(endpointCodes.filter((code) => !/^\S.*\.$/.test(refusalSentence(code) ?? ""))).toEqual([]);

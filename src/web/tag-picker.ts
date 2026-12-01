@@ -1,8 +1,10 @@
 /** A shared tag browser, with canonical names for matching aliases and keyboard navigation. */
+import { suggestPairings } from "../pairings.ts";
 import { interestsGroup } from "../seed/offered.ts";
 import { tags as seedTags } from "../seed/vocabulary.ts";
 import { api, reason, refused, type Suggestion } from "./api.ts";
 import { button, fill, h } from "./dom.ts";
+import { isSourcedFandom, isSourcedPairing } from "./mvp-types.ts";
 
 let nextId = 0;
 
@@ -13,9 +15,11 @@ const categories = [
   { key: "interest", label: "Interests & activities" },
 ] as const;
 type Category = typeof categories[number]["key"];
+type Choice = Suggestion | { name: string; mainName: string };
+const starters = ["Frieren", "Fern", "Stark", "Sketch swaps", "Watch parties"]
+  .map((name) => ({ name, mainName: name }));
 
-// Only label names whose place in the team's vocabulary is known. Suggestions
-// and their identities still come from the API, including any additional tags.
+// Starter tags identify established fandoms, characters, and interests.
 const tagCategories = new Map<string, Category>();
 for (const tag of seedTags) {
   if (tag.name === interestsGroup) continue;
@@ -44,7 +48,7 @@ export function tagPicker({ label, pick, say, selected = () => [] }: {
     type: "search",
     autocomplete: "off",
     placeholder: "Try Fern, sketch swaps, or 葬送…",
-    maxLength: 64,
+    maxLength: 200,
   });
   const list = h("ul", { id: `${id}-suggestions`, className: "suggestions tag-suggestions", ariaLabel: "Suggested tags" });
   input.setAttribute("aria-controls", list.id);
@@ -52,6 +56,7 @@ export function tagPicker({ label, pick, say, selected = () => [] }: {
   let latest = 0;
   let choosing = false;
   let keepClosed = false;
+  const resolvedStarters = new Map<string, Suggestion>();
 
   function options() {
     if (list.hidden || list.getAttribute("aria-busy") === "true") return [];
@@ -66,7 +71,7 @@ export function tagPicker({ label, pick, say, selected = () => [] }: {
     list.hidden = true;
   }
 
-  async function choose(tag: Suggestion) {
+  async function choose(choice: Choice) {
     if (choosing) return;
     choosing = true;
     latest += 1;
@@ -74,6 +79,17 @@ export function tagPicker({ label, pick, say, selected = () => [] }: {
     list.inert = true;
     root.setAttribute("aria-busy", "true");
     try {
+      let tag: Suggestion;
+      if ("main" in choice) {
+        tag = choice;
+      } else {
+        const result = await api.tags.suggest({ text: choice.name, limit: 8 });
+        if (refused(result)) throw new Error(reason(result));
+        const resolved = result.tags.find(({ name, mainName }) => name === choice.name && mainName === choice.name);
+        if (!resolved) throw new Error("That tag is no longer available.");
+        resolvedStarters.set(choice.name, resolved);
+        tag = resolved;
+      }
       const picked = await pick(tag);
       // The editor reports its own refusal and returns false; keep the query ready to retry.
       if (picked !== false) input.value = "";
@@ -100,29 +116,37 @@ export function tagPicker({ label, pick, say, selected = () => [] }: {
     list.hidden = false;
     list.inert = true;
     list.setAttribute("aria-busy", "true");
-    const result = await api.tags.suggest({ text });
+    const pairingNames = suggestPairings(text).map(({ name }) => name).filter((name) => name.toLowerCase() !== text.toLowerCase());
+    const [result, ...pairings] = await Promise.all([
+      text ? api.tags.suggest({ text, limit: 36 }) : null,
+      ...pairingNames.map(async (name) => {
+        const answer = await api.tags.suggest({ text: name, limit: 12 }).catch(() => null);
+        if (!answer || refused(answer)) return [];
+        return answer.tags.filter(({ main, mainName }) => !isSourcedFandom(main) &&
+          (mainName === name || (isSourcedPairing(main) && mainName.startsWith(`${name} (`))));
+      }),
+    ]);
     // Slower answers and answers from before a selection cannot replace the current list.
     if (asked !== latest) return;
     list.inert = false;
     list.removeAttribute("aria-busy");
-    if (refused(result)) {
+    if (result && refused(result)) {
       fill(list, h("li", { className: "tag-empty", textContent: reason(result) }));
       return;
     }
 
     const chosen = new Set(selected());
-    const mainTags = new Map<string, Suggestion>();
-    for (const tag of result.tags) {
-      if (tag.mainName === interestsGroup || chosen.has(tag.main)) continue;
+    const mainTags = new Map<string, Choice>();
+    const found: Choice[] = result
+      ? [...result.tags, ...pairings.flat()]
+      : starters.map((tag) => resolvedStarters.get(tag.name) ?? tag);
+    for (const tag of found) {
+      const key = "main" in tag ? tag.main : tag.mainName;
+      if ((tag.mainName === interestsGroup && !isSourcedFandom(key)) || chosen.has(key)) continue;
       // Show each main tag once, preferring its own name when both it and an alias match.
-      if (!mainTags.has(tag.main) || tag.tag === tag.main) mainTags.set(tag.main, tag);
+      if (!mainTags.has(key) || tag.name === tag.mainName) mainTags.set(key, tag);
     }
-    const available = [...mainTags.values()];
-    const matches = text ? available : [
-      ...categories.flatMap((category) => available.filter((tag) => tagCategories.get(tag.mainName) === category.key).slice(0, 2)),
-      ...available.filter((tag) => !tagCategories.has(tag.mainName)),
-    ];
-    const suggestions = matches.slice(0, text ? 12 : 8);
+    const suggestions = [...mainTags.values()].slice(0, 12);
     fill(
       list,
       ...suggestions.map((tag) =>
@@ -135,21 +159,25 @@ export function tagPicker({ label, pick, say, selected = () => [] }: {
       suggestions.length === 0
         ? h("li", {
             className: "tag-empty",
-            textContent: "No more matching tags. Try a character, pairing, or activity from Frieren.",
+            textContent: "No matching tags. Try a fandom, character, pairing, or activity.",
           })
         : null,
     );
     // Build labels as text nodes so tag names cannot become markup.
     options().forEach((option, index) => {
       const tag = suggestions[index]!;
-      const category = categories.find((item) => item.key === tagCategories.get(tag.mainName));
+      const storedPairing = "main" in tag && isSourcedPairing(tag.main);
+      const legacyPairing = tag.mainName.includes("/") && suggestPairings(tag.mainName).some(({ name }) => name === tag.mainName);
+      const inferred = "main" in tag && isSourcedFandom(tag.main) ? "fandom"
+        : storedPairing || legacyPairing ? "pairing" : tagCategories.get(tag.mainName);
+      const category = categories.find((item) => item.key === (inferred ?? "fandom"));
       fill(
         option,
         h(
           "span",
           {},
           h("span", { className: "tag-option-name", textContent: tag.mainName }),
-          text && tag.tag !== tag.main ? h("span", { className: "tag-alias", textContent: `Also known as ${tag.name}` }) : null,
+          text && tag.name !== tag.mainName ? h("span", { className: "tag-alias", textContent: `Also known as ${tag.name}` }) : null,
         ),
         category ? h("span", { className: "tag-category", textContent: category.label }) : null,
         h("span", { ariaHidden: "true", textContent: "+" }),
@@ -199,7 +227,7 @@ export function tagPicker({ label, pick, say, selected = () => [] }: {
     } else buttons[next]?.focus();
   });
 
-  // Empty text is supported by the vocabulary API, so useful tags appear before the first keystroke.
+  // Show the starter choices before the first keystroke.
   void suggest();
   return root;
 }

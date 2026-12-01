@@ -103,6 +103,17 @@ export class GroupingConcept<Item extends string = string> {
     return { item, parent };
   }
 
+  async ensureParents({ item, parents }: { item: Item; parents: Item[] }) {
+    for (const parent of parents) {
+      try {
+        await this.place({ item, parent });
+      } catch (error) {
+        if (!(error instanceof GroupAlreadyPlaced)) throw error;
+      }
+    }
+    return { item };
+  }
+
   async remove({ item, parent }: { item: Item; parent: Item }) {
     const removed = await this.placed.deleteOne({ item, parent } as PlacedDocument<Item>);
     if (removed.deletedCount === 0) throw new GroupNotPlaced("The item is not placed under this parent.");
