@@ -104,6 +104,10 @@ const white: Channels = [255, 255, 255];
 const black: Channels = [0, 0, 0];
 const ink: Channels = [21, 29, 43];
 
+function rgbFromHex(color: string): Channels {
+  return [parseInt(color.slice(1, 3), 16), parseInt(color.slice(3, 5), 16), parseInt(color.slice(5, 7), 16)];
+}
+
 function blend(from: Channels, to: Channels, fraction: number): Channels {
   return [0, 1, 2].map(channel => Math.round(from[channel]! * (1 - fraction) + to[channel]! * fraction)) as Channels;
 }
@@ -114,6 +118,28 @@ function luminance([red, green, blue]: Channels): number {
     return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
   };
   return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue);
+}
+
+const accentColumns = [
+  COLOR_SWATCHES[1], COLOR_SWATCHES[5], COLOR_SWATCHES[2], '#177d83',
+  COLOR_SWATCHES[0], COLOR_SWATCHES[3], COLOR_SWATCHES[4], COLOR_SWATCHES[6],
+];
+const accents = accentColumns.map(rgbFromHex);
+const shadeRow = (neutral: Channels, weight: number) => accents.map(color => hex(blend(color, neutral, weight)));
+
+export const CARD_COLOR_ROWS: readonly (readonly string[])[] = [
+  ['#ffffff', '#f2f2f2', '#dedede', '#bfbfbf', '#969696', '#6b6b6b', '#3f3f3f', '#000000'],
+  shadeRow(white, 0.78),
+  shadeRow(white, 0.42),
+  accentColumns,
+  shadeRow(black, 0.22),
+  shadeRow(black, 0.46),
+];
+
+/** Choose the more readable check mark color against the selected swatch. */
+export function swatchCheckColor(color: string): string {
+  const lightness = luminance(rgbFromHex(paletteColor(color))) + 0.05;
+  return lightness / 0.05 >= 1.05 / lightness ? '#000000' : '#ffffff';
 }
 
 function readableAccent(color: Channels, background: Channels): Channels {
@@ -134,7 +160,7 @@ function readableAccent(color: Channels, background: Channels): Channels {
 export function customCardPalette(palette: string) {
   const color = normalizeColor(palette);
   if (!color) return null;
-  const channels: Channels = [parseInt(color.slice(1, 3), 16), parseInt(color.slice(3, 5), 16), parseInt(color.slice(5, 7), 16)];
+  const channels = rgbFromHex(color);
   const soft = blend(white, channels, 0.08);
   // Text in the poster can overlap its faint decorative star.
   const accent = readableAccent(channels, blend(soft, channels, 0.075));

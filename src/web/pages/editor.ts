@@ -1,5 +1,5 @@
 /** The local MVP editor workflow, connected to the alpha's concept API. */
-import { normalizeColor, paletteColor } from "../../client/color.ts";
+import { CARD_COLOR_ROWS, normalizeColor, paletteColor } from "../../client/color.ts";
 import { suggestPairings } from "../../pairings.ts";
 import { tags as seedTags } from "../../seed/vocabulary.ts";
 import { interestsGroup } from "../../seed/offered.ts";
@@ -747,11 +747,30 @@ export const editorPage: Page = (context) => {
   });
 
   root.addEventListener("keydown", (event) => {
-    if (event.key !== "F2" || event.isComposing || busy) return;
-    const tab = event.target;
-    if (tab instanceof HTMLButtonElement && tab.classList.contains("bio-tab")) {
+    const button = event.target;
+    if (event.isComposing || busy || !(button instanceof HTMLButtonElement)) return;
+    if (button.dataset.action === "pick-card-color") {
+      const swatches = Array.from(root.querySelectorAll<HTMLButtonElement>(".card-color-swatch"));
+      const index = swatches.indexOf(button);
+      const columns = CARD_COLOR_ROWS[0]!.length;
+      let next = index;
+      switch (event.key) {
+        case "ArrowLeft": if (index % columns > 0) next -= 1; break;
+        case "ArrowRight": if (index % columns < columns - 1) next += 1; break;
+        case "ArrowUp": next -= columns; break;
+        case "ArrowDown": next += columns; break;
+        default: return;
+      }
       event.preventDefault();
-      if (selectBio(tab)) renameTab(tab);
+      const target = swatches[next];
+      if (target && target !== button) {
+        button.tabIndex = -1;
+        target.tabIndex = 0;
+        target.focus({ preventScroll: true });
+      }
+    } else if (event.key === "F2" && button.classList.contains("bio-tab")) {
+      event.preventDefault();
+      if (selectBio(button)) renameTab(button);
     }
   });
 

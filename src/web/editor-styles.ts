@@ -167,12 +167,15 @@ body:has(.editor-page) > #bar, body:has(.editor-page) > #status { max-width: 130
 .editor-page .card-color-toggle::after { content: ""; width: 6px; height: 6px; margin: 0 2px 3px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
 .editor-page .card-color-toggle[aria-expanded="true"]::after { margin-bottom: -3px; transform: rotate(225deg); }
 .editor-page .card-color-dot { display: block; flex: none; width: 15px; height: 15px; border: 1px solid #18203b26; border-radius: 50%; background: var(--swatch-color); }
-.editor-page .card-color-popover { position: absolute; z-index: 5; inset-block-start: calc(100% + 6px); inset-inline-start: 0; width: min(21rem, 100%); padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: 0 8px 24px #1a294427; }
-.editor-page .card-color-swatches { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; margin-bottom: 12px; }
-.editor-page .card-color-swatch { display: grid; place-items: center; min-width: 0; height: 36px; padding: 4px; border: 1px solid transparent; border-radius: 8px; background: transparent; cursor: pointer; }
-.editor-page .card-color-swatch:is(:hover, [aria-pressed="true"]) { background: #edf1ff; border-color: #91a7f6; }
-.editor-page .card-color-swatch .card-color-dot { width: min(23px, 100%); height: auto; aspect-ratio: 1; }
+.editor-page .card-color-popover { position: absolute; z-index: 5; inset-block-start: calc(100% + 6px); inset-inline-start: 0; width: min(232px, 100%); padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: 0 8px 24px #1a294427; }
+.editor-page .card-color-swatches { display: grid; grid-template-columns: repeat(var(--swatch-columns), minmax(0, 1fr)); gap: 2px; }
+.editor-page .card-color-swatch { display: grid; place-items: center; min-width: 0; height: 24px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
+.editor-page .card-color-swatch .card-color-dot { display: grid; place-items: center; width: min(20px, 100%); height: auto; aspect-ratio: 1; }
+.editor-page .card-color-swatch:is(:hover, [aria-pressed="true"]) .card-color-dot { box-shadow: 0 0 0 1px #fff, 0 0 0 2px #6675a1; }
+.editor-page .card-color-swatch[aria-pressed="true"] .card-color-dot::after { content: ""; width: 7px; height: 4px; border: solid var(--swatch-check); border-width: 0 0 2px 2px; transform: translateY(-1px) rotate(-45deg); }
+.editor-page .card-color-custom { margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--line); }
 .editor-page .card-color-popover .input { width: 100%; min-height: 36px; padding: 6px 8px; font-family: ui-monospace, monospace; font-size: 13px; }
+.editor-page .card-color-hint { color: var(--muted); font-size: 11px; margin: 4px 0 0; }
 .editor-page .card-color-error { color: #a7373d; font-size: 12px; margin: 6px 0 0; }
 .editor-page .publish-panel { margin-top: 20px; }
 .editor-page .publish-panel > h2 { font-size: 21px; }

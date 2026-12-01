@@ -1,5 +1,5 @@
 /** Editor markup taken from local MVP commit 89c72bf. */
-import { COLOR_SWATCHES, paletteColor } from "../client/color.ts";
+import { CARD_COLOR_ROWS, paletteColor, swatchCheckColor } from "../client/color.ts";
 import { catalogPictureCredit, catalogPictureImage } from "./card-pictures.ts";
 import { effectiveLook, escapeHtml as e, renderCard } from "./mvp-card.ts";
 import type { Bio, Catalog, CatalogPicture, Category, Draft, Publication, Tag, User } from "./mvp-types.ts";
@@ -168,24 +168,32 @@ function renderBioTabs(): string {
 
 function cardColorPicker(palette: string): string {
   const color = paletteColor(palette);
-  const swatches = COLOR_SWATCHES.map((swatch) => {
+  const colors = CARD_COLOR_ROWS.flat();
+  const start = colors.includes(color) ? color : colors[0];
+  const swatches = colors.map((swatch) => {
     const name = catalog.palettes.find((preset) => paletteColor(preset) === swatch);
     const label = name ? `${name} (${swatch})` : swatch;
-    return `<button type="button" class="card-color-swatch" data-action="pick-card-color" data-id="${swatch}" aria-label="${e(label)}" title="${e(label)}" aria-pressed="${swatch === color}">
-      <span class="card-color-dot" style="--swatch-color: ${swatch}" aria-hidden="true"></span>
+    const selected = swatch === color;
+    const check = selected ? `; --swatch-check: ${swatchCheckColor(swatch)}` : "";
+    return `<button type="button" class="card-color-swatch" data-action="pick-card-color" data-id="${swatch}"
+        aria-label="${e(label)}" title="${e(label)}" aria-pressed="${selected}" tabindex="${swatch === start ? 0 : -1}">
+      <span class="card-color-dot" style="--swatch-color: ${swatch}${check}" aria-hidden="true"></span>
     </button>`;
   }).join("");
   return `<div id="card-color-picker" class="card-color-picker">
     <button type="button" id="card-color-toggle" class="choice-button card-color-toggle" data-action="toggle-card-color"
-      aria-label="Card color, ${color}" aria-controls="card-color-popover" aria-expanded="false">
-      <span class="card-color-dot" style="--swatch-color: ${color}" aria-hidden="true"></span>Card color
+      aria-label="Color, ${color}" aria-controls="card-color-popover" aria-expanded="false">
+      <span class="card-color-dot" style="--swatch-color: ${color}" aria-hidden="true"></span>Color
     </button>
     <div id="card-color-popover" class="card-color-popover" hidden>
-      <div class="card-color-swatches" role="group" aria-label="Preset colors">${swatches}</div>
-      <form id="card-color-form">
-        <label class="field-label" for="card-color-input">Custom color <span class="help-inline">HEX, RGB, or HSL · Press Enter</span></label>
+      <div class="card-color-swatches" role="group" aria-label="Preset colors" aria-describedby="card-color-keys"
+        style="--swatch-columns: ${CARD_COLOR_ROWS[0]!.length}">${swatches}</div>
+      <span class="sr-only" id="card-color-keys">Use the arrow keys to move between colors.</span>
+      <form id="card-color-form" class="card-color-custom">
+        <label class="field-label" for="card-color-input">Custom color</label>
         <input class="input" id="card-color-input" type="text" value="${color}" maxlength="96" autocomplete="off" autocapitalize="off"
-          spellcheck="false" enterkeyhint="done" aria-describedby="card-color-error">
+          spellcheck="false" enterkeyhint="done" aria-describedby="card-color-hint card-color-error">
+        <p id="card-color-hint" class="card-color-hint">HEX, RGB, or HSL · Press Enter</p>
         <p id="card-color-error" class="card-color-error" role="status" hidden></p>
       </form>
     </div>
