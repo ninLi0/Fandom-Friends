@@ -13,7 +13,7 @@ function withoutLatinAccents(value: string): string {
   return value.normalize("NFD").replace(/(\p{Script=Latin})\p{M}+/gu, "$1").normalize("NFC");
 }
 
-function searchName(value: string): string {
+export function normalizeCharacterName(value: string): string {
   return withoutLatinAccents(value.normalize("NFKC")).trim().replace(/\s+/gu, " ").toLowerCase();
 }
 
@@ -27,7 +27,7 @@ function indexCharacters(catalog: readonly SeedCharacter[]) {
   const bySearchName = new Map<string, number[]>();
   for (const [index, character] of catalog.entries()) {
     byName.set(character.name, index);
-    const aliases = new Set(Array.from(namesOf(character), searchName));
+    const aliases = new Set(Array.from(namesOf(character), normalizeCharacterName));
     for (const alias of aliases) {
       const matches = bySearchName.get(alias) ?? [];
       matches.push(index);
@@ -39,33 +39,62 @@ function indexCharacters(catalog: readonly SeedCharacter[]) {
 
 const seedIndex = indexCharacters(seedCharacters);
 
+/** Try each boundary, including spaces within multiword character names. */
+function pairingSplits(text: string): [string, string][] {
+  if (text.length > maxSearchLength) return [];
+  const query = normalizeCharacterName(text);
+  const splits: [string, string][] = [];
+  for (const { 0: separator, index } of query.matchAll(/[/×]|(?<= )x(?= )| /gu)) {
+    const left = query.slice(0, index).trim();
+    const right = query.slice(index + separator.length).trim();
+    if (left && right) splits.push([left, right]);
+  }
+  return splits;
+}
+
+/** Look up complete names on either side of a possible pairing separator. */
+export function pairingNameParts(text: string): string[] {
+  return [...new Set(pairingSplits(text).flat())];
+}
+
+export function matchingCuratedCharacters(names: readonly string[]): string[] {
+  const indexes = new Set(names.flatMap((name) => seedIndex.bySearchName.get(name) ?? []));
+  return [...indexes].map((index) => seedCharacters[index]!.name);
+}
+
 function makeCandidate(first: SeedCharacter, second: SeedCharacter): PairingCandidate {
   const name = `${first.pairingName ?? first.name}/${second.pairingName ?? second.name}`;
-  const aliases = new Set<string>();
-  const rightNames = namesOf(second);
-  for (const left of namesOf(first)) {
-    for (const right of rightNames) {
-      for (const separator of ["/", " × ", " ", " x "]) {
-        const forward = `${left}${separator}${right}`;
-        const reverse = `${right}${separator}${left}`;
-        aliases.add(forward).add(reverse).add(withoutLatinAccents(forward)).add(withoutLatinAccents(reverse));
+  return {
+    name,
+    characters: [first.name, second.name],
+    // Suggestions only use the name and characters. Build searchable variants when saving the tag.
+    get aliases() {
+      const aliases = new Set<string>();
+      const rightNames = namesOf(second);
+      for (const left of namesOf(first)) {
+        for (const right of rightNames) {
+          for (const separator of ["/", " × ", " ", " x "]) {
+            const forward = `${left}${separator}${right}`;
+            const reverse = `${right}${separator}${left}`;
+            aliases.add(forward).add(reverse).add(withoutLatinAccents(forward)).add(withoutLatinAccents(reverse));
+          }
+        }
       }
-    }
-  }
-  aliases.delete(name);
-  return { name, characters: [first.name, second.name], aliases: [...aliases] };
+      aliases.delete(name);
+      return [...aliases];
+    },
+  };
 }
 
 export function suggestPairings(text: string, catalog: readonly SeedCharacter[] = seedCharacters): PairingCandidate[] {
-  if (text.length > maxSearchLength) return [];
-  const query = searchName(text);
+  const splits = pairingSplits(text);
+  if (splits.length === 0) return [];
   const { bySearchName } = catalog === seedCharacters ? seedIndex : indexCharacters(catalog);
   const candidates = new Map<string, PairingCandidate>();
 
-  // Try each boundary, including spaces within multiword character names.
-  for (const { 0: separator, index } of query.matchAll(/[/×]|(?<= )x(?= )| /gu)) {
-    const lefts = bySearchName.get(query.slice(0, index).trim());
-    const rights = bySearchName.get(query.slice(index + separator.length).trim());
+  for (const [leftName, rightName] of splits) {
+    const lefts = bySearchName.get(leftName);
+    const rights = bySearchName.get(rightName);
     if (!lefts || !rights) continue;
     for (const left of lefts) {
       for (const right of rights) {

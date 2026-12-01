@@ -38,16 +38,17 @@ export const OwnBio = view("(bio) is one of (user)'s saved bios", ({ user, bio }
  */
 export const Card = former(
   "the card of (bio)",
-  ({ bio }, { displayName, note, tag, name, broader, direct, broaderName, template, layout, font, palette }) =>
+  ({ bio }, { displayName, note, tag, name, picture, broader, direct, broaderName, template, layout, font, palette }) =>
     where(
       Describing._get({ item: bio }).is({ name: displayName, text: note }),
       whether(Templating._look({ item: bio }).is({ template, layout, font, palette })),
     ).form({
       displayName,
       note,
-      tags: each(Tagging._tagsOf({ item: bio }).is({ tag, name })).form({
+      tags: each(Tagging._cardTagsOf({ item: bio }).is({ tag, name, picture })).form({
         tag,
         name,
+        picture,
         under: each(Grouping._above({ item: tag }).is({ broader, direct }))
           .where(Tagging._get({ tag: broader }).is({ name: broaderName }))
           .form({ tag: broader, name: broaderName, direct }),

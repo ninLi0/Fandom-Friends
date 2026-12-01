@@ -1,13 +1,16 @@
 import { endpoint, receive, respond } from "@mit-sdg/sync-engine/boundary";
+import { no, view, where } from "@mit-sdg/sync-engine/language";
+import { isCatalogPicture } from "../catalog/picture.ts";
 import { concepts } from "../concepts.ts";
+import { interestsGroup } from "../seed/offered.ts";
 import { fromCookie, hasOnly, record, text, validator } from "./validators.ts";
 
-const { FandomCataloging, Sessioning, Tagging } = concepts;
+const { FandomCataloging, Grouping, Sessioning, Synonymizing, Tagging } = concepts;
 
 const titleInput = (field: "text" | "name") => validator(
   (value) => hasOnly(value, ["session", field]) && fromCookie(value) &&
     text(value[field], 200) && value[field].trim().length > 0,
-  "enter a fandom name of up to 200 characters",
+  field === "text" ? "enter a fandom or character name of up to 200 characters" : "enter a fandom name of up to 200 characters",
 );
 
 function wikidataId(id: unknown): id is string {
@@ -19,20 +22,38 @@ const addInput = validator(
   "select a fandom from the catalog",
 );
 
+const characterInput = validator(
+  (value) => hasOnly(value, ["session", "id", "fandomTag"]) && fromCookie(value) &&
+    wikidataId(value.id) && text(value.fandomTag, 128),
+  "select a catalog character and a fandom",
+);
+
 const searchOutput = validator(
   (value) => hasOnly(value, ["candidates"]) && Array.isArray(value.candidates) &&
     value.candidates.every((candidate) => record(candidate) &&
-      hasOnly(candidate, ["id", "name", "description"]) && wikidataId(candidate.id) &&
-      typeof candidate.name === "string" && typeof candidate.description === "string"),
-  "response must contain a list of fandom choices",
+      hasOnly(candidate, ["id", "name", "description", "kind", "picture", "fandomName"]) && wikidataId(candidate.id) &&
+      typeof candidate.name === "string" && typeof candidate.description === "string" &&
+      (candidate.kind === "fandom" || candidate.kind === "character") &&
+      (candidate.picture === null || isCatalogPicture(candidate.picture)) &&
+      (candidate.fandomName === null || text(candidate.fandomName, 200))),
+  "response must contain a list of fandom or character choices",
 );
 
+function sharedTag(value: unknown): boolean {
+  return record(value) && hasOnly(value, ["tag", "name", "main", "mainName"]) &&
+    typeof value.tag === "string" && typeof value.name === "string" &&
+    value.tag === value.main && value.name === value.mainName;
+}
+
 const addOutput = validator(
-  (value) => hasOnly(value, ["tag"]) && record(value.tag) &&
-    hasOnly(value.tag, ["tag", "name", "main", "mainName"]) &&
-    typeof value.tag.tag === "string" && typeof value.tag.name === "string" &&
-    value.tag.tag === value.tag.main && value.tag.name === value.tag.mainName,
-  "response must contain the shared fandom tag",
+  (value) => hasOnly(value, ["tag", "picture"]) && sharedTag(value.tag) &&
+    (value.picture === null || isCatalogPicture(value.picture)),
+  "response must contain the shared fandom tag and its picture if available",
+);
+
+const characterOutput = validator(
+  (value) => hasOnly(value, ["tag", "fandomTag"]) && sharedTag(value.tag) && text(value.fandomTag, 128),
+  "response must contain the shared character tag and its fandom",
 );
 
 const requestOutput = validator(
@@ -52,13 +73,42 @@ const Search = endpoint(
 
 const Add = endpoint(
   "/fandoms/add",
-  ({ session, id, source, name, aliases, qualifier, tag, savedName }) =>
+  ({ session, id, source, name, aliases, qualifier, picture, tag, savedName, savedPicture }) =>
     receive({ session, id })
       .then(Sessioning.use({ session }).responds({}))
-      .then(FandomCataloging.lookUp({ id }).responds({ source, name, aliases, qualifier }))
-      .then(Tagging.defineSourced({ source, name, aliases, qualifier }).responds({ tag, name: savedName }))
-      .then(respond({ tag: { tag, name: savedName, main: tag, mainName: savedName } })),
+      .then(FandomCataloging.lookUp({ id }).responds({ source, name, aliases, qualifier, picture }))
+      .then(Tagging.defineSourced({ source, name, aliases, qualifier, picture }).responds({ tag, name: savedName, picture: savedPicture }))
+      .then(respond({ tag: { tag, name: savedName, main: tag, mainName: savedName }, picture: savedPicture })),
   { input: { required: ["session", "id"] }, validators: { input: addInput, output: addOutput } },
+);
+
+const FandomTag = view("(tag) is a fandom tag", ({ tag }) =>
+  where(
+    Tagging._get({ tag }),
+    Synonymizing._canonical({ item: tag }).is({ canonical: tag }),
+    no(Grouping._above({ item: tag })),
+    no(Tagging._withName({ name: interestsGroup }).is({ tag })),
+  ),
+).holds();
+
+const AddCharacter = endpoint(
+  "/characters/add",
+  ({ session, id, fandomTag, source, name, aliases, qualifier, tag, parents, savedName, savedParent }) =>
+    receive({ session, id, fandomTag })
+      .then(Sessioning.use({ session }).responds({}))
+      .then(
+        where(FandomTag({ tag: fandomTag }))
+          .then(FandomCataloging.lookUpCharacter({ id }).responds({ source, name, aliases, qualifier }))
+          .then(Tagging.defineCharacter({ source, name, aliases, qualifier, parent: fandomTag }).responds({ tag, parents }))
+          .then(Grouping.ensureParents({ item: tag, parents }).responds({}))
+          .then(Tagging.publishCharacter({ tag }).responds({ name: savedName, parent: savedParent }))
+          .then(respond({ tag: { tag, name: savedName, main: tag, mainName: savedName }, fandomTag: savedParent }))
+          .named("chosen-fandom"),
+        where(no(FandomTag({ tag: fandomTag })))
+          .then(respond({ error: "CHARACTER_FANDOM_NOT_FOUND" }))
+          .named("invalid-fandom"),
+      ),
+  { input: { required: ["session", "id", "fandomTag"] }, validators: { input: characterInput, output: characterOutput } },
 );
 
 const Request = endpoint(
@@ -71,4 +121,4 @@ const Request = endpoint(
   { input: { required: ["session", "name"] }, validators: { input: titleInput("name"), output: requestOutput } },
 );
 
-export const composition = { Catalog: { Search, Add, Request } };
+export const composition = { Catalog: { Search, Add, Request }, Characters: { FandomTag, AddCharacter } };

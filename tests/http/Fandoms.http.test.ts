@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { FandomCandidate, FandomCatalog } from "../../src/catalog/wikidata.ts";
+import type { CatalogPicture, FandomCandidate, FandomCatalog } from "../../src/catalog/wikidata.ts";
 import { startApp, tagNames } from "../support/app.ts";
 import { useTestDatabase } from "../support/database.ts";
 
@@ -26,7 +26,9 @@ test("search is read-only and a confirmed fandom can be shared and found by an a
 
   const { status, body } = await alice("/fandoms/search", { text: " 原神 " });
   expect(status).toBe(200);
-  expect(body).toEqual({ candidates: [{ id: fandom.id, name: fandom.name, description: fandom.description }] });
+  expect(body).toEqual({ candidates: [{
+    id: fandom.id, name: fandom.name, description: fandom.description, kind: "fandom", picture: null, fandomName: null,
+  }] });
   expect((await bob("/tags/suggest", { text: "原神", limit: 10 })).body.tags).toEqual([]);
 
   const imports = await Promise.all([
@@ -51,6 +53,90 @@ test("search is read-only and a confirmed fandom can be shared and found by an a
   const found = await bob("/search", { tags: [alias.body.tags[0].main] });
   expect(found.status).toBe(200);
   expect(found.body.people.map(({ handle }: { handle: string }) => handle)).toEqual(["genshin-fan"]);
+});
+
+test("characters are separate choices with a confirmed fandom, even when names match", async () => {
+  const franchise: FandomCandidate = { id: "Q8337", name: "Harry Potter", description: "media franchise", aliases: [] };
+  const harry: FandomCandidate = {
+    id: "Q3244512", name: "Harry Potter", kind: "character", description: "fictional character",
+    fandomName: "Harry Potter", aliases: ["Harry", "Harry James Potter"],
+  };
+  const app = await startApp(database(), {
+    fandomCatalog: {
+      async search() { return [franchise, harry]; },
+      async get(id) { return [franchise, harry].find((item) => item.id === id); },
+    },
+  });
+  const alice = await app.person("alice");
+  const bob = await app.person("bob");
+  const results = await alice("/fandoms/search", { text: "Harry Potter" });
+  expect(results.status).toBe(200);
+  expect(results.body.candidates.map(({ kind, fandomName }: { kind: string; fandomName: string | null }) => [kind, fandomName]))
+    .toEqual([["fandom", null], ["character", "Harry Potter"]]);
+  expect((await alice("/fandoms/add", { id: harry.id })).body.code).toBe("FANDOM_NOT_FOUND");
+
+  const addedFandom = await alice("/fandoms/add", { id: franchise.id });
+  expect(addedFandom.status).toBe(200);
+  const fandomTag = addedFandom.body.tag.main;
+  expect((await app.visitor("/characters/add", { id: harry.id, fandomTag })).status).toBe(401);
+  expect((await alice("/characters/add", { id: franchise.id, fandomTag })).body.code).toBe("CHARACTER_NOT_FOUND");
+  for (const name of ["Fern", "Interests"]) {
+    const refused = await alice("/characters/add", { id: harry.id, fandomTag: await app.tag(name) });
+    expect(refused.status).toBe(404);
+    expect(refused.body.code).toBe("CHARACTER_FANDOM_NOT_FOUND");
+  }
+  const reserved = await app.runtime.instances.Tagging.defineCharacter({
+    source: `wikidata-character:${harry.id}`, name: harry.name, aliases: harry.aliases,
+    qualifier: "character", parent: fandomTag,
+  });
+  expect((await app.visitor("/tags/details", { tag: reserved.tag })).status).toBe(404);
+  expect((await bob("/tags/suggest", { text: "Harry James Potter", limit: 10 })).body.tags).toEqual([]);
+  const added = await alice("/characters/add", { id: harry.id, fandomTag });
+  expect(added.status).toBe(200);
+  expect(added.body.tag.mainName).toBe("Harry Potter (character)");
+  expect(added.body.tag.main).not.toBe(fandomTag);
+  expect(added.body.tag.main).toBe(reserved.tag);
+  expect((await bob("/characters/add", { id: harry.id, fandomTag: await app.tag("Frieren") })).body).toEqual(added.body);
+  expect((await app.visitor("/tags/details", { tag: added.body.tag.main })).body)
+    .toEqual({ picture: null, parents: [{ tag: fandomTag, name: "Harry Potter" }] });
+  expect((await bob("/tags/suggest", { text: "Harry James Potter", limit: 10 })).body.tags[0].main).toBe(added.body.tag.main);
+});
+
+test("an attributed picture from a reselected fandom appears on its existing cards", async () => {
+  const picture: CatalogPicture = {
+    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Fandom.jpg/250px-Fandom.jpg",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Fandom.jpg",
+    credit: "Example artist · CC BY-SA 4.0",
+    license: "https://creativecommons.org/licenses/by-sa/4.0/",
+  };
+  let candidate = fandom;
+  const app = await startApp(database(), {
+    fandomCatalog: {
+      async search() { return [candidate]; },
+      async get(id) { return id === candidate.id ? candidate : undefined; },
+    },
+  });
+  const alice = await app.person("alice");
+  const older = await alice("/fandoms/add", { id: fandom.id });
+  expect(older.body.picture).toBeNull();
+  const tag = older.body.tag.main;
+  const { bio } = (await alice("/bios/start", { name: "My bio" })).body;
+  expect((await alice("/bios/tags/add", { bio, tag })).body.card.tags[0].picture).toBeNull();
+
+  candidate = { ...fandom, picture };
+  expect((await alice("/fandoms/search", { text: fandom.name })).body.candidates[0].picture).toEqual(picture);
+  const refreshed = await alice("/fandoms/add", { id: fandom.id });
+  expect(refreshed.status).toBe(200);
+  expect(refreshed.body).toEqual({ tag: older.body.tag, picture });
+  expect((await app.visitor("/tags/details", { tag })).body.picture).toEqual(picture);
+  expect((await alice("/bios/view", { bio })).body.card.tags[0].picture).toEqual(picture);
+  expect((await alice("/sharing/claim", { handle: "catalog-fan" })).status).toBe(200);
+  expect((await alice("/sharing/display", { bio })).status).toBe(200);
+  expect((await app.visitor("/cards/view", { handle: "catalog-fan" })).body.card.tags[0].picture).toEqual(picture);
+
+  candidate = { ...fandom, picture: { ...picture, url: "https://example.com/unverified.jpg" } };
+  expect((await alice("/fandoms/search", { text: fandom.name })).body.candidates[0].picture).toBeNull();
+  expect((await alice("/fandoms/add", { id: fandom.id })).body.picture).toEqual(picture);
 });
 
 test("fandom actions require sign-in and missing fandom requests are deduplicated", async () => {

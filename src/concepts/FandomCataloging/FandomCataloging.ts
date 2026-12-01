@@ -1,8 +1,10 @@
 import type { Collection, Db } from "mongodb";
-import type { FandomCatalog } from "../../catalog/wikidata.ts";
+import { isCatalogPicture } from "../../catalog/picture.ts";
+import type { FandomCandidate, FandomCatalog } from "../../catalog/wikidata.ts";
 import { isDuplicateKey } from "../../storage/mongo.ts";
 
 export class FandomNotFound extends Error {}
+export class CharacterNotFound extends Error {}
 
 interface FandomRequest {
   _id: string;
@@ -20,19 +22,33 @@ export class FandomCataloging {
 
   async search({ text }: { text: string }) {
     const candidates = await this.catalog.search(text.trim());
-    return { candidates: candidates.map(({ id, name, description }) => ({ id, name, description })) };
+    return {
+      candidates: candidates.map(({ id, name, description, kind = "fandom", picture, fandomName }) => ({
+        id, name, description, kind,
+        picture: kind === "fandom" && isCatalogPicture(picture) ? picture : null,
+        fandomName: kind === "character" ? fandomName?.trim().slice(0, 200).toWellFormed() || null : null,
+      })),
+    };
   }
 
   async lookUp({ id }: { id: string }) {
     const candidate = await this.catalog.get(id);
-    if (!candidate) throw new FandomNotFound("This fandom could not be found in the catalog.");
-    const name = candidate.name.trim().slice(0, 200).toWellFormed();
-    if (!name) throw new FandomNotFound("This fandom could not be found in the catalog.");
-    const aliases = [...new Set(candidate.aliases.map((alias) => alias.trim()))]
-      .filter((alias) => alias && alias !== name && alias.length <= 200)
-      .slice(0, 20);
+    const names = candidate && displayNames(candidate);
+    if (!candidate || !names?.name || candidate.kind === "character") {
+      throw new FandomNotFound("This fandom could not be found in the catalog.");
+    }
     const qualifier = (candidate.qualifier || candidate.description).trim().slice(0, 55).toWellFormed();
-    return { source: `wikidata:${candidate.id}`, name, aliases, qualifier };
+    const picture = isCatalogPicture(candidate.picture) ? candidate.picture : null;
+    return { source: `wikidata:${candidate.id}`, ...names, qualifier, picture };
+  }
+
+  async lookUpCharacter({ id }: { id: string }) {
+    const candidate = await this.catalog.get(id);
+    const names = candidate && displayNames(candidate);
+    if (candidate?.kind !== "character" || !names?.name) {
+      throw new CharacterNotFound("This character could not be found in the catalog.");
+    }
+    return { source: `wikidata-character:${candidate.id}`, ...names, qualifier: "character" };
   }
 
   async request({ name }: { name: string }) {
@@ -49,4 +65,12 @@ export class FandomCataloging {
     }
     return { requested: true as const };
   }
+}
+
+function displayNames(candidate: FandomCandidate) {
+  const name = candidate.name.trim().slice(0, 200).toWellFormed();
+  const aliases = [...new Set(candidate.aliases.map((alias) => alias.trim()))]
+    .filter((alias) => alias && alias !== name && alias.length <= 200)
+    .slice(0, 20);
+  return { name, aliases };
 }

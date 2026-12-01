@@ -8,6 +8,7 @@
  * 1.2.0 (Apache-2.0). See THIRD_PARTY_NOTICES.md.
  */
 import type { EndpointValidator } from "@mit-sdg/sync-engine/boundary";
+import { isCatalogPicture } from "../catalog/picture.ts";
 import { mostSearchedTags } from "../computations.ts";
 
 export function record(value: unknown): value is Record<string, unknown> {
@@ -95,9 +96,10 @@ export function validCard(value: unknown): boolean {
   const tagsValid = rows(
     value.tags,
     (tag) =>
-      hasOnly(tag, ["tag", "name", "under"]) &&
+      hasOnly(tag, ["tag", "name", "picture", "under"]) &&
       isString(tag.tag) &&
       isString(tag.name) &&
+      nullable(tag.picture, isCatalogPicture) &&
       rows(
         tag.under,
         (broader) =>
@@ -283,6 +285,17 @@ export const tagsOutput = validator(
         isString(tag.mainName),
     ),
   "response must list tags with their names and main tags",
+);
+
+export const tagDetailsInput = validator(
+  (value) => hasOnly(value, ["tag"]) && identity(value.tag),
+  "tag must be a tag identity",
+);
+
+export const tagDetailsOutput = validator(
+  (value) => hasOnly(value, ["picture", "parents"]) && nullable(value.picture, isCatalogPicture) &&
+    rows(value.parents, (row) => hasOnly(row, ["tag", "name"]) && identity(row.tag) && isString(row.name)),
+  "response must include the tag's picture and direct parents",
 );
 
 export const templatesOutput = validator(

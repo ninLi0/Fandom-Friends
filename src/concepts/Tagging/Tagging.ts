@@ -1,4 +1,6 @@
 import type { Collection, Db } from "mongodb";
+import type { CatalogPicture } from "../../catalog/wikidata.ts";
+import { normalizeCharacterName } from "../../pairings.ts";
 import { isDuplicateKey } from "../../storage/mongo.ts";
 
 export class InvalidTagName extends Error {}
@@ -17,6 +19,19 @@ interface TagDocument {
   name: string;
   aliases?: string[];
   importedName?: string;
+  picture?: CatalogPicture;
+  characterParent?: Tag;
+  characterNames?: string[];
+  pending?: true;
+}
+
+interface SourcedDefinition {
+  source: string;
+  name: string;
+  aliases: string[];
+  qualifier: string;
+  picture?: CatalogPicture | null;
+  parent?: Tag;
 }
 
 /** One tag on one item. The pair is unique. */
@@ -27,6 +42,7 @@ interface AddedDocument<Item> {
 
 const INVALID_NAME = "A tag name must not be blank and must be at most 64 characters.";
 const NOT_FOUND = "There is no such tag.";
+const active = { pending: { $ne: true } } as const;
 
 function validName(name: string): boolean {
   return name.trim().length > 0 && name.length <= 64;
@@ -47,6 +63,17 @@ function byName(left: { tag: Tag; name: string }, right: { tag: Tag; name: strin
 
 function escapeRegex(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function pairingAliases(name: string, aliases: string[]): string[] {
+  const [first, second] = name.split(/\s+/u);
+  return second && first && /^\p{L}[\p{L}\p{M}]+$/u.test(first)
+    ? [...new Set([...aliases, first])]
+    : aliases;
+}
+
+function characterNameKeys(name: string, aliases: string[]): string[] {
+  return [...new Set([name, ...pairingAliases(name, aliases)].map(normalizeCharacterName))];
 }
 
 /** Lets items be found by what they are about. */
@@ -70,6 +97,8 @@ export class TaggingConcept<Item extends string = string> {
       this.added.createIndex({ item: 1, tag: 1 }, { unique: true }),
       this.added.createIndex({ tag: 1 }),
       this.tags.createIndex({ importedName: 1 }, { unique: true, sparse: true }),
+      this.tags.createIndex({ name: 1 }),
+      this.tags.createIndex({ characterNames: 1 }, { sparse: true }),
     ]).catch((error: unknown) => {
       this.indexes = undefined;
       throw error;
@@ -84,16 +113,21 @@ export class TaggingConcept<Item extends string = string> {
     return { tag };
   }
 
+  async #keepPicture(saved: TagDocument, picture?: CatalogPicture | null) {
+    if (!picture || (saved.picture?.url === picture.url && saved.picture.credit === picture.credit &&
+      saved.picture.sourceUrl === picture.sourceUrl && saved.picture.license === picture.license)) return saved;
+    const updated = await this.tags.findOneAndUpdate(
+      { _id: saved._id }, { $set: { picture } }, { returnDocument: "after" },
+    );
+    if (!updated) throw new TagNotFound(NOT_FOUND);
+    return updated;
+  }
+
   /** A catalog record and the other names people search for fit in a single atomic insert. */
-  async defineSourced({ source, name, aliases, qualifier }: {
-    source: string;
-    name: string;
-    aliases: string[];
-    qualifier: string;
-  }) {
+  async #storeSourced({ source, name, aliases, qualifier, picture, parent }: SourcedDefinition) {
     const tag = sourcedTagId(source);
     const existing = await this.tags.findOne({ _id: tag });
-    if (existing) return { tag, name: existing.name };
+    if (existing) return this.#keepPicture(existing, picture);
     await this.#ready();
 
     const withSuffix = (label: string) => {
@@ -103,30 +137,57 @@ export class TaggingConcept<Item extends string = string> {
     const distinctNames = new Set([name, qualifier ? withSuffix(qualifier) : name, withSuffix(source)]);
     for (const displayName of distinctNames) {
       const taken = await this.tags.findOne({ name: { $regex: `^${escapeRegex(displayName)}$`, $options: "i" } });
-      if (taken?._id === tag) return { tag, name: taken.name };
+      if (taken?._id === tag) return this.#keepPicture(taken, picture);
       if (taken) continue;
 
       const otherNames = displayName === name ? aliases : [...new Set([name, ...aliases])];
       const importedName = displayName.normalize("NFKC").toLowerCase();
+      const fields: Omit<TagDocument, "_id"> = { name: displayName, aliases: otherNames, importedName };
+      if (picture) fields.picture = picture;
+      if (parent) {
+        fields.characterParent = parent;
+        fields.characterNames = characterNameKeys(displayName, otherNames);
+        fields.pending = true;
+      }
       try {
         const saved = await this.tags.findOneAndUpdate(
           { _id: tag },
-          { $setOnInsert: { name: displayName, aliases: otherNames, importedName } },
+          { $setOnInsert: fields },
           { upsert: true, returnDocument: "after" },
         );
-        if (saved) return { tag, name: saved.name };
+        if (saved) return this.#keepPicture(saved, picture);
       } catch (error) {
         if (!isDuplicateKey(error)) throw error;
         const saved = await this.tags.findOne({ _id: tag });
-        if (saved) return { tag, name: saved.name };
+        if (saved) return this.#keepPicture(saved, picture);
       }
     }
     throw new Error("The imported tag could not be saved with a distinct name.");
   }
 
+  async defineSourced(definition: Omit<SourcedDefinition, "parent">) {
+    const saved = await this.#storeSourced(definition);
+    return { tag: saved._id, name: saved.name, picture: saved.picture ?? null };
+  }
+
+  /** Reserve the first chosen fandom. The tag becomes visible after that relationship is saved. */
+  async defineCharacter(definition: Omit<SourcedDefinition, "picture" | "parent"> & { parent: Tag }) {
+    const saved = await this.#storeSourced(definition);
+    if (!saved.characterParent) throw new TagNotFound(NOT_FOUND);
+    return { tag: saved._id, parents: [saved.characterParent] };
+  }
+
+  async publishCharacter({ tag }: { tag: Tag }) {
+    const saved = await this.tags.findOneAndUpdate(
+      { _id: tag, characterParent: { $exists: true } }, { $unset: { pending: "" } }, { returnDocument: "after" },
+    );
+    if (!saved?.characterParent) throw new TagNotFound(NOT_FOUND);
+    return { tag, name: saved.name, parent: saved.characterParent };
+  }
+
   /** Reads actual stored names in one call when loading the starter vocabulary. */
   async _named({ names }: { names: string[] }): Promise<Array<{ tag: Tag; name: string }>> {
-    const found = await this.tags.find({ name: { $in: names } }).sort({ _id: 1 }).toArray();
+    const found = await this.tags.find({ ...active, name: { $in: names } }).sort({ _id: 1 }).toArray();
     return found.map(({ _id, name }) => ({ tag: _id, name }));
   }
 
@@ -134,10 +195,27 @@ export class TaggingConcept<Item extends string = string> {
     return this._named({ names: [name] });
   }
 
+  async _characters({ names, curatedNames }: { names: string[]; curatedNames: string[] }) {
+    const rows = await this.tags.find(
+      { ...active, $or: [
+        { characterNames: { $in: names } },
+        { name: { $in: curatedNames }, _id: { $not: /^source:/u } },
+      ] },
+      { projection: { name: 1, aliases: 1, characterParent: 1 } },
+    ).sort({ _id: 1 }).toArray();
+    return { matches: rows.map(({ _id, name, aliases = [], characterParent }) => ({
+      tag: _id, name, aliases: characterParent ? pairingAliases(name, aliases) : aliases,
+    })) };
+  }
+
   async rename({ tag, name }: { tag: Tag; name: string }) {
-    if ((await this.tags.countDocuments({ _id: tag }, { limit: 1 })) === 0) throw new TagNotFound(NOT_FOUND);
+    const current = await this.tags.findOne({ _id: tag, ...active });
+    if (!current) throw new TagNotFound(NOT_FOUND);
     if (!validName(name)) throw new InvalidTagName(INVALID_NAME);
-    const renamed = await this.tags.updateOne({ _id: tag }, { $set: { name } });
+    const names = current.characterParent
+      ? { characterNames: characterNameKeys(name, current.aliases ?? []) }
+      : {};
+    const renamed = await this.tags.updateOne({ _id: tag, ...active }, { $set: { name, ...names } });
     if (renamed.matchedCount === 0) throw new TagNotFound(NOT_FOUND);
     return { tag };
   }
@@ -152,7 +230,7 @@ export class TaggingConcept<Item extends string = string> {
   }
 
   async add({ item, tag }: { item: Item; tag: Tag }) {
-    if ((await this.tags.countDocuments({ _id: tag }, { limit: 1 })) === 0) throw new TagNotFound(NOT_FOUND);
+    if ((await this.tags.countDocuments({ _id: tag, ...active }, { limit: 1 })) === 0) throw new TagNotFound(NOT_FOUND);
     await this.#ready();
     try {
       await this.added.insertOne({ item, tag } as AddedDocument<Item>);
@@ -173,7 +251,7 @@ export class TaggingConcept<Item extends string = string> {
     const escaped = escapeRegex(text);
     const matches = { $regex: escaped, $options: "i" };
     const names = [
-      { $match: { $or: [{ name: matches }, { aliases: matches }] } },
+      { $match: { ...active, $or: [{ name: matches }, { aliases: matches }] } },
       { $project: { name: { $concatArrays: [["$name"], { $ifNull: ["$aliases", []] }] } } },
       { $unwind: "$name" },
       { $match: { name: matches } },
@@ -196,20 +274,34 @@ export class TaggingConcept<Item extends string = string> {
   }
 
   async _get({ tag }: { tag: Tag }): Promise<Array<{ name: string }>> {
-    const found = await this.tags.findOne({ _id: tag });
+    const found = await this.tags.findOne({ _id: tag, ...active });
     return found === null ? [] : [{ name: found.name }];
   }
 
-  async _tagsOf({ item }: { item: Item }): Promise<Array<{ tag: Tag; name: string }>> {
+  async _picture({ tag }: { tag: Tag }): Promise<Array<{ picture: CatalogPicture }>> {
+    const found = await this.tags.findOne({ _id: tag, ...active }, { projection: { picture: 1 } });
+    return found?.picture ? [{ picture: found.picture }] : [];
+  }
+
+  async #attachedTags(item: Item) {
     const rows = await this.added.find({ item } as AddedDocument<Item>).toArray();
     if (rows.length === 0) return [];
     // Reading the tags again leaves out any tag retired since it was added.
-    const found = await this.tags.find({ _id: { $in: rows.map(({ tag }) => tag) } }).toArray();
-    return found.map(({ _id, name }) => ({ tag: _id, name })).sort(byName);
+    return this.tags.find({ _id: { $in: rows.map(({ tag }) => tag) }, ...active }).toArray();
+  }
+
+  async _tagsOf({ item }: { item: Item }): Promise<Array<{ tag: Tag; name: string }>> {
+    return (await this.#attachedTags(item)).map(({ _id, name }) => ({ tag: _id, name })).sort(byName);
+  }
+
+  async _cardTagsOf({ item }: { item: Item }) {
+    return (await this.#attachedTags(item))
+      .map(({ _id, name, picture }) => ({ tag: _id, name, picture: picture ?? null }))
+      .sort(byName);
   }
 
   async _itemsWith({ tag }: { tag: Tag }): Promise<Array<{ item: Item }>> {
-    if ((await this.tags.countDocuments({ _id: tag }, { limit: 1 })) === 0) return [];
+    if ((await this.tags.countDocuments({ _id: tag, ...active }, { limit: 1 })) === 0) return [];
     const rows = await this.added.find({ tag }).toArray();
     return rows.map(({ item }) => ({ item })).sort((left, right) => compareText(left.item, right.item));
   }

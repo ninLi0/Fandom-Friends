@@ -113,14 +113,16 @@ Every call is a `POST` under `/api` with a JSON body. The session is a cookie th
 | `/cards/view` | `handle` | `handle`, `card` | anyone |
 | `/search` | `tags` (a list, may be empty) | `people`: each `handle`, `listedOn`, `card` | signed in |
 | `/tags/suggest` | `text`, optional `limit` | `tags`: each `tag`, `name`, `main`, `mainName` | anyone |
-| `/fandoms/search` | `text` | `candidates`: each `id`, `name`, `description` | signed in |
-| `/fandoms/add` | Wikidata `id` | `tag`: the shared tag and its display name | signed in |
+| `/tags/details` | `tag` | `picture`, `parents` | anyone |
+| `/fandoms/search` | `text` | `candidates`: catalog titles, characters, and available picture credits | signed in |
+| `/fandoms/add` | Wikidata `id` | `tag`, `picture` | signed in |
+| `/characters/add` | Wikidata `id`, `fandomTag` | `tag`, `fandomTag` | signed in |
 | `/fandoms/request` | `name` | `requested` | signed in |
 | `/pairings/suggest` | `text` | `candidates`: each `name`, `characters` | signed in |
 | `/pairings/add` | `characters`: two canonical character names | `tag`: the shared pairing tag | signed in |
 | `/templates/list` | | `templates` | anyone |
 
-A `card` is what a bio shows: `displayName`, `note`, `tags` (each with `name` and the broader tags it lies `under`), and `look` (`template`, `layout`, `font`, `palette`). The owner's `overrides` distinguish chosen font/palette values from a template's defaults.
+A `card` contains `displayName`, `note`, `tags` (each with `name`, `picture`, and the broader tags it lies `under`), and `look` (`template`, `layout`, `font`, `palette`). The owner's `overrides` distinguish chosen font/palette values from a template's defaults.
 
 A refused request answers with a status of 400, 401, 404, or 409 and a body like this. Show `detail` to the person as it is.
 
@@ -154,7 +156,9 @@ Edits stay in the browser's draft and live preview until **Save bio** or **Save 
 
 Choosing a Wikidata result creates or reuses the shared tag immediately. Saving the bio attaches it to that bio. If a work is missing, **Request a fandom** records it for team review. To see requests in MongoDB, run `db.getCollection("fandomcataloging.requests").find().sort({ requestedAt: 1 })` in the app database. The team can add reviewed titles to the starter vocabulary.
 
-Typing two character names such as `Fern Stark` suggests `Fern/Stark`. Choosing it creates the shared tag if needed and places it under both characters. The same tag works in discovery once the bio is saved and listed.
+For character results, choose a fandom before adding the character. A fandom result with a reusable Wikimedia Commons picture shows its picture and credit in the picker and on the bio card. Selecting an earlier fandom result again can add its picture to existing bios.
+
+Typing two character names such as `Fern Stark` suggests `Fern/Stark`. Both starter and imported characters work. Choosing a pairing creates the shared tag if needed and places it under both characters. The same tag works in discovery once the bio is saved and listed.
 
 A bio's saved name stays private; its display name and note are what other people see. Saved names must be unique, so **Save as new** gives a copy with the same name a `(copy)` suffix. A bio keeps its look until its owner changes it. Saving calls one endpoint per change; if a request fails midway, the draft stays unsaved, and the next save reads the server's current state before retrying.
 

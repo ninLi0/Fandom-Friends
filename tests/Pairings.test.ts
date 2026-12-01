@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { pairingChoices, pairingDetails, pairingLookupNames } from "../src/computations.ts";
+import type { Tag } from "../src/concepts/Tagging/Tagging.ts";
 import { resolvePairing, suggestPairings } from "../src/pairings.ts";
 import type { SeedCharacter } from "../src/seed/vocabulary.ts";
 
@@ -53,4 +55,23 @@ describe("pairing confirmation", () => {
       expect(resolvePairing(names)).toBeUndefined();
     }
   });
+});
+
+test("matching stored characters uses their roles and aliases", () => {
+  const text = "ＦＥＲＮ La Dama";
+  expect(pairingLookupNames({ text })).toEqual({
+    names: ["fern", "la dama", "fern la", "dama"], curatedNames: ["Fern"],
+  });
+  const matches = [
+    { tag: "fern" as Tag, name: "Fern", aliases: [] },
+    { tag: "source:wikidata-character:Q1" as Tag, name: "Lady of the Lake", aliases: ["La Dama"] },
+    { tag: "source:wikidata:Q2" as Tag, name: "An unrelated fandom", aliases: ["La Dama"] },
+  ];
+  expect(pairingChoices({ text, matches })).toEqual([
+    { name: "Fern/Lady of the Lake", characters: ["Fern", "Lady of the Lake"] },
+  ]);
+  expect(pairingDetails({ characters: ["Lady of the Lake", "Fern"], matches })).toMatchObject({
+    found: true, first: "fern", second: "source:wikidata-character:Q1", firstFandom: "Frieren", secondFandom: null,
+  });
+  expect(pairingDetails({ characters: ["Fern", "La Dama"], matches }).found).toBe(false);
 });

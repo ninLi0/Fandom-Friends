@@ -21,6 +21,12 @@ external Item
   The thing a tag is added to.
 opaque Names
   A list of tag names.
+opaque Parents
+  A list of parent tag identities.
+opaque Characters
+  Character identities with stored names and alternate names.
+opaque Picture
+  An image with its source and credit, or an empty value.
 ```
 
 ## State
@@ -33,6 +39,7 @@ a set of Items with
   a tags set of Tags
 
 Rule: A sourced tag has an external identity and may have alternate names. That identity selects one tag.
+Rule: A sourced character reserves one parent. Reads and attachment ignore the character until it is published.
 ```
 
 ## Actions
@@ -47,16 +54,37 @@ define (name: String) : returns (tag: Tag)
     add a new tag with name
     returns tag
 
-defineSourced (source: String, name: String, aliases: Names, qualifier: String) : returns (tag: Tag, name: String)
+defineSourced (source: String, name: String, aliases: Names, qualifier: String, picture?: Picture | null) : returns (tag: Tag, name: String, picture: Picture)
   where a tag exists for source
   then
-    look up the tag and its name
-    returns tag, name
+    update its picture when supplied
+    returns tag, name, picture
   where no tag exists for source
   then
-    add a new tag with source, name, and aliases
+    add a new tag with source, name, aliases, and its picture when supplied
     if the name is taken, add the qualifier or source identifier to the displayed name and keep name as an alias
-    returns tag, name
+    returns tag, name, picture
+
+defineCharacter (source: String, name: String, aliases: Names, qualifier: String, parent: Tag) : returns (tag: Tag, parents: Parents)
+  where the source belongs to a tag without a character parent
+  then
+    refuses TAG_NOT_FOUND "There is no such tag."
+  where the source has a character
+  then
+    returns tag, parents
+  where no tag exists for source
+  then
+    reserve a sourced character tag and its first parent, leaving the character pending
+    returns tag, parents
+
+publishCharacter (tag: Tag) : returns (tag: Tag, name: String, parent: Tag)
+  where tag is unknown or has no character parent
+  then
+    refuses TAG_NOT_FOUND "There is no such tag."
+  where tag is a reserved character
+  then
+    make the character visible by clearing its pending state
+    returns tag, name, parent
 
 rename (tag: Tag, name: String) : returns (tag: Tag)
   where tag is unknown
@@ -114,13 +142,20 @@ _named (names: Names) : many (tag: Tag, name: String)
   answers tags with an exact stored name in names, in identity order
 _withName (name: String) : many (tag: Tag, name: String)
   answers tags with the exact stored name, in identity order
+_characters (names: Names, curatedNames: Names) : one (matches: Characters)
+  answers published sourced characters matching normalized names, alternate names, or the first word of a multiword name, along with curated tags with the requested exact names
+  orders matches by tag identity
 _get (tag: Tag) : optional (name: String)
   answers the tag's name
   answers no row for an unknown tag
+_picture (tag: Tag) : optional (picture: Picture)
+  answers the tag's picture when available
 _tagsOf (item: Item) : many (tag: Tag, name: String)
   answers the item's tags with their names
   answers no rows when the item has no tags
   orders rows by name ignoring case, then by name, then by tag identity
+_cardTagsOf (item: Item) : many (tag: Tag, name: String, picture: Picture)
+  answers the item's tags with their names and pictures, with the same order as the tag list
 _itemsWith (tag: Tag) : many (item: Item)
   answers the items that have the tag
   answers no rows for an unknown tag or a tag no item has

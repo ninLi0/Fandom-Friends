@@ -118,11 +118,18 @@ body:has(.editor-page) > #bar, body:has(.editor-page) > #status { max-width: 130
 .tag-picker .tag-option:hover, .tag-picker .tag-option:focus-visible { background: #edf1ff; }
 .tag-picker .tag-option-name { font-size: 14px; font-weight: 600; }
 .tag-picker .tag-option > span:first-child { flex: 1; min-width: 0; }
+.tag-picker .tag-option-content { display: flex; align-items: center; gap: 10px; }
+.tag-picker .tag-option-content > span { min-width: 0; }
+.tag-picker .catalog-picture { width: 40px; height: 48px; flex: none; object-fit: contain; border-radius: 5px; background: #edf1ff; }
+.tag-picker .catalog-credit { padding: 0 11px 7px; overflow-wrap: anywhere; }
 .tag-picker .tag-alias { display: block; font-size: 12px; color: var(--muted); font-weight: 400; line-height: 1.5; margin-top: 3px; }
 .tag-picker .tag-category { color: var(--muted); font-size: 11px; white-space: nowrap; text-transform: capitalize; }
 .tag-picker .fandom-search:not(:empty) { margin-top: 8px; }
 .tag-picker .fandom-search .tag-option-name { overflow-wrap: anywhere; }
 .tag-picker .fandom-search .button[data-action="request-fandom"] { margin-top: 4px; }
+.tag-picker .character-parent-search { padding-top: 3px; }
+.tag-picker .character-parent-search > .field-label { display: block; margin-bottom: 8px; }
+.tag-picker .character-parent-search > .button { margin-top: 4px; }
 .editor-page .selected-tags { display: flex; flex-direction: column; gap: 16px; margin-top: 19px; }
 .editor-page .tag-group { min-width: 0; }
 .editor-page .tag-group + .tag-group { margin-top: 16px; }

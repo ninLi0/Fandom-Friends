@@ -2,7 +2,7 @@
 import { interestsGroup } from "../seed/offered.ts";
 import type { Card, CardTag } from "./api.ts";
 import { renderCard } from "./mvp-card.ts";
-import { isSourcedFandom, type Catalog } from "./mvp-types.ts";
+import { isSourcedCharacter, isSourcedFandom, type Catalog } from "./mvp-types.ts";
 
 export interface CardTagGroup {
   key: "fandom" | "character" | "pairing" | "interest";
@@ -21,8 +21,9 @@ export function groupCardTags(tags: readonly CardTag[]): CardTagGroup[] {
 
   for (const tag of tags) {
     // This root organizes interests; it is not itself a fan's interest.
-    if (tag.name === interestsGroup && !isSourcedFandom(tag.tag)) continue;
-    const category = tag.under.some((parent) => parent.name === interestsGroup)
+    const isImportedCharacter = isSourcedCharacter(tag.tag);
+    if (tag.name === interestsGroup && !isSourcedFandom(tag.tag) && !isImportedCharacter) continue;
+    const category = isImportedCharacter ? "character" : tag.under.some((parent) => parent.name === interestsGroup)
       ? "interest"
       : tag.under.length === 0
         ? "fandom"
@@ -40,7 +41,10 @@ export function drawCard(card: Card, handle?: string): HTMLElement {
   const groups = groupCardTags(card.tags);
   const catalog: Catalog = {
     // The names of the tags each one lies directly under tell the card whose pictures a pairing shows.
-    tags: groups.flatMap((group) => group.tags.map((tag) => ({ id: tag.tag, name: tag.name, category: group.key, aliases: [], parents: tag.under.filter((parent) => parent.direct).map((parent) => parent.name) }))),
+    tags: groups.flatMap((group) => group.tags.map((tag) => ({
+      id: tag.tag, name: tag.name, category: group.key, aliases: [], picture: tag.picture,
+      parents: tag.under.filter((parent) => parent.direct).map((parent) => parent.name),
+    }))),
     templates: [], fonts: [], palettes: [],
   };
   const wrapper = document.createElement("div");

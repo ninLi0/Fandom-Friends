@@ -28,6 +28,7 @@ export const publicErrors: Readonly<Record<string, HttpPublicErrorCategory>> = O
   TAG_NOT_ADDED: "CONFLICT",
   // FandomCataloging
   FANDOM_NOT_FOUND: "NOT_FOUND",
+  CHARACTER_NOT_FOUND: "NOT_FOUND",
   // Synonymizing
   SYNONYM_OF_ITSELF: "INVALID_REQUEST",
   SYNONYM_ALREADY_LINKED: "CONFLICT",
@@ -67,6 +68,7 @@ export const publicErrors: Readonly<Record<string, HttpPublicErrorCategory>> = O
   BIO_NOT_FOUND: "NOT_FOUND",
   CARD_NOT_FOUND: "NOT_FOUND",
   PAIRING_NOT_FOUND: "NOT_FOUND",
+  CHARACTER_FANDOM_NOT_FOUND: "NOT_FOUND",
 });
 
 /**
@@ -79,6 +81,7 @@ const applicationSentences: Readonly<Record<string, string>> = Object.freeze({
   BIO_NOT_FOUND: "There is no such bio among your saved bios.",
   CARD_NOT_FOUND: "Nobody is displaying a bio at that handle.",
   PAIRING_NOT_FOUND: "Choose two different characters from the tag list.",
+  CHARACTER_FANDOM_NOT_FOUND: "Choose a fandom for this character.",
   // Drafting: a draft is a saved bio
   INVALID_DRAFT_NAME: "A bio name must not be blank and must be at most 80 characters.",
   DRAFT_NAME_TAKEN: "You already have a bio with this name.",

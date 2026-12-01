@@ -1,9 +1,16 @@
+import { commonsFileTitle, commonsPictures, type CatalogPicture } from "./commons.ts";
+
+export type { CatalogPicture } from "./commons.ts";
+
 export type FandomCandidate = {
   id: string;
   name: string;
   description: string;
   aliases: string[];
   qualifier?: string;
+  kind?: "fandom" | "character";
+  fandomName?: string;
+  picture?: CatalogPicture;
 };
 
 export interface FandomCatalog {
@@ -17,6 +24,7 @@ const itemId = /^Q[1-9]\d{0,14}$/u;
 const languages = ["en", "mul", "ja", "zh", "zh-hans", "zh-hant", "zh-cn", "zh-tw", "ko"];
 const candidateLimit = 6;
 const lookupTimeoutMs = 5_000;
+const imageTimeoutMs = 2_000;
 
 // Wikidata's common instance-of (P31) values for media works and franchises.
 const mediaTypes = new Map([
@@ -51,7 +59,6 @@ const mediaTypes = new Map([
 
 const nonWorks = new Set([
   "Q5", // human
-  "Q95074", // fictional character
   "Q4167410", // disambiguation page
   "Q4167836", // Wikimedia category
   "Q13406463", // Wikimedia list article
@@ -60,14 +67,34 @@ const nonWorks = new Set([
   "Q100269041", // anime television series season
 ]);
 
+// Character types used by Wikidata's different media projects.
+const characterTypes = new Set([
+  "Q95074", // character
+  "Q15632617", // fictional human
+  "Q28020127", // fictional humanoid
+  "Q15711870", // animated character
+  "Q80447738", // anime character
+  "Q87576284", // manga character
+  "Q1114461", // comics character
+  "Q3658341", // literary character
+  "Q15773347", // film character
+  "Q15773317", // television character
+  "Q1062345", // player character
+  "Q466466", // non-player character
+]);
+
 // More specific catalog types are sometimes recorded only in the short description.
 const workDescription = /\b(?:films?(?: series)?|television (?:series|dramas?|miniseries)|web series|animated series|anime|manga|manhwa|manhua|(?:light |web |graphic |visual )?novels?|books?(?: series)?|webcomic|video games?(?: series)?|media franchise)\b/iu;
-const nonWorkDescription = /\b(?:genres?|characters?|episodes?|seasons?|soundtracks?|disambiguation|wiki ?projects?|task force)\b|^list of\b/iu;
+const nonWorkDescription = /\b(?:genres?|characters?|episodes?|seasons?|soundtracks?)\b/iu;
+const nonCatalogDescription = /\b(?:disambiguation|wiki ?projects?|task force)\b|^list of\b/iu;
+const characterDescription = /\b(?:(?:fictional|anime|manga|video game|literary|television|film|animated|comics|playable|titular) character|(?:character|protagonist|antagonist) (?:from|in|of))\b/iu;
+const fandomInDescription = /\b(?:character|protagonist|antagonist) (?:from|in|of) (.+?)(?: (?:book|novel|manga|anime|television|film|video game) series| series| franchise)?$/iu;
 
 type Term = { value?: string };
+type StructuredValue = { id?: string; text?: string; time?: string; precision?: number };
 type Statement = {
   rank?: string;
-  mainsnak?: { datavalue?: { value?: { id?: string; text?: string; time?: string; precision?: number } } };
+  mainsnak?: { datavalue?: { value?: StructuredValue | string } };
 };
 type Entity = {
   id?: string;
@@ -93,7 +120,22 @@ function searchLanguages(text: string): string[] {
 function statementValues(entity: Entity, property: string) {
   return (entity.claims?.[property] ?? [])
     .filter(({ rank }) => rank !== "deprecated")
-    .flatMap(({ mainsnak }) => mainsnak?.datavalue?.value ?? []);
+    .flatMap(({ mainsnak }) => {
+      const value = mainsnak?.datavalue?.value;
+      return value && typeof value === "object" ? [value] : [];
+    });
+}
+
+function pictureTitles(entity: Entity): string[] {
+  return ["P18", "P154"].flatMap((property) => {
+    const files = (entity.claims?.[property] ?? []).flatMap(({ rank, mainsnak }) => {
+      const value = mainsnak?.datavalue?.value;
+      const title = typeof value === "string" && rank !== "deprecated" ? commonsFileTitle(value) : undefined;
+      return title ? [{ title, preferred: rank === "preferred" }] : [];
+    });
+    const found = files.find(({ preferred }) => preferred) ?? files[0];
+    return found ? [found.title] : [];
+  });
 }
 
 function releaseYear(entity: Entity): string | undefined {
@@ -124,14 +166,22 @@ function candidateFor(entity: Entity | undefined): FandomCandidate | undefined {
   const types = statementValues(entity, "P31").flatMap(({ id }) => id ?? []);
   const structuredType = types.map((type) => mediaTypes.get(type)).find(Boolean);
   const description = entity.descriptions?.en?.value?.trim();
-  if (types.some((type) => nonWorks.has(type))) return undefined;
-  if (!structuredType && (!description || !workDescription.test(description) || nonWorkDescription.test(description))) return undefined;
+  if (types.some((type) => nonWorks.has(type)) || nonCatalogDescription.test(description ?? "")) return undefined;
+  const character = types.some((type) => characterTypes.has(type)) || !structuredType && characterDescription.test(description ?? "");
+  if (!character && !structuredType && (!description || !workDescription.test(description) || nonWorkDescription.test(description))) return undefined;
 
   const labels = languages.map((language) => entity.labels?.[language]?.value);
-  const titles = statementValues(entity, "P1476").map(({ text }) => text);
+  const titles = statementValues(entity, character ? "P1705" : "P1476").map(({ text }) => text);
   const otherNames = languages.flatMap((language) => (entity.aliases?.[language] ?? []).map(({ value }) => value));
   const [name, ...aliases] = uniqueNames([labels[0], ...titles, ...labels.slice(1), ...otherNames]);
   if (!name) return undefined;
+
+  if (character) {
+    const fandomName = /\bof the same (?:name|title)$/iu.test(description ?? "")
+      ? name
+      : description?.match(fandomInDescription)?.[1]?.trim().replace(/^the /u, "");
+    return { id: entity.id, name, description: description || "Fictional character", aliases: aliases.slice(0, 24), kind: "character", ...(fandomName ? { fandomName } : {}) };
+  }
 
   const year = releaseYear(entity);
   const subtitle = description || structuredType || "";
@@ -141,6 +191,7 @@ function candidateFor(entity: Entity | undefined): FandomCandidate | undefined {
     name,
     description: year && !/\b[12]\d{3}\b/u.test(subtitle) ? `${subtitle} · ${year}` : subtitle,
     aliases: aliases.slice(0, 24),
+    kind: "fandom",
     ...(qualifier ? { qualifier } : {}),
   };
 }
@@ -171,14 +222,22 @@ export function createWikidataCatalog({ fetch: request = fetch, userAgent = defa
       languages: languages.join("|"),
     }, signal);
     if (!reply.entities) throw new Error("Wikidata did not return item details.");
-    const byId = new Map<string, FandomCandidate>();
+    const byId = new Map<string, { candidate: FandomCandidate; files: string[] }>();
     for (const id of ids) {
       // The item is keyed by the requested ID and carries its own canonical ID.
-      const result = candidateFor(reply.entities[id]);
-      if (result) byId.set(result.id, result);
+      const entity = reply.entities[id];
+      const candidate = candidateFor(entity);
+      if (candidate) byId.set(candidate.id, { candidate, files: candidate.kind === "fandom" ? pictureTitles(entity) : [] });
       if (byId.size === candidateLimit) break;
     }
-    return [...byId.values()];
+    const results = [...byId.values()];
+    const files = [...new Set(results.flatMap((result) => result.files))];
+    const imageSignal = AbortSignal.any([signal, AbortSignal.timeout(imageTimeoutMs)]);
+    const pictures = await commonsPictures(files, request, userAgent, imageSignal);
+    return results.map(({ candidate, files }) => {
+      const picture = files.map((file) => pictures.get(file)).find(Boolean);
+      return picture ? { ...candidate, picture } : candidate;
+    });
   }
 
   return {

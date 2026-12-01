@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import type { FandomCandidate } from "../../src/catalog/wikidata.ts";
 import { startApp, testTags } from "../support/app.ts";
 import { useTestDatabase } from "../support/database.ts";
 
@@ -72,4 +73,45 @@ test("only signed-in users can choose two distinct available characters", async 
     expect(refused.body.code).toBe("PAIRING_NOT_FOUND");
   }
   expect((await alice("/tags/suggest", { text: "Fern/" })).body.tags).toEqual([]);
+});
+
+test("imported characters can be paired by alias and keep their ancestry on a bio", async () => {
+  const characters: FandomCandidate[] = [
+    { id: "Q1001", name: "Falin Touden", aliases: ["ファリン"], description: "fictional character", kind: "character" },
+    { id: "Q1002", name: "Marcille Donato", aliases: [], description: "fictional character", kind: "character" },
+  ];
+  const app = await startApp(database(), { fandomCatalog: {
+    async search() { return characters; },
+    async get(id) { return characters.find((character) => character.id === id); },
+  } });
+  const alice = await app.person("alice");
+  const fandomTag = await app.tag("Dungeon Meshi");
+  const text = "Marcille × ファリン";
+  expect((await alice("/pairings/suggest", { text })).body).toEqual({ candidates: [] });
+  for (const { id } of characters) {
+    expect((await alice("/characters/add", { id, fandomTag })).status).toBe(200);
+  }
+
+  expect((await alice("/pairings/suggest", { text })).body).toEqual({ candidates: [
+    { name: "Falin Touden/Marcille Donato", characters: ["Falin Touden", "Marcille Donato"] },
+  ] });
+  expect((await alice("/pairings/suggest", { text: "Falin Marcille" })).body).toEqual({ candidates: [
+    { name: "Falin Touden/Marcille Donato", characters: ["Falin Touden", "Marcille Donato"] },
+  ] });
+  expect((await alice("/pairings/suggest", { text: "Fern Falin" })).body).toEqual({ candidates: [
+    { name: "Fern/Falin Touden", characters: ["Fern", "Falin Touden"] },
+  ] });
+  expect((await alice("/pairings/add", { characters: ["Falin", "Marcille"] })).status).toBe(404);
+
+  const added = await alice("/pairings/add", { characters: ["Marcille Donato", "Falin Touden"] });
+  expect(added.status).toBe(200);
+  const { tag } = added.body;
+  expect((await alice("/tags/suggest", { text, limit: 10 })).body.tags.map(({ main }: { main: string }) => main)).toEqual([tag.tag]);
+
+  const started = await alice("/bios/start", { name: "Imported characters" });
+  const saved = await alice("/bios/tags/add", { bio: started.body.bio, tag: tag.tag });
+  expect(saved.status).toBe(200);
+  expect(saved.body.card.tags[0].under.map(({ name, direct }: { name: string; direct: boolean }) => [name, direct]).sort()).toEqual([
+    ["Dungeon Meshi", false], ["Falin Touden", true], ["Marcille Donato", true],
+  ]);
 });

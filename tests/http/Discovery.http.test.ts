@@ -498,10 +498,11 @@ describe("what a result shows", () => {
       displayName: "",
       note: "",
       tags: [
-        { tag: await app.tag("Dungeon Meshi"), name: "Dungeon Meshi", under: [] },
+        { tag: await app.tag("Dungeon Meshi"), name: "Dungeon Meshi", picture: null, under: [] },
         {
           tag: await app.tag("Fern/Stark"),
           name: "Fern/Stark",
+          picture: null,
           under: [
             { tag: await app.tag("Fern"), name: "Fern", direct: true },
             { tag: await app.tag("Frieren"), name: "Frieren", direct: false },
@@ -511,6 +512,7 @@ describe("what a result shows", () => {
         {
           tag: await app.tag("Sketch swaps"),
           name: "Sketch swaps",
+          picture: null,
           under: [{ tag: await app.tag("Interests"), name: "Interests", direct: true }],
         },
       ],

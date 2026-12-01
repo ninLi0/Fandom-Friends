@@ -3,7 +3,7 @@
  * Each one is declared in the design document of the composition that uses it.
  */
 import { sourcedTagId, type Tag } from "./concepts/Tagging/Tagging.ts";
-import { resolvePairing, suggestPairings } from "./pairings.ts";
+import { matchingCuratedCharacters, normalizeCharacterName, pairingNameParts, resolvePairing, suggestPairings } from "./pairings.ts";
 import { characters as starterCharacters } from "./seed/vocabulary.ts";
 
 /** The most tags one search may ask for. The request validator and the search rule both use it. */
@@ -23,24 +23,49 @@ export function searchedTagAt({ tags, at }: { tags: Tag[]; at: number }): { foun
   return tag === undefined ? { found: false, tag: null } : { found: true, tag };
 }
 
-export function pairingChoices({ text }: { text: string }) {
-  return suggestPairings(text).map(({ name, characters }) => ({ name, characters }));
+type CharacterMatch = { tag: Tag; name: string; aliases: string[] };
+
+export function pairingLookupNames({ text, characters }: { text?: string; characters?: string[] }) {
+  const names = characters === undefined ? pairingNameParts(text ?? "") : characters.map(normalizeCharacterName);
+  return { names, curatedNames: matchingCuratedCharacters(names) };
 }
 
-export function pairingDetails({ characters }: { characters: string[] }) {
-  const pairing = resolvePairing(characters);
+/** Keep seeded pairing names in catalog order, followed by imports in a stable name order. */
+function availableCharacters(matches: CharacterMatch[]) {
+  const curated = new Map(matches.filter(({ tag }) => !tag.startsWith("source:")).map(({ name, tag }) => [name, tag]));
+  const available = starterCharacters.flatMap((character) => {
+    const tag = curated.get(character.name);
+    return tag ? [{ ...character, tag }] : [];
+  });
+  const imported = matches
+    .filter(({ tag }) => tag.startsWith("source:wikidata-character:"))
+    .sort((left, right) => left.name < right.name ? -1 : left.name > right.name ? 1 : 0);
+  return [...available, ...imported.map(({ name, tag, aliases }) => ({ name, tag, alsoCalled: aliases, under: [] }))];
+}
+
+export function pairingChoices({ text, matches }: { text: string; matches: CharacterMatch[] }) {
+  return suggestPairings(text, availableCharacters(matches)).map(({ name, characters }) => ({ name, characters }));
+}
+
+export function pairingDetails({ characters, matches }: { characters: string[]; matches: CharacterMatch[] }) {
+  const catalog = availableCharacters(matches);
+  const pairing = resolvePairing(characters, catalog);
   const [firstName, secondName] = pairing?.characters ?? [];
-  const firstFandom = starterCharacters.find(({ name }) => name === firstName)?.under?.[0];
-  const secondFandom = starterCharacters.find(({ name }) => name === secondName)?.under?.[0];
+  const first = catalog.find(({ name }) => name === firstName);
+  const second = catalog.find(({ name }) => name === secondName);
   return {
-    found: Boolean(pairing && firstFandom && secondFandom),
-    firstName: firstName ?? "",
-    secondName: secondName ?? "",
-    firstFandom: firstFandom ?? "",
-    secondFandom: secondFandom ?? "",
+    found: Boolean(pairing && first && second),
+    first: first?.tag ?? null,
+    second: second?.tag ?? null,
+    firstFandom: first?.under?.[0] ?? null,
+    secondFandom: second?.under?.[0] ?? null,
     name: pairing?.name ?? "",
     aliases: pairing?.aliases ?? [],
   };
+}
+
+export function pairingFandomMatches({ expected, actual }: { expected: string | null; actual: string }) {
+  return { matches: expected === null || expected === actual };
 }
 
 export function pairingTagSource({ first, second, existing }: { first: Tag; second: Tag; existing: Tag | null }) {

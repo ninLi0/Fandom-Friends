@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { createWikidataCatalog } from "../../src/catalog/wikidata.ts";
 
-const statement = (value: { id?: string; text?: string; time?: string; precision?: number }) => ({
+const statement = (value: string | { id?: string; text?: string; time?: string; precision?: number }) => ({
   rank: "normal", mainsnak: { datavalue: { value } },
 });
 
@@ -50,6 +50,7 @@ test("Wikidata searches relevant languages and returns specific works with alter
     description: "Japanese anime television series · 2025",
     aliases: ["みほん", "样本", "Example"],
     qualifier: "Anime series, 2025",
+    kind: "fandom",
   }]);
   expect(spokenLanguages).toEqual(["zh", "ja", "en"]);
 });
@@ -110,4 +111,79 @@ test("Wikidata API errors are distinct from an empty search", async () => {
 
   await expect(unavailable.search("Example")).rejects.toThrow("unsuccessful response");
   expect(await empty.search("Example")).toEqual([]);
+});
+
+test("Wikidata labels characters and infers a fandom to confirm when the description names one", async () => {
+  const character = {
+    id: "Q200",
+    labels: { en: { value: "Draco Malfoy" } },
+    descriptions: { en: { value: "fictional character of the Harry Potter series" } },
+    claims: { P31: [statement({ id: "Q3658341" })], P18: [statement("Character.png")] },
+  };
+  const catalog = createWikidataCatalog({
+    async fetch(url) {
+      expect(url.hostname).toBe("www.wikidata.org");
+      if (url.searchParams.get("action") === "wbsearchentities") {
+        return Response.json({ search: [{ id: "Q100" }, { id: "Q200" }, { id: "Q300" }] });
+      }
+      return Response.json({ entities: {
+        Q100: series,
+        Q200: character,
+        Q300: { id: "Q300", labels: { en: { value: "Another character" } }, descriptions: { en: { value: "titular protagonist of The Example" } } },
+      } });
+    },
+  });
+
+  const results = await catalog.search("Potter");
+  expect(results.map(({ kind }) => kind)).toEqual(["fandom", "character", "character"]);
+  expect(results.slice(1).map(({ fandomName }) => fandomName)).toEqual(["Harry Potter", "The Example"]);
+  expect(await catalog.get("Q200")).toEqual({
+    id: "Q200", name: "Draco Malfoy", description: "fictional character of the Harry Potter series",
+    aliases: [], kind: "character", fandomName: "Harry Potter",
+  });
+});
+
+test("Wikidata pairs a reusable Commons thumbnail with its verified license and plain credit", async () => {
+  const catalog = createWikidataCatalog({
+    async fetch(url) {
+      if (url.hostname === "commons.wikimedia.org") {
+        expect(url.searchParams.get("titles")).toBe("File:Series photo.jpg|File:Series logo.svg");
+        const logo = "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Series_logo.svg/250px-Series_logo.svg.png?utm_source=commons.wikimedia.org";
+        return Response.json({ query: { pages: [
+          { title: "File:Series photo.jpg", imageinfo: [{
+            url: "https://upload.wikimedia.org/wikipedia/commons/a/ab/Series_photo.jpg", mime: "image/jpeg",
+            descriptionurl: "https://commons.wikimedia.org/wiki/File:Series_photo.jpg",
+            extmetadata: { LicenseShortName: { value: "CC BY-NC 4.0" }, Artist: { value: "An artist" } },
+          }] },
+          { title: "File:Series logo.svg", imageinfo: [{
+            thumburl: logo, thumbmime: "image/png", descriptionurl: "https://commons.wikimedia.org/wiki/File:Series_logo.svg",
+            extmetadata: { LicenseShortName: { value: "CC BY-SA 4.0" }, Artist: { value: '<a href="https://example.com">Artist &amp; Co.</a>' } },
+          }] },
+        ] } });
+      }
+      return Response.json({ entities: { Q100: { ...series, claims: {
+        ...series.claims, P18: [statement("Series photo.jpg")], P154: [statement("Series_logo.svg")],
+      } } } });
+    },
+  });
+
+  expect((await catalog.get("Q100"))?.picture).toEqual({
+    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Series_logo.svg/250px-Series_logo.svg.png",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Series_logo.svg",
+    credit: "Artist & Co. · CC BY-SA 4.0",
+    license: "https://creativecommons.org/licenses/by-sa/4.0/",
+  });
+});
+
+test("Commons metadata failures leave fandom results available without images", async () => {
+  const catalog = createWikidataCatalog({
+    async fetch(url) {
+      if (url.hostname === "commons.wikimedia.org") throw new Error("unavailable");
+      return Response.json({ entities: { Q100: { ...series, claims: { ...series.claims, P18: [statement("Series.jpg")] } } } });
+    },
+  });
+
+  const result = await catalog.get("Q100");
+  expect(result?.name).toBe("Example Series");
+  expect(result?.picture).toBeUndefined();
 });

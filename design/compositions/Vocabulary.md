@@ -10,8 +10,12 @@ stands for, so a page can show "Sousou no Frieren (Frieren)". With a limit, the
 answer prefers exact matches, then names that start with the text. The limit
 can be between one and 50. An empty text without a limit answers every tag.
 
+[Tag details](reaction:Vocabulary.Tags.Details) give the tag's image when
+available and [its direct parents](former:Vocabulary.Tags.TagParents).
+
 ```endpoints
 Vocabulary.Tags.SuggestTags at /tags/suggest
+Vocabulary.Tags.Details at /tags/details
 ```
 
 The editor [lists the templates](reaction:Vocabulary.Templates.ListTemplates):

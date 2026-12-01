@@ -1,53 +1,80 @@
 /** Editor markup taken from local MVP commit 89c72bf. */
+import { catalogPictureCredit, catalogPictureImage } from "./card-pictures.ts";
 import { effectiveLook, escapeHtml as e, renderCard } from "./mvp-card.ts";
-import type { Bio, Catalog, Category, Draft, Publication, Tag, User } from "./mvp-types.ts";
+import type { Bio, Catalog, CatalogPicture, Category, Draft, Publication, Tag, User } from "./mvp-types.ts";
 
 export const categories = [
   { id: "fandom", label: "Fandoms" }, { id: "character", label: "Characters" },
   { id: "pairing", label: "Pairings" }, { id: "interest", label: "Interests & activities" },
 ] as const;
 
-type FandomChoice = { id: string; name: string; description: string };
+type CatalogChoice = { id: string; name: string; description: string; kind: "fandom" | "character"; picture: CatalogPicture | null; fandomName: string | null };
 type PairingChoice = { name: string; characters: string[] };
+type KnownPairing = Pick<Tag, "name" | "parents">;
 type SearchResults<T> =
   | { status: "idle" | "loading" }
   | { status: "ready"; matches: T[] }
   | { status: "error"; message: string };
+
+interface ParentChoice { id: string; name: string; description: string; picture?: CatalogPicture | null; fromCatalog: boolean }
+
+export interface CharacterParentSearch {
+  character: CatalogChoice;
+  text: string;
+  results: SearchResults<ParentChoice>;
+}
 
 export interface EditorTagSearch {
   query: string;
   examples: { name: string; category: Category }[];
   local: SearchResults<Tag>;
   pairings: SearchResults<PairingChoice>;
-  selectedPairings: readonly string[];
-  fandoms: SearchResults<FandomChoice>;
-  pending: "add-fandom" | "request-fandom" | "add-pairing" | null;
+  selectedPairings: readonly KnownPairing[];
+  fandoms: SearchResults<CatalogChoice>;
+  parent: CharacterParentSearch | null;
+  pending: "add-fandom" | "add-character" | "request-fandom" | "add-pairing" | null;
   requested: boolean;
 }
 
-export function tagSearchView({ query, examples, local, pairings, selectedPairings, fandoms, pending, requested }: EditorTagSearch, selected: string[]) {
-  function option(action: string, id: string, label: string, description: string, category?: Category) {
-    const categoryLabel = categories.find((item) => item.id === category)?.label;
-    return `<button type="button" class="tag-option" data-action="${action}" data-id="${e(id)}"${pending ? " disabled" : ""}><span><span class="tag-option-name">${e(label)}</span>${description ? `<span class="tag-alias">${e(description)}</span>` : ""}</span>${categoryLabel ? `<span class="tag-category">${e(categoryLabel)}</span>` : ""}<span aria-hidden="true">+</span></button>`;
+export function pairingChoiceKey(characters: readonly string[]): string {
+  return JSON.stringify([...characters].sort());
+}
+
+export function tagSearchView({ query, examples, local, pairings, selectedPairings, fandoms, parent, pending, requested }: EditorTagSearch, selected: string[]) {
+  function categoryLabel(category: Category) {
+    return categories.find((item) => item.id === category)?.label ?? "";
+  }
+
+  function option(action: string, id: string, label: string, description: string, category: string, picture?: CatalogPicture | null) {
+    const thumb = picture ? catalogPictureImage(picture, "catalog-picture") : "";
+    const labelText = `<span><span class="tag-option-name">${e(label)}</span>${description ? `<span class="tag-alias">${e(description)}</span>` : ""}</span>`;
+    const button = `<button type="button" class="tag-option" data-action="${action}" data-id="${e(id)}"${pending ? " disabled" : ""}><span class="tag-option-content">${thumb}${labelText}</span>${category ? `<span class="tag-category">${e(category)}</span>` : ""}<span aria-hidden="true">+</span></button>`;
+    if (!picture || !thumb) return button;
+    return `<div class="catalog-option">${button}<p class="help-text catalog-credit">${catalogPictureCredit(picture)}</p></div>`;
   }
 
   const text = query.trim().toLocaleLowerCase();
   let suggestions = "";
   if (!text) {
-    suggestions = examples.map(({ name, category }) => option("add-example-tag", name, name, "", category)).join("");
+    suggestions = examples.map(({ name, category }) => option("add-example-tag", name, name, "", categoryLabel(category))).join("");
   } else {
     const localMatches = local.status === "ready" ? local.matches.filter(({ id }) => !selected.includes(id)) : [];
     const offeredPairings = pairings.status === "ready" ? pairings.matches : [];
-    const pairingNames = new Set(offeredPairings.map(({ name }) => name));
-    const takenPairings = new Set([...selectedPairings, ...localMatches.filter(({ category }) => category === "pairing").map(({ name }) => name)]);
-    const existing = localMatches.map(({ id, name, category, aliases }) => {
+    const repeatedName = (pairing: PairingChoice) => offeredPairings.some((other) => other !== pairing && other.name === pairing.name);
+    const matchesPairing = (pairing: PairingChoice, tag: KnownPairing) => tag.parents.length === 2
+      ? pairingChoiceKey(pairing.characters) === pairingChoiceKey(tag.parents)
+      : !repeatedName(pairing) && (tag.name === pairing.name || tag.name.startsWith(`${pairing.name} (Pairing`));
+    const takenPairings = [...selectedPairings, ...localMatches.filter(({ category }) => category === "pairing")];
+    const existing = localMatches.map((tag) => {
+      const { id, name, category, aliases } = tag;
       const alias = name.toLocaleLowerCase().includes(text) ? undefined : aliases[0];
-      const isPairingMatch = category === "pairing" && pairingNames.has(name);
-      return { isPairingMatch, markup: option("add-tag", id, name, alias ? `Also known as ${alias}` : "", category) };
+      const isPairingMatch = category === "pairing" && offeredPairings.some((pairing) => matchesPairing(pairing, tag));
+      return { isPairingMatch, markup: option("add-tag", id, name, alias ? `Also known as ${alias}` : "", categoryLabel(category)) };
     });
     suggestions = [
       ...existing.filter(({ isPairingMatch }) => isPairingMatch).map(({ markup }) => markup),
-      ...offeredPairings.filter(({ name }) => !takenPairings.has(name)).map(({ name }) => option("add-pairing", name, name, "", "pairing")),
+      ...offeredPairings.filter((pairing) => !takenPairings.some((tag) => matchesPairing(pairing, tag)))
+        .map((pairing) => option("add-pairing", pairingChoiceKey(pairing.characters), pairing.name, repeatedName(pairing) ? pairing.characters.join(" + ") : "", "Pairings")),
       ...existing.filter(({ isPairingMatch }) => !isPairingMatch).map(({ markup }) => markup),
     ].slice(0, 12).join("");
   }
@@ -58,16 +85,38 @@ export function tagSearchView({ query, examples, local, pairings, selectedPairin
   const foundFandom = local.status === "ready" && local.matches.some(({ name, aliases, category }) =>
     category === "fandom" && [name, ...aliases].some((label) => label.toLocaleLowerCase() === text),
   );
-  const lookupLabel = foundFandom ? "Search for another fandom" : "Search for more fandoms";
-  if (!text) return { suggestions, fandoms: "", announcement: "", lookupLabel };
+  const lookupLabel = foundFandom ? "Search for another fandom or character" : "Search for fandoms and characters";
+  if (!text) return { suggestions, fandoms: "", parentOptions: "", announcement: "", lookupLabel };
+
+  if (parent) {
+    const { character, results } = parent;
+    let announcement = "";
+    let parentOptions = "";
+    if (pending === "add-character") announcement = "Adding character…";
+    else if (results.status === "loading") announcement = "Searching for fandoms…";
+    else if (results.status === "error") announcement = results.message;
+    else if (results.status === "ready" && !results.matches.length) announcement = "No matching fandoms. Try another title.";
+    if (announcement) parentOptions += `<p class="tag-empty">${e(announcement)}</p>`;
+    if (results.status === "ready" && results.matches.length) {
+      parentOptions += `<div class="tag-suggestions" role="group" aria-label="Fandom choices">${results.matches.map(({ id, name, description, picture, fromCatalog }) => option(fromCatalog ? "choose-catalog-parent" : "choose-local-parent", id, name, description, fromCatalog ? "Wikidata" : "Existing fandom", picture)).join("")}</div>`;
+      if (!announcement) announcement = `${results.matches.length} fandom ${results.matches.length === 1 ? "choice" : "choices"}.`;
+    }
+    const fandoms = `<div class="character-parent-search">
+      <label class="field-label" for="editor-parent-search">Choose a fandom for ${e(character.name)}</label>
+      <input class="input tag-search" id="editor-parent-search" type="search" maxlength="200" autocomplete="off" placeholder="Search for a fandom…" value="${e(parent.text)}" aria-controls="editor-parent-options"${pending ? " disabled" : ""}>
+      <div id="editor-parent-options">${parentOptions}</div>
+      <button type="button" class="button ghost small" data-action="cancel-character"${pending ? " disabled" : ""}>Back to catalog results</button>
+    </div>`;
+    return { suggestions, fandoms, parentOptions, announcement, lookupLabel };
+  }
 
   const loading = fandoms.status === "loading";
   const button = fandoms.status === "ready" ? "" : `<button type="button" class="button secondary small" data-action="search-fandoms"${loading || pending ? " disabled" : ""}>${loading ? "Searching Wikidata…" : lookupLabel}</button>`;
   let results = "";
   if (fandoms.status === "ready") {
     results = fandoms.matches.length
-      ? `<div class="tag-suggestions" role="group" aria-label="Wikidata results">${fandoms.matches.map(({ id, name, description }) => option("add-fandom", id, name, description)).join("")}</div>`
-      : '<p class="tag-empty">No fandoms found on Wikidata.</p>';
+      ? `<div class="tag-suggestions" role="group" aria-label="Wikidata results">${fandoms.matches.map(({ id, name, description, kind, picture }) => option(kind === "character" ? "choose-character" : "add-fandom", id, name, description, kind === "character" ? "Character" : "Fandom", picture)).join("")}</div>`
+      : '<p class="tag-empty">No fandoms or characters found on Wikidata.</p>';
     results += requested
       ? '<p class="help-text">Fandom request submitted for review.</p>'
       : `<button type="button" class="button ghost small" data-action="request-fandom"${pending ? " disabled" : ""}>${pending === "request-fandom" ? "Sending request…" : "Request this fandom"}</button>`;
@@ -84,9 +133,9 @@ export function tagSearchView({ query, examples, local, pairings, selectedPairin
   else if (fandoms.status === "error") announcement = fandoms.message;
   else if (fandoms.status === "ready") {
     const count = fandoms.matches.length;
-    announcement = count ? `${count} ${count === 1 ? "fandom" : "fandoms"} found on Wikidata.` : "No fandoms found on Wikidata.";
+    announcement = count ? `${count} ${count === 1 ? "result" : "results"} found on Wikidata.` : "No fandoms or characters found on Wikidata.";
   }
-  return { suggestions, fandoms: `${button}${results}`, announcement, lookupLabel };
+  return { suggestions, fandoms: `${button}${results}`, parentOptions: "", announcement, lookupLabel };
 }
 
 export interface EditorViewState {

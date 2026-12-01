@@ -4,7 +4,7 @@ import { interestsGroup } from "../seed/offered.ts";
 import { tags as seedTags } from "../seed/vocabulary.ts";
 import { api, reason, refused, type Suggestion } from "./api.ts";
 import { button, fill, h } from "./dom.ts";
-import { isSourcedFandom, isSourcedPairing } from "./mvp-types.ts";
+import { isSourcedCharacter, isSourcedFandom, isSourcedPairing } from "./mvp-types.ts";
 
 let nextId = 0;
 
@@ -142,7 +142,7 @@ export function tagPicker({ label, pick, say, selected = () => [] }: {
       : starters.map((tag) => resolvedStarters.get(tag.name) ?? tag);
     for (const tag of found) {
       const key = "main" in tag ? tag.main : tag.mainName;
-      if ((tag.mainName === interestsGroup && !isSourcedFandom(key)) || chosen.has(key)) continue;
+      if ((tag.mainName === interestsGroup && !isSourcedFandom(key) && !isSourcedCharacter(key)) || chosen.has(key)) continue;
       // Show each main tag once, preferring its own name when both it and an alias match.
       if (!mainTags.has(key) || tag.name === tag.mainName) mainTags.set(key, tag);
     }
@@ -169,6 +169,7 @@ export function tagPicker({ label, pick, say, selected = () => [] }: {
       const storedPairing = "main" in tag && isSourcedPairing(tag.main);
       const legacyPairing = tag.mainName.includes("/") && suggestPairings(tag.mainName).some(({ name }) => name === tag.mainName);
       const inferred = "main" in tag && isSourcedFandom(tag.main) ? "fandom"
+        : "main" in tag && isSourcedCharacter(tag.main) ? "character"
         : storedPairing || legacyPairing ? "pairing" : tagCategories.get(tag.mainName);
       const category = categories.find((item) => item.key === (inferred ?? "fandom"));
       fill(

@@ -13,8 +13,8 @@ A person [lists their saved bios](reaction:Bios.Keeping.ListBios), which are
 [start a bio](reaction:Bios.Keeping.StartBio) under a name of their own,
 [rename it](reaction:Bios.Keeping.RenameBio), and
 [open it](reaction:Bios.Keeping.ViewBio) to see its name and
-[its card](former:Bios.Keeping.Card): its public display name and note, the bio's tags, the broader tags each one
-lies under, and the look in effect. The editor's preview, the public page, and
+[its card](former:Bios.Keeping.Card) with its public display name and note, the bio's tags with
+any catalog pictures, the broader tags each one lies under, and the look in effect. The editor's preview, the public page, and
 a search result all show this same card.
 
 Opening an owned bio also returns [its own font and palette overrides](former:Bios.Keeping.LookOverrides), each

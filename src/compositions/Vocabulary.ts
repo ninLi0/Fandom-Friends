@@ -4,11 +4,11 @@
  * Both lists are public, so reading them requires no session.
  */
 import { endpoint, receive, respond } from "@mit-sdg/sync-engine/boundary";
-import { each, former } from "@mit-sdg/sync-engine/language";
+import { each, former, no, whether, where } from "@mit-sdg/sync-engine/language";
 import { concepts } from "../concepts.ts";
-import { noInput, suggestInput, tagsOutput, templatesOutput } from "./validators.ts";
+import { noInput, suggestInput, tagDetailsInput, tagDetailsOutput, tagsOutput, templatesOutput } from "./validators.ts";
 
-const { Synonymizing, Tagging, Templating } = concepts;
+const { Grouping, Synonymizing, Tagging, Templating } = concepts;
 
 /**
  * The tags whose name contains the text, each with the main tag it stands for.
@@ -27,6 +27,30 @@ const SuggestTags = endpoint(
   "/tags/suggest",
   ({ text, limit }) => receive({ text, limit }).then(respond({ tags: MatchingTags({ text, limit }) })),
   { input: { required: ["text"], defaults: { limit: null } }, validators: { input: suggestInput, output: tagsOutput } },
+);
+
+const TagParents = former(
+  "the direct parent tags of (tag)",
+  ({ tag }, { parent, name }) =>
+    each(Grouping._above({ item: tag }).is({ broader: parent, direct: true }))
+      .where(Tagging._get({ tag: parent }).is({ name }))
+      .form({ tag: parent, name }),
+);
+
+const Details = endpoint(
+  "/tags/details",
+  ({ tag, main, picture }) =>
+    receive({ tag })
+      .where(Synonymizing._canonical({ item: tag }).is({ canonical: main }))
+      .then(
+        where(Tagging._get({ tag: main }), whether(Tagging._picture({ tag: main }).is({ picture })))
+          .then(respond({ picture, parents: TagParents({ tag: main }) }))
+          .named("known-tag"),
+        where(no(Tagging._get({ tag: main })))
+          .then(respond({ error: "TAG_NOT_FOUND" }))
+          .named("unknown-tag"),
+      ),
+  { input: { required: ["tag"] }, validators: { input: tagDetailsInput, output: tagDetailsOutput } },
 );
 
 /** Every template, with the one a new bio shows marked as the default. */
@@ -50,6 +74,6 @@ const ListTemplates = endpoint(
 );
 
 export const composition = {
-  Tags: { MatchingTags, SuggestTags },
+  Tags: { MatchingTags, SuggestTags, TagParents, Details },
   Templates: { AllTemplates, ListTemplates },
 };
