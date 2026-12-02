@@ -98,7 +98,7 @@ async function embedCardFonts(card: HTMLElement, signal: AbortSignal): Promise<s
     return embedded.join("\n");
   } catch {
     signal.throwIfAborted();
-    throw new Error("The card’s fonts couldn’t be included. Check your connection and try again, or use Copy as text.");
+    throw new Error("The card’s fonts couldn’t be included. Check your connection and try again, or use Copy bio text.");
   }
 }
 
@@ -127,10 +127,26 @@ async function embedPictures(card: HTMLElement, signal: AbortSignal) {
       image.src = await resources.get(url)!;
       await image.decode();
     } catch {
-      if (!url.startsWith("data:image/")) throw new LinkedPictureUnavailable("A linked picture couldn’t be included. Download without linked pictures, or use Copy as text. Your uploaded art will still be included.");
-      throw new Error("Your uploaded picture couldn’t be included. Try again, or use Copy as text.");
+      if (!url.startsWith("data:image/")) throw new LinkedPictureUnavailable("A linked picture couldn’t be included. Download without linked pictures, or use Copy bio text. Your uploaded art will still be included.");
+      throw new Error("Your uploaded picture couldn’t be included. Try again, or use Copy bio text.");
     }
   }));
+}
+
+/** html-to-image deep-clones SVG roots without copying descendant CSS; freeze their resolved paint first. */
+function inlineSvgPaint(card: HTMLElement) {
+  const properties = [
+    "color", "fill", "fill-opacity", "fill-rule", "stroke", "stroke-width", "stroke-opacity",
+    "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "stroke-dasharray", "stroke-dashoffset",
+    "opacity", "paint-order", "vector-effect", "stop-color", "stop-opacity",
+  ];
+  for (const node of card.querySelectorAll<SVGElement>("svg, svg *")) {
+    const computed = getComputedStyle(node);
+    for (const property of properties) {
+      const value = computed.getPropertyValue(property);
+      if (value) node.style.setProperty(property, value);
+    }
+  }
 }
 
 /** Capture a frozen copy of only the bio card, at the same width and twice the pixel density. */
@@ -158,12 +174,13 @@ async function cardPng(source: HTMLElement, signal: AbortSignal, omitLinked = fa
     document.body.append(holder);
     await untilAborted(document.fonts.ready, signal);
     const fontEmbedCSS = await embedCardFonts(card, signal);
+    inlineSvgPaint(card);
     const result = await untilAborted(toBlob(card, {
       pixelRatio: 2, fontEmbedCSS, includeQueryParams: true,
       fetchRequestInit: { mode: "cors", credentials: "omit", referrerPolicy: "no-referrer", signal },
     }), signal);
     signal.throwIfAborted();
-    if (!result) throw new Error("The PNG couldn’t be created. Try Copy as text.");
+    if (!result) throw new Error("The PNG couldn’t be created. Try Copy bio text.");
     return result;
   } finally { holder.remove(); }
 }
@@ -172,9 +189,9 @@ async function cardPng(source: HTMLElement, signal: AbortSignal, omitLinked = fa
 export function createCardExport(read: () => { draft: Draft; catalog: Catalog; preview: HTMLElement | null }) {
   const lifetime = new AbortController();
   const downloads = new Set<string>();
-  const status = h("p", { className: "help-text", role: "status" });
+  const status = h("p", { className: "help-text card-export-status", role: "status" });
   const manual = h("textarea", { className: "textarea", readOnly: true, rows: 7, hidden: true, ariaLabel: "Bio text to copy" });
-  const copy = button("Copy as text", async () => {
+  const copy = button("Copy bio text", async () => {
     const { draft, catalog } = read();
     const text = cardAsText(draft, catalog);
     manual.hidden = true;
@@ -190,14 +207,21 @@ export function createCardExport(read: () => { draft: Draft; catalog: Catalog; p
       status.textContent = "Copy wasn’t available. Your bio text is selected below so you can copy it manually.";
     }
   }, { className: "button secondary" });
-  const png = button("Download PNG", () => download(false), { className: "button secondary" });
-  const withoutLinked = button("Download PNG without linked pictures", () => download(true), { className: "button secondary", hidden: true });
+  const png = button("", () => download(false), { className: "button primary", title: "Download your bio as a PNG image" });
+  const pngLabel = h("span", { textContent: "Download image" });
+  const actionIcon = (paths: string) => h("span", {
+    className: "card-export-icon", ariaHidden: "true",
+    innerHTML: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false">${paths}</svg>`,
+  });
+  png.append(actionIcon('<path d="M12 3v12m-5-5 5 5 5-5M5 16v4h14v-4"/>'), pngLabel);
+  copy.prepend(actionIcon('<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3"/>'));
+  const withoutLinked = button("Download without linked pictures", () => download(true), { className: "button secondary card-export-fallback", hidden: true });
   async function download(omitLinked: boolean) {
     const { draft, preview } = read();
     if (!preview) { status.textContent = "The preview isn’t ready yet."; return; }
     const filename = cardExportFilename(draft.displayName);
     status.textContent = "Preparing your PNG…";
-    png.textContent = "Preparing PNG…";
+    pngLabel.textContent = "Preparing image…";
     png.disabled = true;
     withoutLinked.disabled = true;
     try {
@@ -217,15 +241,14 @@ export function createCardExport(read: () => { draft: Draft; catalog: Catalog; p
     } catch (error) {
       if (error instanceof LinkedPictureUnavailable) withoutLinked.hidden = false;
       if (!lifetime.signal.aborted) status.textContent = error instanceof Error && error.name !== "TimeoutError"
-        ? error.message : "The PNG took too long. Try again, or use Copy as text.";
-    } finally { png.textContent = "Download PNG"; png.disabled = false; withoutLinked.disabled = false; }
+        ? error.message : "The PNG took too long. Try again, or use Copy bio text.";
+    } finally { pngLabel.textContent = "Download image"; png.disabled = false; withoutLinked.disabled = false; }
   }
-  const actions = h("div", {});
-  Object.assign(actions.style, { display: "flex", flexWrap: "wrap", gap: "8px" });
+  const actions = h("div", { className: "card-export-actions" });
   fill(actions, png, copy);
   const element = h("section", { className: "card-export", ariaLabel: "Export your bio" },
     actions,
-    h("p", { className: "help-text" }, "Export this preview, including unsaved edits. Contact details stay private."),
+    h("p", { className: "help-text card-export-help" }, "Includes unsaved edits. Contact details stay private."),
     status, withoutLinked, manual,
   );
   return { element, dispose() { lifetime.abort(); for (const url of downloads) URL.revokeObjectURL(url); downloads.clear(); element.remove(); } };

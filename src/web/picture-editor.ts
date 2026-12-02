@@ -28,7 +28,7 @@ export function createPictureEditor(read: () => { draft: PictureDraft; catalog: 
   let revision = 0;
   let pending = 0;
   const status = h("p", { className: "help-text", role: "status" });
-  const rows = h("div", {});
+  const rows = h("div", { className: "picture-upload-list" });
   const element = h("section", { className: "panel picture-editor", ariaLabel: "Your pictures" },
     h("h2", {}, "Your pictures"),
     h("p", { className: "help-text" }, "Add a picture to a starred tag. Up to five PNG, JPEG, or WebP images per bio, 2 MB each. Save bio to keep your changes. Pictures are public only while this bio is published."),
@@ -48,9 +48,9 @@ export function createPictureEditor(read: () => { draft: PictureDraft; catalog: 
     const stars = catalog.tags.filter(tag => draft.tagIds.includes(tag.id) && draft.starredTagIds.includes(tag.id));
     fill(rows, ...stars.map(tag => {
       const picture = draft.pictures.find(row => row.tag === tag.id);
-      const file = h("input", { type: "file", accept: "image/png,image/jpeg,image/webp", ariaLabel: `${picture ? "Replace" : "Add"} picture for ${tag.name}` });
-      file.style.maxWidth = "100%";
-      const label = h("label", { className: "field-label" }, `${picture ? "Replace" : "Add"} picture for ${tag.name}`, file);
+      const file = h("input", { className: "picture-upload-input", type: "file", accept: "image/png,image/jpeg,image/webp", ariaLabel: `${picture ? "Replace" : "Add"} picture for ${tag.name}` });
+      const label = h("label", { className: "picture-upload-label" },
+        h("span", { className: "picture-upload-name", textContent: tag.name }), file);
       const credit = h("input", { className: "input", type: "text", maxLength: 100, value: picture?.credit ?? "", ariaLabel: `Picture credit for ${tag.name}`, placeholder: "e.g. Art by me" });
       credit.addEventListener("input", () => {
         const current = read().draft;
@@ -90,16 +90,15 @@ export function createPictureEditor(read: () => { draft: PictureDraft; catalog: 
           if (active) updateReadingControls();
         }
       });
-      const row = h("div", { className: "field" }, label);
+      const row = h("div", { className: "picture-upload-row" }, label);
       if (picture) {
-        const thumbnail = h("img", { src: picture.url, alt: `Your picture for ${tag.name}` });
-        Object.assign(thumbnail.style, { display: "block", maxWidth: "100%", maxHeight: "120px", objectFit: "contain", borderRadius: "8px", margin: "8px 0" });
-        row.append(thumbnail, h("label", { className: "field-label" }, "Credit (optional)", credit),
-          button(`Remove picture for ${tag.name}`, () => {
+        const thumbnail = h("img", { className: "picture-upload-preview", src: picture.url, alt: `Your picture for ${tag.name}` });
+        row.append(thumbnail, h("label", { className: "field-label picture-upload-credit" }, "Credit (optional)", credit),
+          button("Remove picture", () => {
             if (pending || read().draft !== draft) return;
             draft.pictures = draft.pictures.filter(row => row.tag !== tag.id);
             changed(); render(); status.textContent = "Picture removed from your draft. Save bio to keep this change.";
-          }, { className: "button ghost small" }),
+          }, { className: "button ghost small", ariaLabel: `Remove picture for ${tag.name}` }),
         );
       }
       return row;
