@@ -1,4 +1,4 @@
-import type { Collection, Db } from "mongodb";
+import type { Collection, Db, Filter } from "mongodb";
 import type { CatalogArtwork } from "../../catalog/picture.ts";
 import type { CatalogPicture } from "../../catalog/wikidata.ts";
 import { normalizeCharacterName } from "../../pairings.ts";
@@ -40,7 +40,9 @@ interface SourcedDefinition {
 interface AddedDocument<Item> {
   item: Item;
   tag: Tag;
-  favorite?: true;
+  favorite?: boolean;
+  /** Older saved placements used this field; canonical favorite takes precedence. */
+  starred?: boolean;
   artwork?: CatalogArtwork;
 }
 
@@ -261,13 +263,21 @@ export class TaggingConcept<Item extends string = string> {
     return { item, tag };
   }
 
+  /** A favorite belongs to this tag placement, never to the shared tag itself. */
   async setFavorite({ item, tag, favorite }: { item: Item; tag: Tag; favorite: boolean }) {
+    if ((await this.tags.countDocuments({ _id: tag, ...active }, { limit: 1 })) === 0) throw new TagNotFound(NOT_FOUND);
     const updated = await this.added.updateOne(
       { item, tag } as AddedDocument<Item>,
-      favorite ? { $set: { favorite: true } } : { $unset: { favorite: "" } },
+      favorite ? { $set: { favorite: true }, $unset: { starred: "" } } : { $unset: { favorite: "", starred: "" } },
     );
     if (updated.matchedCount === 0) throw new TagNotAdded(NOT_ADDED);
     return { item, tag };
+  }
+
+  /** Clear selected items without retiring vocabulary used by other people. */
+  async clearItems({ items }: { items: Item[] }) {
+    await this.added.deleteMany({ item: { $in: items } } as Filter<AddedDocument<Item>>);
+    return { items };
   }
 
   async setArtwork({ item, tag, artwork }: { item: Item; tag: Tag; artwork: CatalogArtwork }) {
@@ -341,7 +351,7 @@ export class TaggingConcept<Item extends string = string> {
         tag: _id,
         name,
         picture: picture ?? null,
-        favorite: choices.get(_id)?.favorite === true,
+        favorite: (choices.get(_id)?.favorite ?? choices.get(_id)?.starred ?? false) === true,
         artwork: choices.get(_id)?.artwork ?? null,
       }))
       .sort(byName);

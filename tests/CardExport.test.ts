@@ -1,0 +1,147 @@
+import { describe, expect, test } from "bun:test";
+import { cardAsText, cardExportFilename } from "../src/web/card-export-text.ts";
+import type { Catalog } from "../src/web/mvp-types.ts";
+import { renderCard } from "../src/web/mvp-card.ts";
+import { personalPicture } from "../src/web/personal-picture.ts";
+import { maxBioPictures } from "../src/pictures.ts";
+import { renderCardPictures } from "../src/web/card-pictures.ts";
+
+const catalog: Pick<Catalog, "tags"> = { tags: [
+  { id: "pair", name: "Fern × Stark", category: "pairing", parents: [], aliases: [] },
+  { id: "fandom", name: "葬送のフリーレン", category: "fandom", parents: [], aliases: [] },
+  { id: "art", name: "Sketch swaps", category: "interest", parents: [], aliases: [] },
+  { id: "not-selected", name: "Another draft's tag", category: "character", parents: [], aliases: [] },
+] };
+
+describe("bio text export", () => {
+  test("includes current introduction and selected tags in card order, with starred emphasis", () => {
+    const text = cardAsText({ displayName: "Maya", note: "Hello!\nLet’s draw together.", tagIds: ["art", "pair", "fandom"], starredTagIds: ["pair"] }, catalog);
+    expect(text).toBe("Maya\n\nHello!\nLet’s draw together.\n\nMy fandoms: 葬送のフリーレン\n\nPairings I love: ★ Fern × Stark\n\nLet’s connect over: Sketch swaps\n\n★ = starred favorite");
+    expect(text).not.toContain("Another draft");
+  });
+
+  test("does not serialize account contacts, internal identifiers, or private draft names", () => {
+    const draft = { id: "internal-id", name: "Private planning", displayName: "Maya", note: "", tagIds: ["fandom"], contacts: { discord: "private-user" }, starredTagIds: ["not-selected"] };
+    expect(cardAsText(draft, catalog)).toBe("Maya\n\nMy fandoms: 葬送のフリーレン");
+  });
+
+  test("a blank introduction remains copyable without empty groups or unresolved tag IDs", () => {
+    expect(cardAsText({ displayName: " ", note: "", tagIds: ["missing"] }, catalog)).toBe("My fandom bio");
+  });
+
+  test("public Do Not Interact labels remain a separate section", () => {
+    expect(cardAsText({ displayName: "Maya", note: "", tagIds: ["fandom"], boundaries: ["Spoilers", "Unsolicited advice"] }, catalog)).toBe("Maya\n\nMy fandoms: 葬送のフリーレン\n\nDo Not Interact: Spoilers, Unsolicited advice");
+  });
+
+  test("download filenames retain unicode names and remove filesystem control characters", () => {
+    expect(cardExportFilename('  Fern/スターク:*?  ')).toBe("Fern-スターク----bio.png");
+    expect(cardExportFilename("   ")).toBe("Fandom Friends-bio.png");
+    expect(cardExportFilename("a".repeat(100))).toHaveLength(78);
+  });
+});
+
+describe("foil card integration", () => {
+  const image = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l9sAAAAASUVORK5CYII=";
+  const fullCatalog: Catalog = { ...catalog, templates: [], fonts: [], palettes: [] };
+  const base = { displayName: "Maya", note: "Hello!", tagIds: ["art", "fandom"], starredTagIds: ["art"], look: { template: "poster", layout: "poster", font: "Sans", palette: "Ocean" } };
+
+  test("keeps foil layouts, stable hooks, public boundaries and credited favorite uploads together", () => {
+    for (const layout of ["poster", "columns", "minimal"]) {
+      const markup = renderCard({ ...base, look: { ...base.look, layout }, handle: "maya", listed: true,
+        boundaries: ["Unmarked <spoilers>"],
+        pictures: [{ tag: "art", url: image, credit: 'Maya & "friends"' }],
+      }, fullCatalog);
+      expect(markup).toContain('class="fan-card" data-bio-card');
+      expect(markup).toContain('class="fc-paper" data-card-content');
+      expect(markup).toContain('class="fc-head" data-card-identity');
+      expect(markup).toContain('class="fc-foil"');
+      expect(markup).toContain("open to new friends");
+      expect(markup).toContain("/u/maya");
+      expect(markup).toContain("Do Not Interact");
+      expect(markup).toContain("Unmarked &lt;spoilers&gt;");
+      expect(markup).toContain(`src="${image}"`);
+      expect(markup).toContain("Maya &amp; &quot;friends&quot;");
+    }
+  });
+
+  test("default artwork appears until a chosen fandom, character or pairing is starred", () => {
+    const fandom: Catalog = { ...fullCatalog, tags: [
+      { id: "frieren", name: "Frieren", category: "character", parents: [], aliases: [] },
+      { id: "fern", name: "Fern", category: "character", parents: [], aliases: [] },
+      { id: "art", name: "Sketch swaps", category: "interest", parents: [], aliases: [] },
+    ] };
+    const selected = { ...base, tagIds: ["frieren", "fern", "art"] };
+    const plain = renderCard({ ...selected, starredTagIds: [] }, fandom);
+    const favorite = renderCard({ ...selected, starredTagIds: ["frieren"] }, fandom);
+    expect(plain).toContain("Frieren");
+    expect(plain.match(/<img/g)?.length).toBe(2);
+    expect(plain).toContain('class="fc-art"');
+    expect(favorite.match(/<img/g)?.length).toBe(1);
+    expect(favorite).toContain('class="fc-pic"');
+    expect(favorite).toContain('alt="Frieren"');
+    expect(favorite).not.toContain('alt="Fern"');
+    expect(favorite).toContain('class="fc-tag">Fern');
+    expect(favorite).toContain('aria-label="Current favorite"');
+    expect(renderCard({ ...selected, starredTagIds: ["art"] }, fandom).match(/<img/g)?.length).toBe(2);
+    expect(renderCard({ ...selected, starredTagIds: ["removed-tag"] }, fandom).match(/<img/g)?.length).toBe(2);
+    expect(favorite).not.toContain('class="fc-av"');
+  });
+
+  test("per-bio Commons artwork overrides the catalog without changing other bios or personal uploads", () => {
+    const picture = (file: string, credit: string) => ({ url: `https://upload.wikimedia.org/wikipedia/commons/a/ab/${file}.png`, sourceUrl: `https://commons.wikimedia.org/wiki/File:${file}.png`, credit, license: "https://creativecommons.org/licenses/by-sa/4.0/" });
+    const tag = { id: "source:wikidata:Q42", name: "A fandom", category: "fandom" as const, parents: [], aliases: [], picture: picture("Default", "Catalog artist") };
+    const imported: Catalog = { ...fullCatalog, tags: [tag] };
+    const draft = { ...base, tagIds: [tag.id], starredTagIds: [tag.id],
+      artwork: new Map([[tag.id, { title: "File:Chosen.png", picture: picture("Chosen", "Chosen artist & friend") }]]),
+      pictures: [{ tag: tag.id, url: image, credit: "My own drawing" }], boundaries: ["No spoilers"],
+      contacts: { discord: "private-contact" }, name: "Private planning",
+    };
+    const markup = renderCard(draft, imported);
+    expect(markup).toContain("/Chosen.png");
+    expect(markup).not.toContain("/Default.png");
+    expect(markup).toContain("Chosen artist &amp; friend");
+    expect(markup).toContain('rel="noopener noreferrer">License</a>');
+    expect(markup).toContain(`src="${image}"`);
+    expect(markup).toContain("My own drawing");
+    expect(markup).toContain("No spoilers");
+    expect(markup).not.toContain("private-contact");
+    expect(markup).not.toContain("Private planning");
+    expect(renderCard({ ...base, tagIds: [tag.id], starredTagIds: [] }, imported)).toContain("/Default.png");
+    expect(tag.picture.credit).toBe("Catalog artist");
+  });
+
+  test("Commons credit lines cover only artwork actually included by each layout", () => {
+    const tags: Catalog["tags"] = Array.from({ length: 6 }, (_, index) => ({
+      id: `source:wikidata:Q${index + 1}`, name: `Work ${index}`, category: "fandom", parents: [], aliases: [],
+      picture: { url: `https://upload.wikimedia.org/wikipedia/commons/a/ab/Work${index}.png`, sourceUrl: `https://commons.wikimedia.org/wiki/File:Work${index}.png`, credit: `Artist ${index}` },
+    }));
+    for (const [layout, limit] of [["poster", 4], ["columns", 3], ["minimal", 5]] as const) {
+      const result = renderCardPictures(tags, "Ocean", layout);
+      expect(result.window.match(/<img/g)?.length).toBe(limit);
+      expect(result.credit).toContain(`Artist ${limit - 1}`);
+      expect(result.credit).not.toContain(`Artist ${limit}`);
+    }
+  });
+
+  test("limits personal art and hides images for removed or unstarred tags", () => {
+    const tags: Catalog["tags"] = Array.from({ length: 7 }, (_, i) => ({ id: `art-${i}`, name: `Sketch ${i}`, category: "interest", parents: [], aliases: [] }));
+    const pictures = tags.map(tag => ({ tag: tag.id, url: image, credit: tag.name }));
+    const markup = renderCard({ ...base, tagIds: tags.map(tag => tag.id), starredTagIds: tags.map(tag => tag.id), pictures }, { ...fullCatalog, tags });
+    expect(markup.match(/data-personal-picture/g)?.length).toBe(maxBioPictures);
+    const unstarred = renderCard({ ...base, starredTagIds: [], pictures: [{ tag: "art", url: image, credit: "Hidden art credit" }] }, fullCatalog);
+    expect(unstarred).not.toContain("data-personal-picture");
+    expect(unstarred).not.toContain("Hidden art credit");
+    const removed = renderCard({ ...base, tagIds: [], pictures: [{ tag: "art", url: image, credit: "Removed tag credit" }] }, fullCatalog);
+    expect(removed).not.toContain("Removed tag credit");
+  });
+
+  test("private account fields and unsafe uploaded sources never enter card markup", () => {
+    const draft = { ...base, contacts: { discord: "private-user", links: ["https://private.example"] }, name: "Private planning", pictures: [{ tag: "art", url: "javascript:alert(1)", credit: "Unsafe" }] };
+    const markup = renderCard(draft, fullCatalog);
+    expect(markup).not.toContain("private-user");
+    expect(markup).not.toContain("private.example");
+    expect(markup).not.toContain("Private planning");
+    expect(markup).not.toContain("javascript:");
+    expect(personalPicture({ tag: "art", url: "https://remote.example/upload.png", credit: "Unsafe" }, "Sketch")).toBe("");
+  });
+});

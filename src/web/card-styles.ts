@@ -9,6 +9,8 @@
  * A layout, a font, and a color scheme each have a name in ../seed/offered.ts; older saved bios carry older
  * names. Each is given a look below. A name this file does not know falls back to the first of its kind.
  */
+import { personalPictureStyles } from "./personal-picture.ts";
+
 export const cardStyles = `
 .fan-card {
   --fc-paper: #EEF7FB; --fc-ink: #123247; --fc-soft: #3A667C; --fc-line: #B3D8E8; --fc-chip: #FFFFFF;
@@ -103,6 +105,9 @@ export const cardStyles = `
 .fan-card .fc-label { position: absolute; top: -.8em; left: .65em; max-width: calc(100% - 1.3em); display: inline-flex; align-items: center; gap: .35em; padding: 0 .45em; background: var(--fc-paper); font-family: var(--fc-df); font-size: max(.7em, 10.5px); font-weight: var(--fc-tw); font-style: italic; line-height: 1.5; letter-spacing: 0; color: var(--fc-soft); white-space: nowrap; }
 .fan-card .fc-chips { display: flex; flex-wrap: wrap; gap: .32em; }
 .fan-card .fc-tag { max-width: 100%; padding: .22em .65em .26em; border: 1px solid var(--fc-line); border-radius: 999px; background: var(--fc-chip); font-size: max(.8em, 12px); line-height: 1.25; overflow-wrap: anywhere; }
+.fan-card .fc-tag.starred { display: inline-flex; align-items: center; gap: .3em; border-color: var(--fc-f3); font-weight: 700; }
+.fan-card .fc-star { flex: none; color: var(--fc-soft); font-size: .85em; }
+.fan-card .fc-boundaries ul { display: flex; flex-wrap: wrap; gap: .32em; margin: 0; padding: 0; list-style: none; }
 .fan-card .fc-empty { padding: .4em .4em .2em; text-align: center; font-size: .82em; font-style: italic; line-height: 1.5; color: var(--fc-soft); }
 
 .fan-card .fc-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .2em .8em; padding: 0 .3em .1em; font-size: max(.66em, 10.5px); color: var(--fc-soft); }
@@ -136,4 +141,4 @@ export const cardStyles = `
   .fan-card .fc-foil { transition: background-position 1.4s ease; }
   .fan-card:hover .fc-foil { background-position: 88% 88%; }
 }
-`;
+` + personalPictureStyles;

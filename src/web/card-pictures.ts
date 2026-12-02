@@ -210,8 +210,8 @@ export function hideBrokenCardPictures(root: Document = document): void {
       if (failed.classList.contains("catalog-picture")) return failed.remove();
       const card = failed.closest(".fan-card");
       if (card && failed.classList.contains("fc-pic")) takeOffCard(failed);
-      // A card that no longer shows any picture has nothing to credit.
-      if (card && card.querySelector("img") === null) card.querySelector(".fc-credit")?.remove();
+      // Uploaded pictures keep their own captions; they do not need the catalog artwork's credit line.
+      if (card && card.querySelector(".fc-pic") === null) card.querySelector(".fc-credit")?.remove();
     },
     true,
   );

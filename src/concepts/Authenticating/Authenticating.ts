@@ -13,7 +13,9 @@ export type Account = string;
 
 interface AccountDocument {
   _id: Account;
-  passwordVerifier: string;
+  passwordVerifier?: string;
+  deleting?: boolean;
+  deleted?: boolean;
 }
 
 const USERNAME = /^[A-Za-z0-9_-]{3,32}$/;
@@ -63,10 +65,33 @@ export class AuthenticatingConcept {
 
   async authenticate({ username, password }: { username: string; password: string }) {
     const found = await this.accounts.findOne({ _id: username });
-    if (found === null || !(await Bun.password.verify(password, found.passwordVerifier))) {
+    if (found === null || found.deleting || found.deleted || !found.passwordVerifier || !(await Bun.password.verify(password, found.passwordVerifier))) {
       throw new InvalidCredentials(WRONG);
     }
+    // A deletion may have started while the password verifier was running.
+    if (!(await this.accounts.countDocuments({ _id: username, passwordVerifier: found.passwordVerifier, deleting: { $ne: true }, deleted: { $ne: true } }, { limit: 1 }))) throw new InvalidCredentials(WRONG);
     return { account: username };
+  }
+
+  /** Proof of the password can restart cleanup even when ordinary sign-in is disabled. */
+  async beginDeletion({ username, password }: { username: string; password: string }) {
+    const found = await this.accounts.findOne({ _id: username });
+    if (!found?.passwordVerifier || found.deleted || !(await Bun.password.verify(password, found.passwordVerifier))) throw new InvalidCredentials(WRONG);
+    const result = await this.accounts.updateOne(
+      { _id: username, passwordVerifier: found.passwordVerifier, deleted: { $ne: true } },
+      { $set: { deleting: true } },
+    );
+    if (!result.matchedCount) throw new InvalidCredentials(WRONG);
+    return { account: username };
+  }
+
+  /** Called only after application data cleanup. The reserved identity cannot acquire a new owner. */
+  async finishDeletion({ account }: { account: Account }) {
+    await this.accounts.updateOne(
+      { _id: account, deleting: true },
+      { $set: { deleted: true }, $unset: { passwordVerifier: "", deleting: "" } },
+    );
+    return { account };
   }
 
   async _registered({ username }: { username: string }): Promise<{ registered: boolean }> {

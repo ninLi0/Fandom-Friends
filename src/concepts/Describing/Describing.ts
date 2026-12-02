@@ -1,16 +1,19 @@
-import type { Collection, Db } from "mongodb";
+import type { Collection, Db, Filter } from "mongodb";
 
 export class InvalidDescriptionName extends Error {}
 export class InvalidDescriptionText extends Error {}
+export class InvalidBoundaries extends Error {}
 
 interface DescriptionDocument<Item> {
   _id: Item;
-  name: string;
-  text: string;
+  name?: string;
+  text?: string;
+  boundaries?: string[];
 }
 
 const INVALID_NAME = "A display name must not be blank and must be at most 60 characters.";
 const INVALID_TEXT = "A description must be at most 280 characters.";
+const INVALID_BOUNDARIES = "Use up to ten nonblank boundary tags of at most 64 characters each.";
 
 /** Keeps an item's public name and short description separately from its private identity. */
 export class DescribingConcept<Item extends string = string> {
@@ -27,6 +30,25 @@ export class DescribingConcept<Item extends string = string> {
     return { item };
   }
 
+  async setBoundaries({ item, boundaries }: { item: Item; boundaries: string[] }) {
+    if (!Array.isArray(boundaries) || boundaries.length > 10 || boundaries.some(value =>
+      typeof value !== "string" || !value.trim() || value.trim().length > 64 || /[\r\n]/u.test(value))) {
+      throw new InvalidBoundaries(INVALID_BOUNDARIES);
+    }
+    const unique = new Map<string, string>();
+    for (const value of boundaries) {
+      const label = value.trim();
+      if (!unique.has(label.toLocaleLowerCase("en"))) unique.set(label.toLocaleLowerCase("en"), label);
+    }
+    await this.descriptions.updateOne({ _id: item }, { $set: { boundaries: [...unique.values()] } }, { upsert: true });
+    return { item };
+  }
+
+  async clearItems({ items }: { items: Item[] }) {
+    await this.descriptions.deleteMany({ _id: { $in: items } } as Filter<DescriptionDocument<Item>>);
+    return { items };
+  }
+
   /** Removing an absent description is harmless, including for an older item that never had one. */
   async remove({ item }: { item: Item }) {
     await this.descriptions.deleteOne({ _id: item });
@@ -37,5 +59,10 @@ export class DescribingConcept<Item extends string = string> {
   async _get({ item }: { item: Item }): Promise<{ name: string; text: string }> {
     const found = await this.descriptions.findOne({ _id: item });
     return { name: found?.name ?? "", text: found?.text ?? "" };
+  }
+
+  async _boundaries({ item }: { item: Item }): Promise<{ boundaries: string[] }> {
+    const found = await this.descriptions.findOne({ _id: item });
+    return { boundaries: found?.boundaries ?? [] };
   }
 }

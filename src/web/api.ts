@@ -50,4 +50,5 @@ export type SavedBio = Output<typeof api.bios.list>["bios"][number];
 export type Suggestion = Output<typeof api.tags.suggest>["tags"][number];
 export type Template = Output<typeof api.templates.list>["templates"][number];
 export type Sharing = Output<typeof api.sharing.status>["sharing"];
+export type Contacts = Output<typeof api.contacts.view>["contacts"];
 export type Match = Output<typeof api.search>["people"][number];

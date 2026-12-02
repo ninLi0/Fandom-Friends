@@ -27,12 +27,20 @@ with a nonblank display name of at most 60 characters and an optional note of
 at most 280 characters. These are separate from the private saved bio name.
 Older bios without details return empty strings until their owner supplies them.
 
+The owner can [set public boundary tags](reaction:Bios.Keeping.SetBioBoundaries)
+as a separate Do Not Interact section. Up to ten short labels are kept with this
+bio's description; they do not enter the shared tag vocabulary, change discovery
+or recommendation results, or block another account. An empty list clears them.
+All public card surfaces show saved boundaries, and editor changes stay local
+until Save bio. Switching bios and Save as new preserve each bio's own list.
+
 ```endpoints
 Bios.Keeping.ListBios at /bios/list
 Bios.Keeping.StartBio at /bios/start
 Bios.Keeping.ViewBio at /bios/view
 Bios.Keeping.RenameBio at /bios/rename
 Bios.Keeping.SetBioDetails at /bios/details
+Bios.Keeping.SetBioBoundaries at /bios/boundaries
 ```
 
 A person [discards a bio](reaction:Bios.Discarding.DiscardBio) they no longer
@@ -56,6 +64,12 @@ adds "Frieren", and a bio only ever holds main tags. Favorite status belongs to
 one bio's attachment. The owner can also [choose artwork](reaction:Bios.Tagging.SetTagPicture)
 for an [attached imported fandom or character](view:Bios.Tagging.ArtworkTarget). The server verifies the Commons file
 before saving its current image and credit on the attachment. Each operation answers with the updated card.
+
+An owner can [star or unstar an attached tag](reaction:Bios.Tagging.SetFavoriteTag).
+Aliases resolve to the same canonical placement. Stars belong to this bio alone,
+are removed with the tag, and affect the card's emphasis without changing search
+membership or recommendation scores. Repeating a requested star state is safe.
+The editor previews stars immediately and persists them with Save bio.
 
 ```endpoints
 Bios.Tagging.AddTag at /bios/tags/add

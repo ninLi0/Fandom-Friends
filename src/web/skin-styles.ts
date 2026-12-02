@@ -155,10 +155,10 @@ body > #status[role="status"]:not(:empty) { margin-top: 12px; padding: 10px 14px
 .sign-in-page, .search-page { font-family: var(--ff-font); color: var(--ff-ink); }
 .sign-in-page h1, .search-page > h1 { letter-spacing: -.03em; }
 .sign-in-page :focus-visible, .search-page :focus-visible { outline-color: var(--ff-accent); }
-:is(.sign-in-page, .match-page) .site-button.primary { background: var(--ff-accent); box-shadow: 0 3px 0 color-mix(in srgb, var(--ff-accent) 18%, transparent); }
-:is(.sign-in-page, .match-page) .site-button.primary:hover { background: var(--ff-accent-deep); }
-:is(.sign-in-page, .match-page) .site-button.secondary, .search-page .result > a { border-color: var(--ff-line-strong); color: var(--ff-ink); }
-:is(.sign-in-page, .match-page) .site-button.secondary:hover, .search-page .result > a:hover { border-color: var(--ff-line-hover); background: var(--ff-tint); }
+:is(.sign-in-page, .match-page, .account-page) .site-button.primary { background: var(--ff-accent); box-shadow: 0 3px 0 color-mix(in srgb, var(--ff-accent) 18%, transparent); }
+:is(.sign-in-page, .match-page, .account-page) .site-button.primary:hover { background: var(--ff-accent-deep); }
+:is(.sign-in-page, .match-page, .account-page) .site-button.secondary, .search-page .result > a { border-color: var(--ff-line-strong); color: var(--ff-ink); }
+:is(.sign-in-page, .match-page, .account-page) .site-button.secondary:hover, .search-page .result > a:hover { border-color: var(--ff-line-hover); background: var(--ff-tint); }
 .sign-in-page .sign-in-panel { border-color: var(--ff-line); box-shadow: 0 5px 15px rgba(34, 30, 43, .04); }
 .sign-in-page .pitch, .sign-in-page .help, .sign-in-page .sign-in-sample > p, .search-page :is(.search-intro, .search-result-count) { color: var(--ff-muted); }
 .sign-in-page input { border-color: var(--ff-line-strong); color: var(--ff-ink); }
@@ -182,6 +182,24 @@ body > #status[role="status"]:not(:empty) { margin-top: 12px; padding: 10px 14px
 /* Under a match's card, the way to that person's bio is a button as wide as the card. */
 .match-page .result { max-width: 440px; }
 .match-page .result > a { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 16px; border: 1px solid var(--ff-line-strong); border-radius: 999px; background: #fff; color: var(--ff-ink); font-size: 14px; font-weight: 600; text-decoration: none; }
+
+
+/* The beta controls use the same skin as the teammate's editor and cards. */
+.match-page .match-reasons { border-left-color: var(--ff-line-strong); }
+.match-page .match-reasons :is(p, li), .match-page .match-feedback,
+.match-page :is(.match-notice, .match-availability, .match-empty) p,
+.notifications-page > p, .account-page > p { color: var(--ff-muted); }
+.match-page :is(.match-notice, .match-empty), .match-global-notice { border-color: var(--ff-line-strong); background: var(--ff-tint); color: var(--ff-ink); }
+.match-page .match-availability, .match-page .match-list { border-color: var(--ff-line); }
+.match-global-notice button { border-color: var(--ff-line-strong); color: var(--ff-accent-ink); }
+.notification-row { border-color: var(--ff-line); }
+.notification-row.is-new { border-color: var(--ff-line-strong); background: var(--ff-tint); }
+.notification-symbol { background: var(--ff-tint); color: var(--ff-accent-ink); }
+.notification-content p, .notification-badge { color: var(--ff-muted); }
+.notification-link, .is-new .notification-badge { color: var(--ff-accent-ink); }
+.account-page form:not([hidden]), .account-page input:not([type="checkbox"]) { border-color: var(--ff-line-strong); }
+.account-page input[type="checkbox"] { accent-color: var(--ff-accent); }
+.account-page input[readonly] { background: var(--ff-page); color: var(--ff-muted); }
 
 /* The public page of one handle: the card on its own, with room above and below it. */
 #view > section:has(> .fan-card) { padding: 28px 0 64px; }

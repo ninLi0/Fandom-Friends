@@ -2,6 +2,8 @@
 import { customCardPalette, normalizeColor, paletteColor } from '../client/color.ts';
 import { renderCardPictures } from './card-pictures.ts';
 import type { Catalog, Draft, Look, PublicCard } from './mvp-types.ts';
+import { maxBioPictures } from '../pictures.ts';
+import { personalPicture } from './personal-picture.ts';
 
 export const escapeHtml = (value: unknown): string => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const e = escapeHtml;
@@ -34,10 +36,15 @@ const nameSize = (name: string): string => {
  * scheme's foil art), the name, the note in pen, and the tags in their four groups. Its color scheme is a named
  * edition or a color the person picked (../client/color.ts works out readable shades of it).
  */
-export function renderCard(card: Pick<PublicCard, 'displayName' | 'note' | 'tagIds' | 'favoriteTagIds' | 'look'> & { handle?: string | null; listed?: boolean; artwork?: Draft['artwork'] }, catalog: Catalog, example = false): string {
+export function renderCard(card: Pick<PublicCard, 'displayName' | 'note' | 'tagIds' | 'starredTagIds' | 'boundaries' | 'pictures' | 'look'> & { handle?: string | null; listed?: boolean; artwork?: Draft['artwork'] }, catalog: Catalog, example = false): string {
   void example;
-  const tagsIn = (key: string) => catalog.tags.filter((tag) => tag.category === key && card.tagIds.includes(tag.id));
-  const favorites = new Set(card.favoriteTagIds);
+  const favorites = new Set(card.starredTagIds ?? []);
+  const tagsIn = (key: string) => catalog.tags.filter((tag) => tag.category === key && card.tagIds.includes(tag.id))
+    .sort((a, b) => Number(favorites.has(b.id)) - Number(favorites.has(a.id)));
+  const personal = new Map((card.pictures ?? [])
+    .filter(picture => favorites.has(picture.tag) && card.tagIds.includes(picture.tag))
+    .slice(0, maxBioPictures).map(picture => [picture.tag, picture]));
+  // Default to fandom/character art until picture-bearing tags are starred. Interests keep their own uploads.
   const pictureTags = groups.filter(({ key }) => key !== 'interest').flatMap(({ key }) => tagsIn(key));
   const starred = pictureTags.filter(({ id }) => favorites.has(id));
   const chosen = starred.length ? starred : pictureTags.filter(({ category }) => category === 'fandom' || category === 'character');
@@ -57,22 +64,25 @@ export function renderCard(card: Pick<PublicCard, 'displayName' | 'note' | 'tagI
   const two = !quiet && !side && fits('fandom') && fits('pairing');
   const sections = groups.map(({ key, label, mark }) => {
     const tags = tagsIn(key);
-    const names = tags.map(({ name }) => `<span class="fc-tag">${e(name)}</span>`).join('');
-    return names ? `<section class="fc-row" data-group="${key}"><h3 class="fc-label">${icon(mark)}${label}</h3><div class="fc-chips">${names}</div></section>` : '';
+    return tags.length ? `<section class="fc-row" data-group="${key}"><h3 class="fc-label">${icon(mark)}${label}</h3><div class="fc-chips">${tags.map((tag) => {
+      const favorite = favorites.has(tag.id);
+      return `<span class="fc-tag${favorite ? ' starred' : ''}">${favorite ? '<span class="fc-star" aria-label="Current favorite">★</span>' : ''}${e(tag.name)}</span>${favorite ? personalPicture(personal.get(tag.id), tag.name) : ''}`;
+    }).join('')}</div></section>` : '';
   }).join('');
   const name = card.displayName || 'Your name here';
   const handle = card.handle ? String(card.handle) : '';
   // Line breaks are kept; a run of blank lines counts as one.
   const note = String(card.note ?? '').replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
   const pictures = renderCardPictures(pictured, edition, quiet ? 'minimal' : side ? 'columns' : 'poster');
-  return `<article class="fan-card" data-layout="${e(layout)}" data-font="${e(card.look.font)}" data-palette="${e(edition)}"${customStyle} aria-label="${e(card.displayName || 'Your')} bio card"><div class="fc-face"><div class="fc-paper">
+  const boundaries = card.boundaries?.length ? `<section class="fc-row fc-boundaries"><h3 class="fc-label">Do Not Interact</h3><ul>${card.boundaries.map(label => `<li class="fc-tag">${e(label)}</li>`).join('')}</ul></section>` : '';
+  return `<article class="fan-card" data-bio-card data-layout="${e(layout)}" data-font="${e(card.look.font)}" data-palette="${e(edition)}"${customStyle} aria-label="${e(card.displayName || 'Your')} bio card"><div class="fc-face"><div class="fc-paper" data-card-content>
     <div class="fc-top"><span>${icon(sparkle)}${e(edition)} edition</span><span>Fandom Friends</span></div>
     ${pictures.window}
-    <div class="fc-head"><h2 class="fc-name" style="--fc-ns:${nameSize(name)}"><span>${e(name)}</span>${icon(sparkle)}</h2>
+    <div class="fc-head" data-card-identity><h2 class="fc-name" style="--fc-ns:${nameSize(name)}"><span>${e(name)}</span>${icon(sparkle)}</h2>
       ${handle && name !== `@${handle}` ? `<p class="fc-handle">@${e(handle)}</p>` : ''}
       ${card.listed ? `<span class="fc-open">${icon(heart)}open to new friends</span>` : ''}
       ${note ? `<p class="fc-note">${e(note)}</p>` : ''}</div>
-    <div class="fc-attrs${two ? ' fc-two' : ''}">${sections || '<p class="fc-empty">A favorite character. A niche pairing.<br>Add some tags and make yourself at home.</p>'}</div>
+    <div class="fc-attrs${two ? ' fc-two' : ''}">${sections || '<p class="fc-empty">A favorite character. A niche pairing.<br>Add some tags and make yourself at home.</p>'}${boundaries}</div>
     ${handle || pictures.credit ? `<div class="fc-foot">${handle ? `<span class="fc-url">/u/${e(handle)}</span>` : ''}${pictures.credit}</div>` : ''}
   </div><div class="fc-foil" aria-hidden="true"></div></div></article>`;
 }

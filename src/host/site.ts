@@ -25,7 +25,7 @@ export function serveSite({ api, pages }: {
       return new Response(script, { headers: { ...headers, "Content-Type": "text/javascript; charset=utf-8" } });
     }
     // Every address the app knows shows the one page, so a public bio link such as /u/alice opens the app.
-    if (path === "/" || path === "/search" || path === "/match" || path.startsWith("/u/")) {
+    if (path === "/" || path === "/search" || path === "/match" || path === "/notifications" || path === "/account" || path.startsWith("/u/")) {
       const { page } = await pages();
       return new Response(page, { headers: { ...headers, "Content-Type": "text/html; charset=utf-8" } });
     }

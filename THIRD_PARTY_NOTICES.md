@@ -8,8 +8,8 @@ The Sessioning concept comes from [MIT SDG's ConceptBox](https://github.com/mit-
 
 | Local file | Changes |
 | --- | --- |
-| `design/concepts/Sessioning.md` | None. |
-| `src/concepts/Sessioning/Sessioning.ts` | None, apart from one comment line naming its origin. |
+| `design/concepts/Sessioning.md` | Adds subject-wide session revocation with `endAll`. |
+| `src/concepts/Sessioning/Sessioning.ts` | Adds `endAll` to revoke every session for one subject. |
 | `src/concepts/Sessioning/registry.ts` | New: registers the concept with an account as its subject. |
 
 ## Sync Engine examples (Apache License 2.0)
@@ -18,14 +18,23 @@ Sign-in started from the message-board example shipped inside `@mit-sdg/sync-eng
 
 | Local file | Changes |
 | --- | --- |
-| `design/concepts/Authenticating.md` | Reworded; same actions, query, and refusals. |
-| `src/concepts/Authenticating/Authenticating.ts` | Stores accounts in MongoDB instead of memory, handles two registrations of one username at the same moment, and lets a test lower the cost of password hashing. |
+| `design/concepts/Authenticating.md` | Reworded; adds a retryable deletion lifecycle and reserved deleted usernames. |
+| `src/concepts/Authenticating/Authenticating.ts` | Stores accounts in MongoDB instead of memory, handles two registrations of one username at the same moment, lets a test lower the cost of password hashing, and adds a retryable deletion lifecycle that removes the password verifier while reserving the username. |
 | `src/concepts/Authenticating/registry.ts` | Imports the specification from this project's design folder. |
 | `src/compositions/Sessions.ts`, `design/compositions/Sessions.md` | Uses this project's Sessioning (`start`, `use`, `end`) and answers with a username. |
 | `src/compositions/validators.ts` | Keeps the helper functions and the four sign-in validators; every other validator is new. |
 | `src/host/http-policy.ts` | Keeps the shape of the cookie policy; the refusal table and sentences are new. |
 
 The framework itself (`@mit-sdg/sync-engine`, `@mit-sdg/sync-engine-http`) and the MongoDB driver are ordinary dependencies listed in `package.json`.
+
+## Picture uploads and bio export
+
+PNG export uses [html-to-image](https://github.com/bubkoo/html-to-image), version 1.11.13,
+under the MIT License, copyright 2017–2025 W.Y. It is bundled into the browser;
+the complete notice is in [licenses/html-to-image.txt](licenses/html-to-image.txt).
+Uploaded raster images are decoded and normalized on the server using
+[Sharp](https://sharp.pixelplumbing.com/), version 0.34.5, an Apache-2.0 dependency
+listed in `package.json`. These packages are used as dependencies, not modified.
 
 ## Pictures from AniList
 

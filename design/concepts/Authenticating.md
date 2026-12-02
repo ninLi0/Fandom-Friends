@@ -13,6 +13,11 @@ Authenticating `ari` with a wrong password is refused. The correct password
 authenticates Ari and returns the account, which is identified by the username
 `ari`.
 
+Ari proves the password again to begin deletion. Ordinary authentication is now
+refused, but the same proof can resume deletion until it finishes. Finishing
+deletion erases the verifier and retains only the reserved username, so a new
+person cannot inherit Ari's identity.
+
 ## Types
 
 ```types
@@ -25,7 +30,11 @@ opaque Secret
 ```state
 a set of Accounts with
   a unique username String
-  a passwordVerifier Secret
+  an optional passwordVerifier Secret
+  an optional deleting Flag
+  an optional deleted Flag
+
+Rule: a deleted account has no passwordVerifier and its username remains reserved.
 ```
 
 ## Actions
@@ -48,12 +57,33 @@ register (username: String, password: String) : returns (account: Account)
     returns account
 
 authenticate (username: String, password: String) : returns (account: Account)
-  where username is unknown or password does not verify
+  where username is unknown, deleting, deleted, or password does not verify
   then
     refuses INVALID_CREDENTIALS "The username or password is incorrect."
-  where password verifies
+  where password verifies and the account is active
   then
     bind account to the verified account
+    returns account
+
+beginDeletion (username: String, password: String) : returns (account: Account)
+  where username is unknown, deleted, or password does not verify
+  then
+    refuses INVALID_CREDENTIALS "The username or password is incorrect."
+  where password verifies for an active or deleting account
+  then
+    mark the account deleting and retain its verifier for retrying deletion
+    bind account to the verified account
+    returns account
+
+finishDeletion (account: Account) : returns (account: Account)
+  where account is deleting
+  then
+    erase its passwordVerifier and deleting flag
+    mark it deleted and retain the reserved username
+    returns account
+  where account is absent, active, or already deleted
+  then
+    change nothing
     returns account
 ```
 
@@ -62,4 +92,5 @@ authenticate (username: String, password: String) : returns (account: Account)
 ```queries
 _registered (username: String) : one (registered: Flag)
   answers false for an unknown username
+  answers true for an active, deleting, or deleted reserved username
 ```

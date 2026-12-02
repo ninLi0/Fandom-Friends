@@ -102,6 +102,17 @@ export class DraftingConcept<User extends string = string> {
     return { draft };
   }
 
+  /** Call after related item data has been cleared; repeating this removal is harmless. */
+  async forget({ owner }: { owner: User }) {
+    await this.drafts.deleteMany({ owner } as Partial<DraftDocument<User>>);
+    return { owner };
+  }
+
+  async _ownedItems({ owner }: { owner: User }): Promise<{ items: Draft[] }> {
+    const found = await this.drafts.find({ owner } as Partial<DraftDocument<User>>).toArray();
+    return { items: found.map(({ _id }) => _id).sort(compareText) };
+  }
+
   async _draftsOf({ owner }: { owner: User }): Promise<Array<{ draft: Draft; name: string }>> {
     const found = await this.drafts.find({ owner } as DraftDocument<User>).toArray();
     return found.map(({ _id, name }) => ({ draft: _id, name })).sort(byName);

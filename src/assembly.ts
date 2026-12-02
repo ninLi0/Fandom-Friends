@@ -2,10 +2,13 @@ import { assemble, type ConceptImplementation } from "@mit-sdg/sync-engine/assem
 import type { ExecutionLimits } from "@mit-sdg/sync-engine/boundary";
 import type { Db } from "mongodb";
 import { createWikidataCatalog, type FandomCatalog } from "./catalog/wikidata.ts";
+import { composition as Accounts } from "./compositions/Accounts.ts";
 import { composition as Bios } from "./compositions/Bios.ts";
+import { composition as Contacts } from "./compositions/Contacts.ts";
 import { composition as Discovery } from "./compositions/Discovery.ts";
 import { composition as Fandoms } from "./compositions/Fandoms.ts";
 import { composition as MatchingFlow } from "./compositions/Matching.ts";
+import { composition as Pictures } from "./compositions/Pictures.ts";
 import { composition as Pairings } from "./compositions/Pairings.ts";
 import { composition as Sessions } from "./compositions/Sessions.ts";
 import { composition as Sharing } from "./compositions/Sharing.ts";
@@ -16,7 +19,9 @@ import { Drafting } from "./concepts/Drafting/registry.ts";
 import { Describing } from "./concepts/Describing/registry.ts";
 import { FandomCataloging } from "./concepts/FandomCataloging/FandomCataloging.ts";
 import { Grouping } from "./concepts/Grouping/registry.ts";
+import { Illustrating } from "./concepts/Illustrating/Illustrating.ts";
 import { Matching } from "./concepts/Matching/Matching.ts";
+import { Contacting } from "./concepts/Contacting/Contacting.ts";
 import { Publishing } from "./concepts/Publishing/registry.ts";
 import { Sessioning } from "./concepts/Sessioning/registry.ts";
 import { Synonymizing } from "./concepts/Synonymizing/registry.ts";
@@ -43,7 +48,9 @@ export interface Instances {
   Grouping: ConceptImplementation<typeof Grouping>;
   Templating: ConceptImplementation<typeof Templating>;
   Publishing: ConceptImplementation<typeof Publishing>;
+  Illustrating: ConceptImplementation<typeof Illustrating>;
   Matching: ConceptImplementation<typeof Matching>;
+  Contacting: ConceptImplementation<typeof Contacting>;
 }
 
 /** Builds every concept on one database. Each concept keeps its own collections, named after the instance. */
@@ -67,6 +74,8 @@ export function createInstances(
     Templating: new Templating(database, "Templating"),
     Publishing: new Publishing(database, "Publishing", clock),
     Matching: new Matching(database),
+    Illustrating: new Illustrating(database),
+    Contacting: new Contacting(database),
   } satisfies Instances;
 }
 
@@ -74,7 +83,7 @@ export function assembleApplication(instances: Instances, clock: () => Date = ()
   return assemble({
     conceptSet: applicationConceptSet,
     instances,
-    composition: { Sessions, Bios, Sharing, Vocabulary, Fandoms, Pairings, Discovery, Matching: MatchingFlow },
+    composition: { Accounts, Sessions, Pictures, Bios, Contacts, Sharing, Vocabulary, Fandoms, Pairings, Discovery, Matching: MatchingFlow },
     // One request reuses what it has already read; every new request starts from fresh reads.
     queryCache: "memoize",
     executionLimits,

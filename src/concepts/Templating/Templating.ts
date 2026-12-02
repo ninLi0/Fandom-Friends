@@ -211,6 +211,12 @@ export class TemplatingConcept<Item extends string = string> {
     return { item };
   }
 
+  /** Removes item-specific looks, never shared templates or the default selection. */
+  async clearItems({ items }: { items: Item[] }) {
+    await this.items.deleteMany({ _id: { $in: items } });
+    return { items };
+  }
+
   async _templates(
     _: Record<string, never>,
   ): Promise<

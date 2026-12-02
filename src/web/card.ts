@@ -36,7 +36,7 @@ export function groupCardTags(tags: readonly CardTag[]): CardTagGroup[] {
   return groups.filter((group) => group.tags.length > 0);
 }
 
-/** Render the same original card markup in the editor, public page, and search. */
+/** Render the same foil card in the editor, public page, and search. */
 export function drawCard(card: Card, handle?: string, options: { open?: boolean } = {}): HTMLElement {
   const groups = groupCardTags(card.tags);
   const catalog: Catalog = {
@@ -50,10 +50,12 @@ export function drawCard(card: Card, handle?: string, options: { open?: boolean 
   wrapper.innerHTML = renderCard({
     // A bio saved before display names existed has none; other people then see its handle, not the editor's prompt.
     displayName: card.displayName || (handle ? `@${handle}` : ""), note: card.note, handle,
-    // Only a page that knows the person is open to new friends says so; the public page does not know.
+    // Only discovery knows this person is open to new friends; a public bio does not.
     listed: options.open === true,
     tagIds: card.tags.map((tag) => tag.tag),
-    favoriteTagIds: card.tags.filter(({ favorite }) => favorite).map(({ tag }) => tag),
+    starredTagIds: card.tags.filter(tag => tag.favorite).map(tag => tag.tag),
+    boundaries: card.boundaries,
+    pictures: card.pictures,
     look: { template: card.look.template ?? "", layout: card.look.layout ?? "poster", font: card.look.font ?? "Sans", palette: card.look.palette ?? "Ocean" },
   }, catalog);
   return wrapper.firstElementChild as HTMLElement;

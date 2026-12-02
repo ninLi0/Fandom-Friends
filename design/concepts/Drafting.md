@@ -17,6 +17,8 @@ other as it was. Discarding one draft leaves the other saved.
 ```types
 external User
   The person who owns a draft.
+opaque Items
+  A list of draft identities, used to clear associated state in a bounded number of actions.
 ```
 
 ## State
@@ -66,11 +68,21 @@ discard (draft: Draft) : returns (draft: Draft)
   then
     remove draft
     returns draft
+
+forget (owner: User) : returns (owner: User)
+  where true
+  then
+    remove all drafts owned by owner
+    do nothing when owner has no drafts
+    returns owner
 ```
 
 ## Queries
 
 ```queries
+_ownedItems (owner: User) : one (items: Items)
+  answers a list of all draft identities owned by owner, sorted by identity
+  answers an empty list when owner has no drafts
 _draftsOf (owner: User) : many (draft: Draft, name: String)
   answers the owner's drafts with their names
   answers no rows when the owner has no drafts
