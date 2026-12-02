@@ -73,7 +73,7 @@ export function tagPictures(tag: Tag, catalog: Catalog): string {
 /** Says where the pictures come from. Shown on every card that shows a picture, and on no other. */
 export function pictureCreditLine(tags: readonly Tag[], catalog: Catalog): string {
   const credits: string[] = [];
-  if (tags.some((tag) => curatedPictures(tag, catalog).length > 0)) {
+  if (tags.some((tag) => !isCatalogPicture(tag.picture) && curatedPictures(tag, catalog).length > 0)) {
     const [before, after] = pictureCredit.text.split("AniList");
     credits.push(`${escape(before ?? "")}<a href="${escape(pictureCredit.page)}" target="_blank" rel="noopener noreferrer">AniList</a>${escape(after ?? "")}`);
   }

@@ -14,6 +14,7 @@ import {
   bioCardOutput,
   bioChoiceInput,
   bioDetailsInput,
+  bioFavoriteInput,
   bioNameInput,
   bioOnlyInput,
   bioOutput,
@@ -39,17 +40,18 @@ export const OwnBio = view("(bio) is one of (user)'s saved bios", ({ user, bio }
  */
 export const Card = former(
   "the card of (bio)",
-  ({ bio }, { displayName, note, tag, name, picture, broader, direct, broaderName, template, layout, font, palette }) =>
+  ({ bio }, { displayName, note, tag, name, picture, favorite, broader, direct, broaderName, template, layout, font, palette }) =>
     where(
       Describing._get({ item: bio }).is({ name: displayName, text: note }),
       whether(Templating._look({ item: bio }).is({ template, layout, font, palette })),
     ).form({
       displayName,
       note,
-      tags: each(Tagging._cardTagsOf({ item: bio }).is({ tag, name, picture })).form({
+      tags: each(Tagging._cardTagsOf({ item: bio }).is({ tag, name, picture, favorite })).form({
         tag,
         name,
         picture,
+        favorite,
         under: each(Grouping._above({ item: tag }).is({ broader, direct }))
           .where(Tagging._get({ tag: broader }).is({ name: broaderName }))
           .form({ tag: broader, name: broaderName, direct }),
@@ -228,6 +230,23 @@ const RemoveTag = endpoint(
   { input: { required: ["session", "bio", "tag"] }, validators: { input: bioTagInput, output: bioCardOutput } },
 );
 
+const SetFavoriteTag = endpoint(
+  "/bios/tags/favorite",
+  ({ session, bio, tag, favorite, user, main }) =>
+    receive({ session, bio, tag, favorite })
+      .then(Sessioning.use({ session }).responds({ subject: user }))
+      .then(
+        where(OwnBio({ user, bio }), Synonymizing._canonical({ item: tag }).is({ canonical: main }))
+          .then(Tagging.setFavorite({ item: bio, tag: main, favorite }).responds({}))
+          .then(respond({ bio, card: Card({ bio }) }))
+          .named("own-bio"),
+        where(no(OwnBio({ user, bio })))
+          .then(respond({ error: "BIO_NOT_FOUND" }))
+          .named("not-own-bio"),
+      ),
+  { input: { required: ["session", "bio", "tag", "favorite"] }, validators: { input: bioFavoriteInput, output: bioCardOutput } },
+);
+
 const ChooseTemplate = endpoint(
   "/bios/look/template",
   ({ session, bio, template, user }) =>
@@ -309,6 +328,6 @@ const ResetLook = endpoint(
 export const composition = {
   Keeping: { OwnBio, Card, SavedBios, LookOverrides, ListBios, StartBio, ViewBio, RenameBio, SetBioDetails },
   Discarding: { DiscardBio, DiscardedBioLosesItsTags, DiscardedBioLosesItsLook, DiscardedBioLosesItsDetails },
-  Tagging: { AddTag, RemoveTag },
+  Tagging: { AddTag, RemoveTag, SetFavoriteTag },
   Styling: { ChooseTemplate, ChooseFont, ChoosePalette, ResetLook },
 };

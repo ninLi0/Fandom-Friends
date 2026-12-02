@@ -53,13 +53,18 @@ body:has(.sign-in-page) > #status, body:has(.search-page) > #status { width: min
 
 /* Search: chosen tags as chips, people as a grid of cards. */
 .search-page { padding: 40px 42px 72px; }
-.search-page > p { max-width: 62ch; margin: 0 0 24px; font-size: 16px; line-height: 1.6; color: #657087; }
-.search-page .tag-picker { max-width: 520px; margin: 0 0 14px; }
-.search-page .tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.search-page .tags li { display: inline-flex; align-items: center; gap: 3px; padding: 2px 3px 2px 10px; border: 1px solid #d8e1ff; border-radius: 7px; background: #eef2ff; color: #2548b2; font-size: 12px; font-weight: 600; line-height: 1.4; }
-.search-page .tags li button { min-width: 28px; min-height: 28px; padding: 1px 6px; border: 0; border-radius: 5px; background: none; color: inherit; font: inherit; font-size: 15px; line-height: 1.2; cursor: pointer; }
+.search-page .search-intro { max-width: 62ch; margin: 0 0 24px; font-size: 16px; line-height: 1.6; color: #657087; }
+.search-page .tag-picker { margin: 0; }
+.search-page .tag-picker-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 8px; }
+.search-page .tag-picker :is(.tag-search, .tag-suggestions) { max-width: 520px; }
+.search-page .tags { display: flex; flex: 1 1 170px; flex-wrap: wrap; gap: 6px; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.search-page .tags li { display: inline-flex; align-items: center; gap: 3px; max-width: 100%; padding: 2px 3px 2px 10px; border: 1px solid #d8e1ff; border-radius: 7px; background: #eef2ff; color: #2548b2; font-size: 12px; font-weight: 600; line-height: 1.4; }
+.search-page .tags li span { overflow-wrap: anywhere; }
+.search-page .tags li button { flex: none; min-width: 28px; min-height: 28px; padding: 1px 6px; border: 0; border-radius: 5px; background: none; color: inherit; font: inherit; font-size: 15px; line-height: 1.2; cursor: pointer; }
 .search-page .tags li button:hover { background: #dfe6ff; }
-.search-page .results { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 32px 24px; align-items: start; margin-top: 26px; }
+.search-page .search-result-count { margin: 20px 0 10px; font-size: 14px; line-height: 1.5; color: #657087; }
+.search-page .search-result-count:empty { margin: 0; }
+.search-page .results { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 32px 24px; align-items: start; }
 .search-page .result { display: grid; gap: 12px; min-width: 0; }
 .search-page .result .bio-page-link { position: absolute; inset: 0; z-index: 2; border-radius: inherit; cursor: pointer; }
 .search-page .result .bio-page-link:focus-visible { outline: 3px solid #809aff; outline-offset: -4px; }

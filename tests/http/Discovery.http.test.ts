@@ -498,11 +498,12 @@ describe("what a result shows", () => {
       displayName: "",
       note: "",
       tags: [
-        { tag: await app.tag("Dungeon Meshi"), name: "Dungeon Meshi", picture: null, under: [] },
+        { tag: await app.tag("Dungeon Meshi"), name: "Dungeon Meshi", picture: null, favorite: false, under: [] },
         {
           tag: await app.tag("Fern/Stark"),
           name: "Fern/Stark",
           picture: null,
+          favorite: false,
           under: [
             { tag: await app.tag("Fern"), name: "Fern", direct: true },
             { tag: await app.tag("Frieren"), name: "Frieren", direct: false },
@@ -513,6 +514,7 @@ describe("what a result shows", () => {
           tag: await app.tag("Sketch swaps"),
           name: "Sketch swaps",
           picture: null,
+          favorite: false,
           under: [{ tag: await app.tag("Interests"), name: "Interests", direct: true }],
         },
       ],
@@ -523,6 +525,8 @@ describe("what a result shows", () => {
   test("a result shows the same card as the public page and the owner's own preview", async () => {
     const app = await startApp(database());
     const alice = await openToNewFriends(app, "alice", ["Fern/Stark", "Sketch swaps"]);
+    const pairing = await app.tag("Fern/Stark");
+    await done(alice.call("/bios/tags/favorite", { bio: alice.bio, tag: pairing, favorite: true }));
     await done(alice.call("/bios/look/palette", { bio: alice.bio, palette: "Sakura" }));
     const dana = await app.person("dana");
 
@@ -532,6 +536,7 @@ describe("what a result shows", () => {
 
     expect(body.people).toHaveLength(1);
     expect(body.people[0].card.look.palette).toBe("Sakura");
+    expect(body.people[0].card.tags[0]).toMatchObject({ tag: pairing, favorite: true });
     expect(body.people[0].card).toEqual(publicPage.body.card);
     expect(body.people[0].card).toEqual(preview.body.card);
   });

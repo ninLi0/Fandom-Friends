@@ -222,6 +222,8 @@ Defined in [Tagging](../design/concepts/Tagging.md), line 1.
   - Refuses `TAG_ALREADY_ADDED`: The item already has this tag.
 - `remove(item: Item, tag: Tag) : returns (item: Item, tag: Tag)`
   - Refuses `TAG_NOT_ADDED`: The item does not have this tag.
+- `setFavorite(item: Item, tag: Tag, favorite: Flag) : returns (item: Item, tag: Tag)`
+  - Refuses `TAG_NOT_ADDED`: The item does not have this tag.
 
 #### Queries
 
@@ -233,7 +235,7 @@ Defined in [Tagging](../design/concepts/Tagging.md), line 1.
 - `_get(tag: Tag) : optional (name: String)`
 - `_picture(tag: Tag) : optional (picture: Picture)`
 - `_tagsOf(item: Item) : many (tag: Tag, name: String)`
-- `_cardTagsOf(item: Item) : many (tag: Tag, name: String, picture: Picture)`
+- `_cardTagsOf(item: Item) : many (tag: Tag, name: String, picture: Picture, favorite: Flag)`
 - `_itemsWith(tag: Tag) : many (item: Item)`
 
 #### Instances
@@ -472,7 +474,7 @@ Authored path: `Bios.Keeping.Card`.
 - Covered by [Bios](../design/compositions/Bios.md), line 16.
 
 ```former
-Former "the card of (bio)" — inputs (bio); bindings (displayName, note, tag, name, picture, broader, direct, broaderName, template, layout, font, palette); promises exactly one record — forms:
+Former "the card of (bio)" — inputs (bio); bindings (displayName, note, tag, name, picture, favorite, broader, direct, broaderName, template, layout, font, palette); promises exactly one record — forms:
   a record of
     where Describing._get (item: bio) has (name: displayName, text: note)
     where whether Templating._look (item: bio) has (font, layout, palette, template)
@@ -483,8 +485,9 @@ Former "the card of (bio)" — inputs (bio); bindings (displayName, note, tag, n
       palette
       template
     note
-    tags: each Tagging._cardTagsOf (item: bio) has (name, picture, tag)
+    tags: each Tagging._cardTagsOf (item: bio) has (favorite, name, picture, tag)
       form a record of
+        favorite
         name
         picture
         tag
@@ -951,8 +954,8 @@ then
 ### Bios.Styling.ChooseFont
 
 Authored path: `Bios.Styling.ChooseFont`.
-- Covered by [Bios](../design/compositions/Bios.md), line 63.
-- Covered by [Bios](../design/compositions/Bios.md), line 72.
+- Covered by [Bios](../design/compositions/Bios.md), line 66.
+- Covered by [Bios](../design/compositions/Bios.md), line 75.
 
 ```reaction
 when RequestBoundary.request (bio, font, path: "/bios/look/font", requestId, session)
@@ -963,8 +966,8 @@ then
 ### Bios.Styling.ChooseFont:not-own-bio#2
 
 Authored path: `Bios.Styling.ChooseFont`.
-- Covered by [Bios](../design/compositions/Bios.md), line 63.
-- Covered by [Bios](../design/compositions/Bios.md), line 72.
+- Covered by [Bios](../design/compositions/Bios.md), line 66.
+- Covered by [Bios](../design/compositions/Bios.md), line 75.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Styling.ChooseFont
@@ -978,8 +981,8 @@ then
 ### Bios.Styling.ChooseFont:own-bio#2
 
 Authored path: `Bios.Styling.ChooseFont`.
-- Covered by [Bios](../design/compositions/Bios.md), line 63.
-- Covered by [Bios](../design/compositions/Bios.md), line 72.
+- Covered by [Bios](../design/compositions/Bios.md), line 66.
+- Covered by [Bios](../design/compositions/Bios.md), line 75.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Styling.ChooseFont
@@ -993,8 +996,8 @@ then
 ### Bios.Styling.ChooseFont:own-bio#3
 
 Authored path: `Bios.Styling.ChooseFont`.
-- Covered by [Bios](../design/compositions/Bios.md), line 63.
-- Covered by [Bios](../design/compositions/Bios.md), line 72.
+- Covered by [Bios](../design/compositions/Bios.md), line 66.
+- Covered by [Bios](../design/compositions/Bios.md), line 75.
 
 ```reaction
 when Templating.setFont (font, item: bio), asked by Bios.Styling.ChooseFont:own-bio#2
@@ -1007,8 +1010,8 @@ then
 ### Bios.Styling.ChoosePalette
 
 Authored path: `Bios.Styling.ChoosePalette`.
-- Covered by [Bios](../design/compositions/Bios.md), line 64.
-- Covered by [Bios](../design/compositions/Bios.md), line 73.
+- Covered by [Bios](../design/compositions/Bios.md), line 67.
+- Covered by [Bios](../design/compositions/Bios.md), line 76.
 
 ```reaction
 when RequestBoundary.request (bio, palette, path: "/bios/look/palette", requestId, session)
@@ -1019,8 +1022,8 @@ then
 ### Bios.Styling.ChoosePalette:not-own-bio#2
 
 Authored path: `Bios.Styling.ChoosePalette`.
-- Covered by [Bios](../design/compositions/Bios.md), line 64.
-- Covered by [Bios](../design/compositions/Bios.md), line 73.
+- Covered by [Bios](../design/compositions/Bios.md), line 67.
+- Covered by [Bios](../design/compositions/Bios.md), line 76.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Styling.ChoosePalette
@@ -1034,8 +1037,8 @@ then
 ### Bios.Styling.ChoosePalette:own-bio#2
 
 Authored path: `Bios.Styling.ChoosePalette`.
-- Covered by [Bios](../design/compositions/Bios.md), line 64.
-- Covered by [Bios](../design/compositions/Bios.md), line 73.
+- Covered by [Bios](../design/compositions/Bios.md), line 67.
+- Covered by [Bios](../design/compositions/Bios.md), line 76.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Styling.ChoosePalette
@@ -1049,8 +1052,8 @@ then
 ### Bios.Styling.ChoosePalette:own-bio#3
 
 Authored path: `Bios.Styling.ChoosePalette`.
-- Covered by [Bios](../design/compositions/Bios.md), line 64.
-- Covered by [Bios](../design/compositions/Bios.md), line 73.
+- Covered by [Bios](../design/compositions/Bios.md), line 67.
+- Covered by [Bios](../design/compositions/Bios.md), line 76.
 
 ```reaction
 when Templating.setPalette (item: bio, palette), asked by Bios.Styling.ChoosePalette:own-bio#2
@@ -1063,8 +1066,8 @@ then
 ### Bios.Styling.ChooseTemplate
 
 Authored path: `Bios.Styling.ChooseTemplate`.
-- Covered by [Bios](../design/compositions/Bios.md), line 62.
-- Covered by [Bios](../design/compositions/Bios.md), line 71.
+- Covered by [Bios](../design/compositions/Bios.md), line 65.
+- Covered by [Bios](../design/compositions/Bios.md), line 74.
 
 ```reaction
 when RequestBoundary.request (bio, path: "/bios/look/template", requestId, session, template)
@@ -1075,8 +1078,8 @@ then
 ### Bios.Styling.ChooseTemplate:not-own-bio#2
 
 Authored path: `Bios.Styling.ChooseTemplate`.
-- Covered by [Bios](../design/compositions/Bios.md), line 62.
-- Covered by [Bios](../design/compositions/Bios.md), line 71.
+- Covered by [Bios](../design/compositions/Bios.md), line 65.
+- Covered by [Bios](../design/compositions/Bios.md), line 74.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Styling.ChooseTemplate
@@ -1090,8 +1093,8 @@ then
 ### Bios.Styling.ChooseTemplate:own-bio#2
 
 Authored path: `Bios.Styling.ChooseTemplate`.
-- Covered by [Bios](../design/compositions/Bios.md), line 62.
-- Covered by [Bios](../design/compositions/Bios.md), line 71.
+- Covered by [Bios](../design/compositions/Bios.md), line 65.
+- Covered by [Bios](../design/compositions/Bios.md), line 74.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Styling.ChooseTemplate
@@ -1105,8 +1108,8 @@ then
 ### Bios.Styling.ChooseTemplate:own-bio#3
 
 Authored path: `Bios.Styling.ChooseTemplate`.
-- Covered by [Bios](../design/compositions/Bios.md), line 62.
-- Covered by [Bios](../design/compositions/Bios.md), line 71.
+- Covered by [Bios](../design/compositions/Bios.md), line 65.
+- Covered by [Bios](../design/compositions/Bios.md), line 74.
 
 ```reaction
 when Templating.apply (item: bio, template), asked by Bios.Styling.ChooseTemplate:own-bio#2
@@ -1119,8 +1122,8 @@ then
 ### Bios.Styling.ResetLook
 
 Authored path: `Bios.Styling.ResetLook`.
-- Covered by [Bios](../design/compositions/Bios.md), line 67.
-- Covered by [Bios](../design/compositions/Bios.md), line 74.
+- Covered by [Bios](../design/compositions/Bios.md), line 70.
+- Covered by [Bios](../design/compositions/Bios.md), line 77.
 
 ```reaction
 when RequestBoundary.request (bio, path: "/bios/look/reset", requestId, session)
@@ -1131,8 +1134,8 @@ then
 ### Bios.Styling.ResetLook:not-own-bio#2
 
 Authored path: `Bios.Styling.ResetLook`.
-- Covered by [Bios](../design/compositions/Bios.md), line 67.
-- Covered by [Bios](../design/compositions/Bios.md), line 74.
+- Covered by [Bios](../design/compositions/Bios.md), line 70.
+- Covered by [Bios](../design/compositions/Bios.md), line 77.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Styling.ResetLook
@@ -1146,8 +1149,8 @@ then
 ### Bios.Styling.ResetLook:own-bio#2
 
 Authored path: `Bios.Styling.ResetLook`.
-- Covered by [Bios](../design/compositions/Bios.md), line 67.
-- Covered by [Bios](../design/compositions/Bios.md), line 74.
+- Covered by [Bios](../design/compositions/Bios.md), line 70.
+- Covered by [Bios](../design/compositions/Bios.md), line 77.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Styling.ResetLook
@@ -1161,8 +1164,8 @@ then
 ### Bios.Styling.ResetLook:own-bio#3
 
 Authored path: `Bios.Styling.ResetLook`.
-- Covered by [Bios](../design/compositions/Bios.md), line 67.
-- Covered by [Bios](../design/compositions/Bios.md), line 74.
+- Covered by [Bios](../design/compositions/Bios.md), line 70.
+- Covered by [Bios](../design/compositions/Bios.md), line 77.
 
 ```reaction
 when Templating.reset (item: bio), asked by Bios.Styling.ResetLook:own-bio#2
@@ -1176,7 +1179,7 @@ then
 
 Authored path: `Bios.Tagging.AddTag`.
 - Covered by [Bios](../design/compositions/Bios.md), line 50.
-- Covered by [Bios](../design/compositions/Bios.md), line 57.
+- Covered by [Bios](../design/compositions/Bios.md), line 59.
 
 ```reaction
 when RequestBoundary.request (bio, path: "/bios/tags/add", requestId, session, tag)
@@ -1188,7 +1191,7 @@ then
 
 Authored path: `Bios.Tagging.AddTag`.
 - Covered by [Bios](../design/compositions/Bios.md), line 50.
-- Covered by [Bios](../design/compositions/Bios.md), line 57.
+- Covered by [Bios](../design/compositions/Bios.md), line 59.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Tagging.AddTag
@@ -1203,7 +1206,7 @@ then
 
 Authored path: `Bios.Tagging.AddTag`.
 - Covered by [Bios](../design/compositions/Bios.md), line 50.
-- Covered by [Bios](../design/compositions/Bios.md), line 57.
+- Covered by [Bios](../design/compositions/Bios.md), line 59.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Tagging.AddTag
@@ -1219,7 +1222,7 @@ then
 
 Authored path: `Bios.Tagging.AddTag`.
 - Covered by [Bios](../design/compositions/Bios.md), line 50.
-- Covered by [Bios](../design/compositions/Bios.md), line 57.
+- Covered by [Bios](../design/compositions/Bios.md), line 59.
 
 ```reaction
 when Tagging.add (item: bio, tag: main), asked by Bios.Tagging.AddTag:own-bio#2
@@ -1233,7 +1236,7 @@ then
 
 Authored path: `Bios.Tagging.RemoveTag`.
 - Covered by [Bios](../design/compositions/Bios.md), line 51.
-- Covered by [Bios](../design/compositions/Bios.md), line 58.
+- Covered by [Bios](../design/compositions/Bios.md), line 60.
 
 ```reaction
 when RequestBoundary.request (bio, path: "/bios/tags/remove", requestId, session, tag)
@@ -1245,7 +1248,7 @@ then
 
 Authored path: `Bios.Tagging.RemoveTag`.
 - Covered by [Bios](../design/compositions/Bios.md), line 51.
-- Covered by [Bios](../design/compositions/Bios.md), line 58.
+- Covered by [Bios](../design/compositions/Bios.md), line 60.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Tagging.RemoveTag
@@ -1260,7 +1263,7 @@ then
 
 Authored path: `Bios.Tagging.RemoveTag`.
 - Covered by [Bios](../design/compositions/Bios.md), line 51.
-- Covered by [Bios](../design/compositions/Bios.md), line 58.
+- Covered by [Bios](../design/compositions/Bios.md), line 60.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Tagging.RemoveTag
@@ -1276,12 +1279,69 @@ then
 
 Authored path: `Bios.Tagging.RemoveTag`.
 - Covered by [Bios](../design/compositions/Bios.md), line 51.
-- Covered by [Bios](../design/compositions/Bios.md), line 58.
+- Covered by [Bios](../design/compositions/Bios.md), line 60.
 
 ```reaction
 when Tagging.remove (item: bio, tag: main), asked by Bios.Tagging.RemoveTag:own-bio#2
 where
   earlier, RequestBoundary.request (bio, path: "/bios/tags/remove", requestId, session, tag)
+then
+  RequestBoundary.respond (bio, card: former "the card of (bio)" with (bio), requestId)
+```
+
+### Bios.Tagging.SetFavoriteTag
+
+Authored path: `Bios.Tagging.SetFavoriteTag`.
+- Covered by [Bios](../design/compositions/Bios.md), line 52.
+- Covered by [Bios](../design/compositions/Bios.md), line 61.
+
+```reaction
+when RequestBoundary.request (bio, favorite, path: "/bios/tags/favorite", requestId, session, tag)
+then
+  Sessioning.use (session)
+```
+
+### Bios.Tagging.SetFavoriteTag:not-own-bio#2
+
+Authored path: `Bios.Tagging.SetFavoriteTag`.
+- Covered by [Bios](../design/compositions/Bios.md), line 52.
+- Covered by [Bios](../design/compositions/Bios.md), line 61.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Bios.Tagging.SetFavoriteTag
+where
+  earlier, RequestBoundary.request (bio, favorite, path: "/bios/tags/favorite", requestId, session, tag)
+  no view "(bio) is one of (user)'s saved bios" with (bio, user)
+then
+  RequestBoundary.respond (error: "BIO_NOT_FOUND", requestId)
+```
+
+### Bios.Tagging.SetFavoriteTag:own-bio#2
+
+Authored path: `Bios.Tagging.SetFavoriteTag`.
+- Covered by [Bios](../design/compositions/Bios.md), line 52.
+- Covered by [Bios](../design/compositions/Bios.md), line 61.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Bios.Tagging.SetFavoriteTag
+where
+  earlier, RequestBoundary.request (bio, favorite, path: "/bios/tags/favorite", requestId, session, tag)
+  view "(bio) is one of (user)'s saved bios" with (bio, user)
+  Synonymizing._canonical (item: tag) has (canonical: main)
+then
+  Tagging.setFavorite (favorite, item: bio, tag: main)
+```
+
+### Bios.Tagging.SetFavoriteTag:own-bio#3
+
+Authored path: `Bios.Tagging.SetFavoriteTag`.
+- Covered by [Bios](../design/compositions/Bios.md), line 52.
+- Covered by [Bios](../design/compositions/Bios.md), line 61.
+
+```reaction
+when Tagging.setFavorite (favorite, item: bio, tag: main), asked by Bios.Tagging.SetFavoriteTag:own-bio#2
+where
+  earlier, RequestBoundary.request (bio, favorite, path: "/bios/tags/favorite", requestId, session, tag)
 then
   RequestBoundary.respond (bio, card: former "the card of (bio)" with (bio), requestId)
 ```
@@ -2203,6 +2263,7 @@ not listed here have no explicit input contract.
 - `/bios/rename` — requires `session`, `bio`, `name`
 - `/bios/start` — requires `session`, `name`
 - `/bios/tags/add` — requires `session`, `bio`, `tag`
+- `/bios/tags/favorite` — requires `session`, `bio`, `tag`, `favorite`
 - `/bios/tags/remove` — requires `session`, `bio`, `tag`
 - `/bios/view` — requires `session`, `bio`
 - `/cards/view` — requires `handle`

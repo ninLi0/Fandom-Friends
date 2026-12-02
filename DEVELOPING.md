@@ -100,6 +100,7 @@ Every call is a `POST` under `/api` with a JSON body. The session is a cookie th
 | `/bios/details` | `bio`, `displayName`, `note` | `bio`, `card` | the bio's owner |
 | `/bios/discard` | `bio` | `bio` | the bio's owner |
 | `/bios/tags/add`, `/bios/tags/remove` | `bio`, `tag` | `bio`, `card` | the bio's owner |
+| `/bios/tags/favorite` | `bio`, `tag`, `favorite` | `bio`, `card` | the bio's owner |
 | `/bios/look/template` | `bio`, `template` | `bio`, `card` | the bio's owner |
 | `/bios/look/font` | `bio`, `font` | `bio`, `card` | the bio's owner |
 | `/bios/look/palette` | `bio`, `palette` | `bio`, `card` | the bio's owner |
@@ -122,7 +123,7 @@ Every call is a `POST` under `/api` with a JSON body. The session is a cookie th
 | `/pairings/add` | `characters`: two canonical character names | `tag`: the shared pairing tag | signed in |
 | `/templates/list` | | `templates` | anyone |
 
-A `card` contains `displayName`, `note`, `tags` (each with `name`, `picture`, and the broader tags it lies `under`), and `look` (`template`, `layout`, `font`, `palette`). The owner's `overrides` distinguish chosen font/palette values from a template's defaults.
+A `card` contains `displayName`, `note`, `tags` (each with `name`, `favorite`, `picture`, and the broader tags it lies `under`), and `look` (`template`, `layout`, `font`, `palette`). The owner's `overrides` distinguish chosen font/palette values from a template's defaults.
 
 A refused request answers with a status of 400, 401, 404, or 409 and a body like this. Show `detail` to the person as it is.
 
@@ -156,7 +157,7 @@ Edits stay in the browser's draft and live preview until **Save bio** or **Save 
 
 Choosing a Wikidata result creates or reuses the shared tag immediately. Saving the bio attaches it to that bio. If a work is missing, **Request a fandom** records it for team review. To see requests in MongoDB, run `db.getCollection("fandomcataloging.requests").find().sort({ requestedAt: 1 })` in the app database. The team can add reviewed titles to the starter vocabulary.
 
-Choose a character result to add it to the bio draft. A fandom result with a reusable Wikimedia Commons picture shows its picture and credit in the picker and on the bio card. Selecting an earlier fandom result again can add its picture to existing bios.
+Choose a character result to add it to the bio draft. A fandom result with a reusable Wikimedia Commons picture shows its picture and credit in the picker. Selecting an earlier fandom result again can save its picture to the shared tag. Star a tag on the draft to display its available art on that bio, then save to keep the choice.
 
 Typing two character names such as `Fern Stark` suggests `Fern/Stark`. Both starter and imported characters work. Choosing a pairing creates the shared tag if needed and places it under both characters. The same tag works in discovery once the bio is saved and listed.
 

@@ -8,22 +8,29 @@ import { button, fill, h } from "../dom.ts";
 import type { Page } from "../client.ts";
 import { tagPicker } from "../tag-picker.ts";
 
-export const searchPage: Page = ({ say, go }) => {
+export const searchPage: Page = ({ say, go, onLeave }) => {
   /** The chosen filter tags. They are this page's own: searching never changes the searcher's bio. */
   let chosen: Suggestion[] = [];
-  const chips = h("ul", { className: "tags" });
+  let latestSearch = 0;
+  onLeave(() => { latestSearch += 1; });
+  const chips = h("ul", { className: "tags", ariaLabel: "Selected tags", hidden: true });
+  const count = h("p", { className: "search-result-count", role: "status" });
   const results = h("div", { className: "results" });
 
   async function search() {
+    const requested = ++latestSearch;
+    say("");
+    chips.hidden = chosen.length === 0;
     fill(
       chips,
       ...chosen.map((tag) =>
-        h("li", {}, tag.mainName, " ", button("×", () => remove(tag), { ariaLabel: `Remove ${tag.mainName}` })),
+        h("li", {}, h("span", { textContent: tag.mainName }), button("×", () => remove(tag), { ariaLabel: `Remove ${tag.mainName}` })),
       ),
     );
     const result = await api.search({ tags: chosen.map((tag) => tag.main) });
+    if (requested !== latestSearch) return;
     if (refused(result)) return say(reason(result));
-    say(result.people.length === 1 ? "1 person found." : `${result.people.length} people found.`);
+    count.textContent = result.people.length === 1 ? "1 person found." : `${result.people.length} people found.`;
     fill(
       results,
       ...result.people.map((person) => {
@@ -63,9 +70,9 @@ export const searchPage: Page = ({ say, go }) => {
     "section",
     { className: "search-page" },
     h("h1", { textContent: "Find friends" }),
-    h("p", { textContent: "People appear here when they turn on Open to New Friends. Choose tags to narrow the list." }),
-    tagPicker({ label: "Filter by tag", pick: add, say }),
-    chips,
+    h("p", { className: "search-intro", textContent: "People appear here when they turn on Open to New Friends. Choose tags to narrow the list." }),
+    tagPicker({ label: "Filter by tag", selectedTags: chips, selected: () => chosen.map(({ main }) => main), pick: add, say }),
+    count,
     results,
   );
 };

@@ -116,16 +116,18 @@ export interface EditorViewState {
   user: User;
   dirty: boolean;
   tagSearch: EditorTagSearch;
+  previewColor?: string;
 }
 
-export function renderEditorPreview(draft: Draft, catalog: Catalog, handle: string | null, publication: Publication | null): string {
+export function renderEditorPreview(draft: Draft, catalog: Catalog, handle: string | null, publication: Publication | null, previewColor?: string): string {
+  const look = effectiveLook(previewColor ? { ...draft, palette: previewColor } : draft, catalog);
   return renderCard({
-    ...draft, look: effectiveLook(draft, catalog), handle,
+    ...draft, look, handle,
     listed: publication?.item === draft.id && publication?.listed,
   }, catalog);
 }
 
-export function editorView({ draft, catalog, bios, publication, user, dirty, tagSearch }: EditorViewState) {
+export function editorView({ draft, catalog, bios, publication, user, dirty, tagSearch, previewColor }: EditorViewState) {
 function bioTab(id: string, name: string, active: boolean, published: boolean, unsaved = false): string {
   return `<button type="button" class="bio-tab${active ? ' active' : ''}${published ? ' published' : ''}"
     data-action="select-bio" data-id="${e(id)}" ${unsaved ? 'data-unsaved-tab' : ''} aria-pressed="${active}" aria-keyshortcuts="F2" title="${e(name)} · Double-click to rename">
@@ -182,7 +184,7 @@ function renderFields(search: ReturnType<typeof tagSearchView>): string {
   return `<section class="panel editor-intro">
     ${current ? '<p class="editor-public-note">Saving updates your public card.</p>' : ''}
     <div class="field"><label class="field-label" for="display-name">Display name</label><input class="input" id="display-name" data-field="displayName" value="${e(draft.displayName)}" maxlength="60" required autocomplete="nickname"></div><div class="field"><label class="field-label" for="bio-note">A little about you <span class="help-inline">Optional</span></label><textarea class="textarea" id="bio-note" data-field="note" rows="3" maxlength="280" placeholder="Currently thinking about…">${e(draft.note)}</textarea><p class="help-text">Skip sensitive details such as your exact age or location. <span id="note-count">${draft.note.length}</span>/280</p></div>
-    <div class="section-heading"><h2>Your very specific interests</h2><p class="panel-description">Choose the things you’d love to talk about.</p></div><div id="editor-tags">${tagSelection(draft.tagIds, 'editor')}</div>
+    <div class="section-heading"><h2>Your very specific interests</h2><p class="panel-description">Star tags to show their pictures on your card when available.</p></div><div id="editor-tags">${tagSelection(draft.tagIds, 'editor')}</div>
     <div class="tag-picker">
       <label class="field-label" for="editor-search">Find a tag</label>
       <input class="input tag-search" id="editor-search" type="search" maxlength="200" autocomplete="off" placeholder="Try Fern Stark, sketch swaps, or 葬送…" value="${e(tagSearch.query)}" aria-controls="editor-suggestions editor-fandoms">
@@ -211,17 +213,28 @@ function publishingPanel(): string {
 }
 
 function tagSelection(ids: string[], context: 'editor' | 'discover'): string {
+  const favorites = new Set(draft.favoriteTagIds);
   const groups = categories.map((category) => {
     const tags = catalog.tags.filter((tag) => tag.category === category.id && ids.includes(tag.id));
     if (!tags.length) return '';
-    return `<div class="tag-group"><h3 class="tag-group-label">${e(category.label)}</h3><div class="selected-tags">${tags.map((tag) => `<span class="tag-chip ${tag.category}">${e(tag.name)}<button class="tag-remove" data-action="remove-tag" data-context="${context}" data-id="${e(tag.id)}" aria-label="Remove ${e(tag.name)}">×</button></span>`).join('')}</div></div>`;
+    const chips = tags.map((tag) => {
+      const id = e(tag.id);
+      const name = e(tag.name);
+      const starred = favorites.has(tag.id);
+      return `<span class="tag-chip ${tag.category}">
+        <span class="tag-chip-name">${name}</span>
+        <button type="button" class="tag-favorite" data-action="toggle-favorite" data-id="${id}" aria-label="Favorite ${name}" aria-pressed="${starred}"><span aria-hidden="true">${starred ? '★' : '☆'}</span></button>
+        <button type="button" class="tag-remove" data-action="remove-tag" data-context="${context}" data-id="${id}" aria-label="Remove ${name}"><span aria-hidden="true">×</span></button>
+      </span>`;
+    }).join('');
+    return `<div class="tag-group"><h3 class="tag-group-label">${e(category.label)}</h3><div class="selected-tags">${chips}</div></div>`;
   }).join('');
-  return groups || `<p class="tag-empty">${context === 'editor' ? 'Your favorites go here. Pick a few tags below.' : 'All open bios, until you narrow things down.'}</p>`;
+  return groups || `<p class="tag-empty">${context === 'editor' ? 'Pick a few tags below.' : 'All open bios, until you narrow things down.'}</p>`;
 }
 
   const search = tagSearchView(tagSearch, draft.tagIds);
   const fields = renderFields(search);
-  const preview = renderEditorPreview(draft, catalog, user.handle, publication);
+  const preview = renderEditorPreview(draft, catalog, user.handle, publication, previewColor);
   const aside = `<div class="preview-label"><span>LIVE PREVIEW</span></div><div id="card-preview" class="preview-stage">${preview}</div><p class="preview-footer">Only one saved bio is public at a time. The rest stay yours.</p><section class="panel publish-panel">${publishingPanel()}</section>`;
   return {
     html: `<div class="page editor-page"><div class="editor-layout"><div class="editor-main">${renderBioTabs()}<div class="editor-fields">${fields}</div></div><aside class="editor-aside">${aside}</aside></div></div>`,

@@ -132,12 +132,14 @@ body:has(.editor-page) > #bar, body:has(.editor-page) > #status { max-width: 130
 .editor-page .tag-group + .tag-group { margin-top: 16px; }
 .editor-page .tag-group > .selected-tags { display: flex; flex-direction: row; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
 .editor-page .tag-group-label { width: 100%; color: #7b8498; font-size: 11px; font-weight: 750; letter-spacing: .085em; text-transform: uppercase; margin-bottom: 1px; }
-.editor-page .tag-chip { display: inline-flex; align-items: center; gap: 7px; border: 1px solid #d8e1ff; border-radius: 7px; padding: 6px 8px 6px 10px; background: #eef2ff; color: #2548b2; font-size: 12px; font-weight: 600; line-height: 1.4; }
+.editor-page .tag-chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; border: 1px solid #d8e1ff; border-radius: 7px; padding: 5px 5px 5px 10px; background: #eef2ff; color: #2548b2; font-size: 12px; font-weight: 600; line-height: 1.4; }
+.editor-page .tag-chip-name { min-width: 0; margin-inline-end: 3px; overflow-wrap: anywhere; }
 .editor-page .tag-chip.character { color: #76552a; background: #fff6e9; border-color: #efdfc3; }
 .editor-page .tag-chip.pairing { color: #a14455; background: #fff0f2; border-color: #f5dce3; }
 .editor-page .tag-chip.interest { color: #316c59; background: #edf7f1; border-color: #d3e9db; }
-.editor-page .tag-remove { display: inline-grid; place-items: center; width: 20px; height: 20px; background: transparent; color: inherit; opacity: .65; border-radius: 4px; font-size: 17px; line-height: 1; }
-.editor-page .tag-remove:hover { opacity: 1; background: #ffffffa0; }
+.editor-page :is(.tag-favorite, .tag-remove) { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; padding: 0; background: transparent; color: inherit; border-radius: 4px; font-size: 17px; line-height: 1; outline-offset: 1px; }
+.editor-page .tag-remove { opacity: .65; }
+.editor-page :is(.tag-favorite, .tag-remove):hover, .editor-page .tag-favorite[aria-pressed="true"] { opacity: 1; background: #ffffffa0; }
 .editor-page .tag-empty, .tag-picker .tag-empty { font-size: 13px; line-height: 1.65; color: var(--muted); margin: 0; padding: 10px 0 4px; }
 .editor-page .template-options { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; margin: 20px 0 24px; }
 .editor-page .template-option { display: flex; flex-direction: column; align-items: stretch; gap: 10px; border: 1px solid var(--line); border-radius: 11px; padding: 10px; background: #fff; text-align: center; }

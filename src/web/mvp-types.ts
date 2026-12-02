@@ -23,12 +23,12 @@ export interface Catalog { tags: Tag[]; templates: Template[]; fonts: string[]; 
 export interface User { id: string; username: string; handle: string | null }
 export interface Look { template: string; layout: string; font: string; palette: string }
 export interface Bio {
-  id: string; name: string; displayName: string; note: string; tagIds: string[];
+  id: string; name: string; displayName: string; note: string; tagIds: string[]; favoriteTagIds: string[];
   templateId: string; font: string | null; palette: string | null; look: Look; updatedAt: string;
 }
 export interface Draft {
-  id: string | null; name: string; displayName: string; note: string; tagIds: string[];
+  id: string | null; name: string; displayName: string; note: string; tagIds: string[]; favoriteTagIds: string[];
   templateId: string; font: string | null; palette: string | null;
 }
 export interface Publication { item: string; listed: boolean }
-export interface PublicCard { handle: string; displayName: string; note: string; tagIds: string[]; look: Look; listed: boolean }
+export interface PublicCard { handle: string; displayName: string; note: string; tagIds: string[]; favoriteTagIds: string[]; look: Look; listed: boolean }

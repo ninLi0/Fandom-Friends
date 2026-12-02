@@ -56,6 +56,7 @@ export const editorPage: Page = (context) => {
   let pendingTagAction: EditorTagSearch["pending"] = null;
   let fandomRequested = false;
   let pendingSaveID: string | null = null;
+  let previewColor: string | undefined;
   let nameInput: HTMLInputElement | undefined;
   let toastTimer: ReturnType<typeof setTimeout> | undefined;
   const toastRegion = document.createElement("div");
@@ -85,11 +86,12 @@ export const editorPage: Page = (context) => {
   }, { signal: lifetime.signal });
 
   function newDraft(): Draft {
-    return { id: null, name: bios.length ? "Untitled bio" : "My first bio", displayName: user.username, note: "", tagIds: [], templateId: catalog.templates[0]!.id, font: null, palette: null };
+    return { id: null, name: bios.length ? "Untitled bio" : "My first bio", displayName: user.username, note: "", tagIds: [], favoriteTagIds: [], templateId: catalog.templates[0]!.id, font: null, palette: null };
   }
 
   function fromBio(bio: Bio): Draft {
-    return { id: bio.id, name: bio.name, displayName: bio.displayName, note: bio.note, tagIds: [...bio.tagIds], templateId: bio.templateId, font: bio.font, palette: bio.palette };
+    return { id: bio.id, name: bio.name, displayName: bio.displayName, note: bio.note, tagIds: [...bio.tagIds],
+      favoriteTagIds: [...bio.favoriteTagIds], templateId: bio.templateId, font: bio.font, palette: bio.palette };
   }
 
   function fromViewed(viewed: Viewed): Bio {
@@ -97,6 +99,7 @@ export const editorPage: Page = (context) => {
     const currentTemplate = card.look.template ?? catalog.templates[0]!.id;
     const templateId = currentTemplate;
     return { id: bio, name, displayName: card.displayName, note: card.note, tagIds: card.tags.map((tag) => tag.tag),
+      favoriteTagIds: card.tags.filter(({ favorite }) => favorite).map(({ tag }) => tag),
       templateId, font: overrides.font, palette: overrides.palette,
       look: effectiveLook({ templateId, font: overrides.font, palette: overrides.palette }, catalog), updatedAt: "" };
   }
@@ -165,7 +168,7 @@ export const editorPage: Page = (context) => {
   }
 
   function state() {
-    return { draft: draft!, catalog, bios, publication, user, dirty, tagSearch: tagSearch() };
+    return { draft: draft!, catalog, bios, publication, user, dirty, tagSearch: tagSearch(), previewColor };
   }
 
   function drawTagSearch(view: ReturnType<typeof tagSearchView>, section?: "local" | "fandoms") {
@@ -366,6 +369,7 @@ export const editorPage: Page = (context) => {
 
   function render(focusId?: string, selectedTab?: HTMLButtonElement) {
     if (!draft || lifetime.signal.aborted) return;
+    previewColor = undefined;
     document.title = "My bios · Fandom Friends";
     const view = editorView(state());
     if (selectedTab) {
@@ -471,8 +475,12 @@ export const editorPage: Page = (context) => {
   function previewCardColor(color?: string) {
     const preview = root.querySelector("#card-preview");
     if (!draft || !preview) return;
-    const previewDraft = color ? { ...draft, palette: color } : draft;
-    preview.innerHTML = renderEditorPreview(previewDraft, catalog, user.handle, publication);
+    previewColor = color;
+    const swatchColor = color ?? paletteColor(effectiveLook(draft, catalog).palette);
+    const toggle = root.querySelector<HTMLButtonElement>("#card-color-toggle");
+    toggle?.querySelector<HTMLElement>(".card-color-sample")?.style.setProperty("--swatch-color", swatchColor);
+    toggle?.setAttribute("aria-label", `Color, ${swatchColor}`);
+    preview.innerHTML = renderEditorPreview(draft, catalog, user.handle, publication, color);
   }
 
   function setCardColorOpen(open: boolean, restoreFocus = false) {
@@ -513,7 +521,7 @@ export const editorPage: Page = (context) => {
     if (!draft) throw new Error("Choose a bio first.");
     if (!draft.name.trim() || !draft.displayName.trim()) throw new Error("Give your bio a saved name and a display name first.");
     if (draft.name.length > maxBioNameLength || draft.displayName.length > 60 || draft.note.length > 280) throw new Error("Check the length of your bio fields.");
-    const input = { ...draft, tagIds: [...draft.tagIds] };
+    const input = { ...draft, tagIds: [...draft.tagIds], favoriteTagIds: [...draft.favoriteTagIds] };
     // The alpha's Drafting concept requires unique saved names. A copy keeps a distinct private name.
     if (asNew && !pendingSaveID && bios.some((bio) => bio.name === input.name)) {
       let number = 1;
@@ -534,9 +542,17 @@ export const editorPage: Page = (context) => {
     const before = await answer(api.bios.view({ bio }));
     if (before?.name !== input.name) await answer(api.bios.rename({ bio, name: input.name }));
     await answer(api.bios.details({ bio, displayName: input.displayName, note: input.note }));
-    const previous = new Set(before?.card.tags.map((tag) => tag.tag) ?? []);
-    for (const tag of previous) if (!input.tagIds.includes(tag)) await answer(api.bios.tags.remove({ bio, tag }));
-    for (const tag of input.tagIds) if (!previous.has(tag as TagID)) await answer(api.bios.tags.add({ bio, tag: tag as TagID }));
+    const previous = new Map(before.card.tags.map(({ tag, favorite }) => [tag, favorite]));
+    const favorites = new Set(input.favoriteTagIds);
+    for (const tag of previous.keys()) {
+      if (!input.tagIds.includes(tag)) await answer(api.bios.tags.remove({ bio, tag }));
+    }
+    for (const id of input.tagIds) {
+      const tag = id as TagID;
+      if (!previous.has(tag)) await answer(api.bios.tags.add({ bio, tag }));
+      const favorite = favorites.has(id);
+      if (favorite !== (previous.get(tag) ?? false)) await answer(api.bios.tags.favorite({ bio, tag, favorite }));
+    }
     if (before?.card.look.template !== input.templateId) await answer(api.bios.look.template({ bio, template: input.templateId as TemplateID }));
     if (before?.overrides.font !== input.font || before?.overrides.palette !== input.palette) {
       // Only a look with its own font or palette can be reset; asking for any other is refused.
@@ -589,9 +605,20 @@ export const editorPage: Page = (context) => {
     }
     if (name === "remove-tag") {
       draft.tagIds = draft.tagIds.filter((tag) => tag !== id);
+      draft.favoriteTagIds = draft.favoriteTagIds.filter((tag) => tag !== id);
       dirty = true;
       resetTagSearch();
       updateEditor(true);
+      return;
+    }
+    if (name === "toggle-favorite") {
+      if (!draft.tagIds.includes(id)) return;
+      draft.favoriteTagIds = draft.favoriteTagIds.includes(id)
+        ? draft.favoriteTagIds.filter((tag) => tag !== id)
+        : [...draft.favoriteTagIds, id];
+      dirty = true;
+      updateEditor(true, false);
+      root.querySelector<HTMLButtonElement>(`[data-action="toggle-favorite"][data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
       return;
     }
     if (name === "add-pairing") return addPairing(id);

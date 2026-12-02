@@ -38,10 +38,12 @@ interface SourcedDefinition {
 interface AddedDocument<Item> {
   item: Item;
   tag: Tag;
+  favorite?: true;
 }
 
 const INVALID_NAME = "A tag name must not be blank and must be at most 64 characters.";
 const NOT_FOUND = "There is no such tag.";
+const NOT_ADDED = "The item does not have this tag.";
 const active = { pending: { $ne: true } } as const;
 
 function validName(name: string): boolean {
@@ -250,7 +252,16 @@ export class TaggingConcept<Item extends string = string> {
 
   async remove({ item, tag }: { item: Item; tag: Tag }) {
     const removed = await this.added.deleteOne({ item, tag } as AddedDocument<Item>);
-    if (removed.deletedCount === 0) throw new TagNotAdded("The item does not have this tag.");
+    if (removed.deletedCount === 0) throw new TagNotAdded(NOT_ADDED);
+    return { item, tag };
+  }
+
+  async setFavorite({ item, tag, favorite }: { item: Item; tag: Tag; favorite: boolean }) {
+    const updated = await this.added.updateOne(
+      { item, tag } as AddedDocument<Item>,
+      favorite ? { $set: { favorite: true } } : { $unset: { favorite: "" } },
+    );
+    if (updated.matchedCount === 0) throw new TagNotAdded(NOT_ADDED);
     return { item, tag };
   }
 
@@ -291,19 +302,24 @@ export class TaggingConcept<Item extends string = string> {
   }
 
   async #attachedTags(item: Item) {
-    const rows = await this.added.find({ item } as AddedDocument<Item>).toArray();
-    if (rows.length === 0) return [];
+    const attachments = await this.added.find({ item } as AddedDocument<Item>).toArray();
     // Reading the tags again leaves out any tag retired since it was added.
-    return this.tags.find({ _id: { $in: rows.map(({ tag }) => tag) }, ...active }).toArray();
+    const tags = attachments.length === 0
+      ? []
+      : await this.tags.find({ _id: { $in: attachments.map(({ tag }) => tag) }, ...active }).toArray();
+    return { attachments, tags };
   }
 
   async _tagsOf({ item }: { item: Item }): Promise<Array<{ tag: Tag; name: string }>> {
-    return (await this.#attachedTags(item)).map(({ _id, name }) => ({ tag: _id, name })).sort(byName);
+    const { tags } = await this.#attachedTags(item);
+    return tags.map(({ _id, name }) => ({ tag: _id, name })).sort(byName);
   }
 
   async _cardTagsOf({ item }: { item: Item }) {
-    return (await this.#attachedTags(item))
-      .map(({ _id, name, picture }) => ({ tag: _id, name, picture: picture ?? null }))
+    const { attachments, tags } = await this.#attachedTags(item);
+    const favorites = new Set(attachments.filter(({ favorite }) => favorite === true).map(({ tag }) => tag));
+    return tags
+      .map(({ _id, name, picture }) => ({ tag: _id, name, picture: picture ?? null, favorite: favorites.has(_id) }))
       .sort(byName);
   }
 
