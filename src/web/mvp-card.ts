@@ -1,40 +1,77 @@
 /** Card markup retained from local MVP commit 89c72bf. */
-import { customCardPalette } from '../client/color.ts';
-import { pictureCreditLine, pictureRow, tagPictures } from './card-pictures.ts';
+import { customCardPalette, normalizeColor, paletteColor } from '../client/color.ts';
+import { cardWindow, pictureCreditLine, tagPictures } from './card-pictures.ts';
 import type { Catalog, Look, PublicCard } from './mvp-types.ts';
 
 export const escapeHtml = (value: unknown): string => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const e = escapeHtml;
+const icon = (path: string): string => `<svg class="fc-ico" viewBox="0 0 20 20" aria-hidden="true"><path d="${path}"/></svg>`;
+const sparkle = 'M10 0Q10 10 20 10Q10 10 10 20Q10 10 0 10Q10 10 10 0Z';
+const heart = 'M10 17.5S2 12.6 2 7.2A4.2 4.2 0 0 1 10 5.3 4.2 4.2 0 0 1 18 7.2C18 12.6 10 17.5 10 17.5z';
 const groups = [
-  { key: 'fandom', label: 'My fandoms' },
-  { key: 'character', label: 'Favorite characters' },
-  { key: 'pairing', label: 'Pairings I love' },
-  { key: 'interest', label: 'Let’s connect over' },
+  { key: 'fandom', label: 'My fandoms', mark: sparkle },
+  { key: 'character', label: 'Favorite characters', mark: 'M10 1l2.6 5.6 6.1.7-4.5 4.2 1.2 6L10 14.6l-5.4 2.9 1.2-6L1.3 7.3l6.1-.7z' },
+  { key: 'pairing', label: 'Pairings I love', mark: heart },
+  { key: 'interest', label: 'Let’s connect over', mark: 'M3 14.5V17h2.5L15.8 6.7l-2.5-2.5zM14.4 3.1l2.5 2.5 1-1a1 1 0 0 0 0-1.4l-1.1-1.1a1 1 0 0 0-1.4 0z' },
 ] as const;
 
+/** The named color schemes. Each has its own paper and foil in card-styles.ts and its own emblem in card-pictures.ts. */
+const editions = ['Ocean', 'Sunset', 'Forest', 'Parchment', 'Midnight', 'Sakura'];
+/** The edition a saved color stands for: one named outright, or the one whose swatch the person picked. */
+const editionOf = (palette: string): string | undefined => {
+  const color = normalizeColor(palette);
+  return editions.find((name) => name === palette || (color !== null && paletteColor(name) === color));
+};
+
+/** A long name is set smaller, so sixty characters still sit on the card. */
+const nameSize = (name: string): string => {
+  const n = [...name].length;
+  return `${n <= 11 ? 2.1 : n <= 14 ? 1.8 : n <= 18 ? 1.55 : n <= 28 ? 1.3 : 1.1}em`;
+};
+
+/**
+ * The card, as markup. Styled by card-styles.ts: a foil border, a window of the card's pictures (or its color
+ * scheme's foil art), the name, the note in pen, and the tags in their four groups. Its color scheme is a named
+ * edition or a color the person picked (../client/color.ts works out readable shades of it).
+ */
 export function renderCard(card: Pick<PublicCard, 'displayName' | 'note' | 'tagIds' | 'favoriteTagIds' | 'look'> & { handle?: string | null; listed?: boolean }, catalog: Catalog, example = false): string {
-  const palette = customCardPalette(card.look.palette);
-  const customStyle = palette
-    ? ` data-custom-color style="${Object.entries(palette).map(([name, value]) => `--card-${name}: ${value}`).join('; ')}"`
-    : '';
+  void example;
   const tagsIn = (key: string) => catalog.tags.filter((tag) => tag.category === key && card.tagIds.includes(tag.id));
   const favorites = new Set(card.favoriteTagIds);
-  // The favorited tags in the same order they appear on the card.
-  const picturedTags = groups.flatMap(({ key }) => tagsIn(key).filter(({ id }) => favorites.has(id)));
-  const sections = groups.map(({ key, label }) => {
+  // The starred tags, in the order the card lists them. Only their pictures show (see card-pictures.ts).
+  const pictured = groups.flatMap(({ key }) => tagsIn(key).filter(({ id }) => favorites.has(id)));
+  const { layout, palette } = card.look;
+  // Any other color the person picked makes a custom edition: the card mixes its paper, ink and foil from it.
+  const custom = editionOf(palette) ? null : customCardPalette(palette);
+  const edition = editionOf(palette) ?? (custom ? 'Custom' : 'Ocean');
+  const customStyle = custom ? ` data-custom-color style="${Object.entries(custom).map(([name, value]) => `--card-${name}: ${value}`).join('; ')}"` : '';
+  const quiet = layout === 'minimal' || layout === 'Spotlight';
+  const side = layout === 'columns' || layout === 'Two columns';
+  // With the window on top, a short list of fandoms and one of pairings share a row.
+  const fits = (key: string) => { const names = tagsIn(key).map((tag) => tag.name); return names.length > 0 && names.length <= 2 && names.join('').length <= 12; };
+  const two = !quiet && !side && fits('fandom') && fits('pairing');
+  const sections = groups.map(({ key, label, mark }) => {
     const tags = tagsIn(key);
-    return tags.length ? `<section class="card-tag-group"><h3 class="card-group-label">${label}</h3><div class="card-tag-list">${tags.map((tag) => {
+    return tags.length ? `<section class="fc-row" data-group="${key}"><h3 class="fc-label">${icon(mark)}${label}</h3><div class="fc-chips">${tags.map((tag) => {
       const pictures = favorites.has(tag.id) ? tagPictures(tag, catalog) : '';
-      return `<span class="card-tag${pictures ? ' has-picture' : ''}">${pictures}${e(tag.name)}</span>`;
+      return `<span class="fc-tag${pictures ? ' has-pic' : ''}">${pictures}${e(tag.name)}</span>`;
     }).join('')}</div></section>` : '';
   }).join('');
-  return `<article class="card bio-card" data-layout="${e(card.look.layout)}" data-font="${e(card.look.font)}" data-palette="${e(card.look.palette)}"${customStyle} aria-label="${e(card.displayName || 'Your')} bio card">
-    <div class="card-identity"><h2 class="card-name">${e(card.displayName || 'Your name here')}</h2></div>
-    ${card.note ? `<p class="card-note">${e(card.note)}</p>` : ''}
-    ${pictureRow(picturedTags)}
-    <div class="card-divider"></div><div class="card-tags">${sections || '<p class="card-empty">A favorite character. A niche pairing.<br>Add some tags and make yourself at home.</p>'}</div>
-    ${pictureCreditLine(picturedTags, catalog)}
-  </article>`;
+  const name = card.displayName || 'Your name here';
+  const handle = card.handle ? String(card.handle) : '';
+  // Line breaks are kept; a run of blank lines counts as one.
+  const note = String(card.note ?? '').replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  const credit = pictureCreditLine(pictured, catalog);
+  return `<article class="fan-card" data-layout="${e(layout)}" data-font="${e(card.look.font)}" data-palette="${e(edition)}"${customStyle} aria-label="${e(card.displayName || 'Your')} bio card"><div class="fc-face"><div class="fc-paper">
+    <div class="fc-top"><span>${icon(sparkle)}${e(edition)} edition</span><span>Fandom Friends</span></div>
+    ${cardWindow(pictured, edition, quiet ? 'minimal' : side ? 'columns' : 'poster')}
+    <div class="fc-head"><h2 class="fc-name" style="--fc-ns:${nameSize(name)}"><span>${e(name)}</span>${icon(sparkle)}</h2>
+      ${handle && name !== `@${handle}` ? `<p class="fc-handle">@${e(handle)}</p>` : ''}
+      ${card.listed ? `<span class="fc-open">${icon(heart)}open to new friends</span>` : ''}
+      ${note ? `<p class="fc-note">${e(note)}</p>` : ''}</div>
+    <div class="fc-attrs${two ? ' fc-two' : ''}">${sections || '<p class="fc-empty">A favorite character. A niche pairing.<br>Add some tags and make yourself at home.</p>'}</div>
+    ${handle || credit ? `<div class="fc-foot">${handle ? `<span class="fc-url">/u/${e(handle)}</span>` : ''}${credit}</div>` : ''}
+  </div><div class="fc-foil" aria-hidden="true"></div></div></article>`;
 }
 
 export function effectiveLook(draft: { templateId: string; font: string | null; palette: string | null }, catalog: Catalog): Look {
