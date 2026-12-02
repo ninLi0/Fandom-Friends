@@ -14,10 +14,10 @@ const pictureInput = validator(value => hasOnly(value, ["session", "bio", "tag",
 const Set = endpoint("/bios/pictures/set", ({ session, user, bio, tag, data, credit }) => receive({ session, bio, tag, data, credit })
   .then(Sessioning.use({ session }).responds({ subject: user }))
   .then(
-    where(OwnBio({ user, bio }), Tagging._cardTagsOf({ item: bio }).is({ tag, starred: true }))
+    where(OwnBio({ user, bio }), Tagging._cardTagsOf({ item: bio }).is({ tag, favorite: true }))
       .then(Illustrating.set({ item: bio, tag, data, credit }).responds({}))
       .then(respond({ bio })).named("own-starred-tag"),
-    where(OwnBio({ user, bio }), no(Tagging._cardTagsOf({ item: bio }).is({ tag, starred: true })))
+    where(OwnBio({ user, bio }), no(Tagging._cardTagsOf({ item: bio }).is({ tag, favorite: true })))
       .then(respond({ error: "PICTURE_REQUIRES_STAR" })).named("not-starred"),
     where(no(OwnBio({ user, bio }))).then(respond({ error: "BIO_NOT_FOUND" })).named("not-own-bio"),
   ), { input: { required: ["session", "bio", "tag", "data", "credit"] }, validators: { input: pictureInput, output: bioOutput } });
@@ -29,7 +29,7 @@ const Remove = endpoint("/bios/pictures/remove", ({ session, user, bio, tag }) =
     where(no(OwnBio({ user, bio }))).then(respond({ error: "BIO_NOT_FOUND" })).named("not-own-bio"),
   ), { input: { required: ["session", "bio", "tag"] }, validators: { input: bioTagInput, output: bioOutput } });
 
-const UnstarredLosesPicture = reaction(({ bio, tag }) => when(Tagging.setStarred({ item: bio, tag, starred: false }).responds({}))
+const UnstarredLosesPicture = reaction(({ bio, tag }) => when(Tagging.setFavorite({ item: bio, tag, favorite: false }).responds({}))
   .then(Illustrating.remove({ item: bio, tag })));
 const RemovedTagLosesPicture = reaction(({ bio, tag }) => when(Tagging.remove({ item: bio, tag }).responds({}))
   .then(Illustrating.remove({ item: bio, tag })));
@@ -37,7 +37,7 @@ const DiscardedBioLosesPictures = reaction(({ bio }) => when(Drafting.discard({ 
   .then(Illustrating.clear({ item: bio })));
 // Image decoding is asynchronous: cleanup also handles a tag or bio removed while an upload was processing.
 const LatePictureNeedsStar = reaction(({ bio, tag }) => when(Illustrating.set({ item: bio, tag }).responds({}))
-  .where(no(Tagging._cardTagsOf({ item: bio }).is({ tag, starred: true })))
+  .where(no(Tagging._cardTagsOf({ item: bio }).is({ tag, favorite: true })))
   .then(Illustrating.remove({ item: bio, tag })));
 const LatePictureNeedsBio = reaction(({ bio }) => when(Illustrating.set({ item: bio }).responds({}))
   .where(no(Drafting._owner({ draft: bio })))

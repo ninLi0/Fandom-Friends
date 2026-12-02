@@ -6,7 +6,9 @@
  * Moving between pages never reloads the browser.
  */
 import { api, reason, refused } from "./api.ts";
-import { cardPictureStyles, hideBrokenCardPictures } from "./card-pictures.ts";
+import { hideBrokenCardPictures } from "./card-pictures.ts";
+import { cardStyles } from "./card-styles.ts";
+import { skinStyles } from "./skin-styles.ts";
 import { button, fill, h } from "./dom.ts";
 import { editorStyles } from "./editor-styles.ts";
 import { headerActions } from "./header-actions.ts";
@@ -66,10 +68,18 @@ watchMatchUpdates((matches, arrivals) => {
 document.head.append(h("style", { textContent: editorStyles }));
 // The top bar, the status line, and the sign-in and search pages share one stylesheet, in the editor's look.
 document.head.append(h("style", { textContent: siteStyles }));
+// Use the teammate’s shared skin, with the compact header controls in the same colors.
+document.head.append(h("style", { textContent: skinStyles }));
 document.head.append(h("style", { textContent: headerStyles }));
-// The pictures on a card have their own small stylesheet, after the card's, and leave the card when they fail to load.
-document.head.append(h("style", { textContent: cardPictureStyles }));
+document.head.append(h("style", { textContent: cardStyles }));
 hideBrokenCardPictures();
+// Custom preview colors use the same readable accent as the card itself.
+new MutationObserver(() => {
+  const card = view.querySelector<HTMLElement>("#card-preview [data-bio-card][data-custom-color]");
+  const accent = card?.style.getPropertyValue("--card-accent").trim();
+  if (accent) document.body.style.setProperty("--ff-accent", accent);
+  else document.body.style.removeProperty("--ff-accent");
+}).observe(view, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "data-custom-color"] });
 
 /** The signed-in person's username, or null. Undefined until the first check answers. */
 let username: string | null | undefined;

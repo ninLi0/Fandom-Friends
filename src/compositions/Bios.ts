@@ -10,11 +10,12 @@ import { endpoint, receive, respond } from "@mit-sdg/sync-engine/boundary";
 import { each, form, former, no, reaction, view, when, where, whether } from "@mit-sdg/sync-engine/language";
 import { concepts } from "../concepts.ts";
 import { fonts } from "../seed/offered.ts";
-import { bioBoundariesInput, bioTagStarInput } from "./tag-preference-validators.ts";
+import { bioBoundariesInput } from "./tag-preference-validators.ts";
 import {
   bioCardOutput,
   bioChoiceInput,
   bioDetailsInput,
+  bioFavoriteInput,
   bioNameInput,
   bioOnlyInput,
   bioOutput,
@@ -40,7 +41,7 @@ export const OwnBio = view("(bio) is one of (user)'s saved bios", ({ user, bio }
  */
 export const Card = former(
   "the card of (bio)",
-  ({ bio }, { displayName, note, boundaries, pictureTag, pictureUrl, pictureCredit, tag, name, picture, starred, broader, direct, broaderName, template, layout, font, palette }) =>
+  ({ bio }, { displayName, note, boundaries, pictureTag, pictureUrl, pictureCredit, tag, name, picture, favorite, broader, direct, broaderName, template, layout, font, palette }) =>
     where(
       Describing._get({ item: bio }).is({ name: displayName, text: note }),
       Describing._boundaries({ item: bio }).is({ boundaries }),
@@ -50,13 +51,13 @@ export const Card = former(
       note,
       boundaries,
       pictures: each(Illustrating._pictures({ item: bio }).is({ tag: pictureTag, url: pictureUrl, credit: pictureCredit }))
-        .where(Tagging._cardTagsOf({ item: bio }).is({ tag: pictureTag, starred: true }))
+        .where(Tagging._cardTagsOf({ item: bio }).is({ tag: pictureTag, favorite: true }))
         .form({ tag: pictureTag, url: pictureUrl, credit: pictureCredit }),
-      tags: each(Tagging._cardTagsOf({ item: bio }).is({ tag, name, picture, starred })).form({
+      tags: each(Tagging._cardTagsOf({ item: bio }).is({ tag, name, picture, favorite })).form({
         tag,
         name,
         picture,
-        starred,
+        favorite,
         under: each(Grouping._above({ item: tag }).is({ broader, direct }))
           .where(Tagging._get({ tag: broader }).is({ name: broaderName }))
           .form({ tag: broader, name: broaderName, direct }),
@@ -252,21 +253,21 @@ const RemoveTag = endpoint(
   { input: { required: ["session", "bio", "tag"] }, validators: { input: bioTagInput, output: bioCardOutput } },
 );
 
-const StarTag = endpoint(
-  "/bios/tags/star",
-  ({ session, bio, tag, starred, user, main }) =>
-    receive({ session, bio, tag, starred })
+const SetFavoriteTag = endpoint(
+  "/bios/tags/favorite",
+  ({ session, bio, tag, favorite, user, main }) =>
+    receive({ session, bio, tag, favorite })
       .then(Sessioning.use({ session }).responds({ subject: user }))
       .then(
         where(OwnBio({ user, bio }), Synonymizing._canonical({ item: tag }).is({ canonical: main }))
-          .then(Tagging.setStarred({ item: bio, tag: main, starred }).responds({}))
+          .then(Tagging.setFavorite({ item: bio, tag: main, favorite }).responds({}))
           .then(respond({ bio, card: Card({ bio }) }))
           .named("own-bio"),
         where(no(OwnBio({ user, bio })))
           .then(respond({ error: "BIO_NOT_FOUND" }))
           .named("not-own-bio"),
       ),
-  { input: { required: ["session", "bio", "tag", "starred"] }, validators: { input: bioTagStarInput, output: bioCardOutput } },
+  { input: { required: ["session", "bio", "tag", "favorite"] }, validators: { input: bioFavoriteInput, output: bioCardOutput } },
 );
 
 const ChooseTemplate = endpoint(
@@ -350,6 +351,6 @@ const ResetLook = endpoint(
 export const composition = {
   Keeping: { OwnBio, Card, SavedBios, LookOverrides, ListBios, StartBio, ViewBio, RenameBio, SetBioDetails, SetBioBoundaries },
   Discarding: { DiscardBio, DiscardedBioLosesItsTags, DiscardedBioLosesItsLook, DiscardedBioLosesItsDetails },
-  Tagging: { AddTag, RemoveTag, StarTag },
+  Tagging: { AddTag, RemoveTag, SetFavoriteTag },
   Styling: { ChooseTemplate, ChooseFont, ChoosePalette, ResetLook },
 };

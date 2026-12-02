@@ -12,7 +12,7 @@ async function save(call: Caller, name: string) {
   return (await done(call("/bios/start", { name }))).bio as string;
 }
 
-describe("starred favorites and public boundaries", () => {
+describe("favorite tags and public boundaries", () => {
   test("stars belong to the selected bio and aliases address the same placement", async () => {
     const app = await startApp(database());
     const alice = await app.person("alice");
@@ -21,16 +21,16 @@ describe("starred favorites and public boundaries", () => {
     const tag = await app.tag("Frieren");
     const alias = await app.tag("Sousou no Frieren");
     for (const bio of [first, second]) await done(alice("/bios/tags/add", { bio, tag }));
-    await done(alice("/bios/tags/star", { bio: first, tag: alias, starred: true }));
-    await done(alice("/bios/tags/star", { bio: first, tag, starred: true }));
-    expect((await done(alice("/bios/view", { bio: first }))).card.tags[0]).toMatchObject({ tag, starred: true });
-    expect((await done(alice("/bios/view", { bio: second }))).card.tags[0].starred).toBe(false);
+    await done(alice("/bios/tags/favorite", { bio: first, tag: alias, favorite: true }));
+    await done(alice("/bios/tags/favorite", { bio: first, tag, favorite: true }));
+    expect((await done(alice("/bios/view", { bio: first }))).card.tags[0]).toMatchObject({ tag, favorite: true });
+    expect((await done(alice("/bios/view", { bio: second }))).card.tags[0].favorite).toBe(false);
     await done(alice("/sharing/claim", { handle: "alice" }));
     await done(alice("/sharing/display", { bio: first }));
-    expect((await done(app.visitor("/cards/view", { handle: "alice" }))).card.tags[0].starred).toBe(true);
+    expect((await done(app.visitor("/cards/view", { handle: "alice" }))).card.tags[0].favorite).toBe(true);
     await done(alice("/bios/tags/remove", { bio: first, tag }));
     await done(alice("/bios/tags/add", { bio: first, tag }));
-    expect((await done(alice("/bios/view", { bio: first }))).card.tags[0].starred).toBe(false);
+    expect((await done(alice("/bios/view", { bio: first }))).card.tags[0].favorite).toBe(false);
   });
 
   test("only the owner can edit stars or boundaries; unbound and malformed inputs do not change the bio", async () => {
@@ -40,16 +40,16 @@ describe("starred favorites and public boundaries", () => {
     const bio = await save(alice, "Introduction");
     const tag = await app.tag("Frieren");
     for (const [path, body] of [
-      ["/bios/tags/star", { bio, tag, starred: true }],
+      ["/bios/tags/favorite", { bio, tag, favorite: true }],
       ["/bios/boundaries", { bio, boundaries: ["Spoilers"] }],
     ] as const) {
       expect((await app.visitor(path, body)).status).toBe(401);
       expect((await bob(path, body)).body.code).toBe("BIO_NOT_FOUND");
       expect((await alice(path, { ...body, owner: "bob" })).status).toBe(400);
     }
-    expect((await alice("/bios/tags/star", { bio, tag, starred: true })).body.code).toBe("TAG_NOT_ADDED");
+    expect((await alice("/bios/tags/favorite", { bio, tag, favorite: true })).body.code).toBe("TAG_NOT_ADDED");
     await done(alice("/bios/tags/add", { bio, tag }));
-    for (const starred of ["true", 1, null]) expect((await alice("/bios/tags/star", { bio, tag, starred })).status).toBe(400);
+    for (const favorite of ["true", 1, null]) expect((await alice("/bios/tags/favorite", { bio, tag, favorite })).status).toBe(400);
     const before = await done(alice("/bios/view", { bio }));
     for (const boundaries of [[""], ["x".repeat(65)], Array(11).fill("One")]) {
       const result = await alice("/bios/boundaries", { bio, boundaries });
@@ -95,14 +95,14 @@ describe("starred favorites and public boundaries", () => {
     const tag = await app.tag("Fern");
     for (const bio of [first, second]) {
       await done(alice("/bios/tags/add", { bio, tag }));
-      await done(alice("/bios/tags/star", { bio, tag, starred: true }));
+      await done(alice("/bios/tags/favorite", { bio, tag, favorite: true }));
       await done(alice("/bios/boundaries", { bio, boundaries: ["Spoilers"] }));
     }
     await done(alice("/bios/discard", { bio: first }));
     expect(await database().collection("tagging.added").countDocuments({ item: first })).toBe(0);
     expect(await database().collection<{ _id: string }>("describing.descriptions").countDocuments({ _id: first })).toBe(0);
     const retained = await done(alice("/bios/view", { bio: second }));
-    expect(retained.card.tags[0].starred).toBe(true);
+    expect(retained.card.tags[0].favorite).toBe(true);
     expect(retained.card.boundaries).toEqual(["Spoilers"]);
   });
 });

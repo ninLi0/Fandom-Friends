@@ -1,34 +1,91 @@
-# Teammate changes: review before integration
+# F5 teammate integration — December 2, 2026
 
-Reviewed December 2, 2026. This is a fetched-remote comparison, not an integration result. The working branch remains at `0c22674fe95dfd1cbe9377eb6d443037fe852067`; `origin/main` is now `47aa0158e7046a767f8eef344562cf581cb403e7`, four commits ahead. Fetching did not change the application files or discard local work. No pull, merge, rebase, stash, reset, commit, or deployment was performed. This note is the only file added by this review.
+The local feature checkpoint `8adeebc` has been reconciled with teammate main
+`47aa015` on `integrate/f5-beta`. The user chose the teammate's latest foil card
+and page styling with the locally developed beta features retained. This note
+records the resolved implementation; it supersedes the earlier pre-integration
+review of `0c22674..47aa015`. Deployment and the narrated F5 recording are still
+pending. Browser QA of this combined version is incomplete.
 
-## What changed remotely
+## What was combined
 
-| Commit | Author | Changes |
-| --- | --- | --- |
-| [`23fcfd6`](https://github.com/ninLi0/Fandom-Friends/commit/23fcfd6) | Heyang Ni | Titled “simplify search UI,” but includes 22 files: search simplification **and** per-bio favorites, backend actions, API, editor state, card rendering, generated contracts, and HTTP tests. It is not a search-only cherry-pick. |
-| `3d31711` | Heyang Ni | Merges the prior main containing basic matching into the preceding work. |
-| [`50ac927`](https://github.com/ninLi0/Fandom-Friends/commit/50ac927) | ericni | Rebuilds the card as a foil collectible design; adds `card-styles.ts` and `skin-styles.ts`, new artwork/layouts, Google Fonts, and an application skin that follows the preview color. |
-| [`47aa015`](https://github.com/ninLi0/Fandom-Friends/commit/47aa015) | ninLi0 | Merges [PR #8, ui-polish](https://github.com/ninLi0/Fandom-Friends/pull/8). |
+The teammate changes include search simplification and per-bio favorites in
+[`23fcfd6`](https://github.com/ninLi0/Fandom-Friends/commit/23fcfd6), the merge of
+basic matching in `3d31711`, and the foil card/site redesign in
+[`50ac927`](https://github.com/ninLi0/Fandom-Friends/commit/50ac927), merged by
+[`47aa015` / PR #8](https://github.com/ninLi0/Fandom-Friends/pull/8).
+The first commit's title, “simplify search UI,” understates its scope: it also
+changed the favorite backend, API, editor, and tests. Of the remote's 28 changed
+files, 21 overlapped local edits and required deliberate reconciliation.
 
-The net change touches 28 files (1,072 insertions, 271 deletions); **21 of those files also have local edits**. Other fetched remote branches remain older than main. No separate newer remote branch was identified.
+The combined version keeps the teammate's edition artwork, picture window,
+fonts, foil layouts, and page skin. Selected search filters sit beside the
+filter label; suggestions wait for a query, result counts appear in the page,
+and stale search responses cannot replace newer results or a departed page.
 
-The search changes put selected chips beside the filter label, show a result count in the page, suppress suggestions until a query is entered, and guard against stale search responses, including responses after leaving the page. The new card has a 440px maximum width, edition artwork, a picture window, new lettering, and different markup. This is a significant visual change from the locally approved original card.
+The foil card also contains the local public Do Not Interact section and
+uploaded pictures with credits. Mutual matches retain their integrated
+**You matched!** contact list and optional editable intro, rather than adding a
+separate card below. The bell's Quick peek and full Notifications page, private
+contacts, Undo behavior, and account deletion remain implemented. The editor
+retains explicit saving, copies, unsaved-change handling, picture processing
+guards, and PNG/text export.
 
-## Concrete integration hazards
+## One favorite preference
 
-1. **Two incompatible versions of stars.** Remote persists `favorite`, returns `Card.tags[].favorite`, calls `/bios/tags/favorite`, and uses `favoriteTagIds`. Local persists `starred`, returns `Card.tags[].starred`, calls `/bios/tags/star`, and uses `starredTagIds`; uploaded pictures require a starred tag. Pick one internal representation and adapt the other implementation. Keeping both independently would split one user preference into two states. If remote favorites have already been used in a shared database, preserve those values through migration or a deliberate compatibility read.
-2. **The card DOM contract changes.** Remote replaces `.card.bio-card` and `.card-identity` with `.fan-card` and `.fc-head`. Local `pages/match.ts` queries `.card-identity` before observing a visible matched card, so taking the new renderer without updating the consumer can throw on a null heading. Local `pages/editor.ts` finds the PNG export source using `#card-preview .bio-card`, which would return null. Treat renderers and their consumers as one change.
-3. **Local additions are absent from the remote renderer/editor.** Remote has no DNI boundary rendering, uploaded pictures/credits, account contact editor, or export controls. Wholesale replacement of local editor/card files would lose these. Preserve draft cloning, save sequencing, removal on unstar, pending-file guards, and all existing ownership/privacy checks.
-4. **PNG fallback and CSS need matching selectors.** Local `card-export.ts` removes `.card-pictures`, `.card-avatars`, and `.card-credit` when the user chooses export without linked art. Remote uses `.fc-*` image groups, so that fallback would keep the blocked external images unless adapted. Personal-picture styles, match contact/intro presentation, the New marker, and the current Quick peek header also need visual reconciliation with the new skin. The remote `client.ts` additions must be combined with the local routing, notification polling, and header actions, not substituted for them.
-5. **Stars have different visible meaning.** Remote shows catalog artwork only for favorite tags; existing cards with no favorite flags switch to edition artwork. Local stars emphasize/reorder tags while keeping catalog pictures available, and permit an optional uploaded picture. This behavior should be decided together with the card design. Neither version changes recommendation ranking.
+Tagging now uses `favorite` as the canonical placement field and
+`setFavorite({ item, tag, favorite })`, returning `{ item, tag }`.
+The public edit endpoint is `/bios/tags/favorite`; card tags expose `favorite`.
+Existing saved placements remain compatible through
+`favorite ?? starred ?? false`. An explicit canonical value takes precedence;
+setting or clearing the preference removes the older `starred` field. Clearing
+also removes any attached uploaded picture. There is one logical boolean.
+The browser draft's `starredTagIds` is a UI adapter, not a second preference.
 
-These are concrete incompatibilities with the local work, not claims that the remote branch alone fails these local feature requirements. Remote tests were not run during this read-only review. The recorded 545 passing local tests predate integration and do not validate the remote redesign or any combined result.
+The chosen visual behavior follows the teammate design: **only starred tags
+show catalog artwork**. All selected tags remain visible as text. Stars also
+appear first within their category, show a star marker, and permit an optional
+personal picture. A card with no applicable artwork uses the edition artwork.
+Stars do not change tag membership or recommendation scores. Do Not Interact
+labels remain public statements without automatic filtering or blocking.
 
-## Suggested incremental integration
+## Card integration and exports
 
-1. Preserve the current local work in a reviewable checkpoint before beginning integration. Choose whether to retain the approved original card or adopt the teammate's foil design; do not let a textual merge decide this product change.
-2. Bring over the self-contained search behavior first: the relevant `pages/search.ts`, `tag-picker.ts`, and search CSS hunks. Adapt `drawCard`'s new optional `open` argument if retaining the current card API. The whole `23fcfd6` commit is not this increment.
-3. Reconcile favorites/stars once across storage, API, specs, validators, editor state, and picture eligibility. Preserve local boundaries and pictures and any existing saved favorite data. Regenerate `generated/wire.ts` and `generated/fandom-friends.md` from the resulting authored definitions instead of manually merging generated output.
-4. If adopting the new card, update its render consumers, match read observation, contact section, notification preview, export source and CORS fallback, and styles together. Retain the current notification/Undo behavior and all account-deletion cleanup. These features are not implemented by the remote work.
-5. Run generation/check/build and relevant concept/HTTP tests. Browser-check the chosen card on editor, public bio, discovery, match, and Quick peek surfaces; check narrow widths, long text, multiple contacts, DNI labels, starred uploaded pictures, and PNG/text exports (including blocked external art). Recheck match visibility/read state and Undo removing notices/contact access. Update deployment/demo evidence only after the combined version is actually tested and deployed.
+The renderer and its consumers now share `data-bio-card`, `data-card-content`,
+and `data-card-identity` hooks. Matching's visible-card acknowledgement, the
+integrated contact section, and PNG export locate the new foil markup through
+those hooks. The editor maps canonical API favorites into its draft state and
+preserves boundaries and uploaded pictures through saving and copying.
+
+PNG export captures the current preview, including unsaved edits. The explicit
+fallback for unavailable or CORS-blocked linked artwork has been adapted to the
+new picture markup; it omits linked pictures while retaining personal uploads
+and credits. Copy as text retains stars and public boundaries, excludes private
+contact settings and saved-bio names, and offers manual copying when clipboard
+access fails. Generated wire/document artifacts were regenerated from the
+reconciled authored definitions.
+
+## Validation and remaining work
+
+- `bun run generate`, `bun run check`, and `bun run build` pass: 13 concepts,
+  55 advisories, and no errors.
+- The full suite passes **553 tests, 0 failures, and 3,348 assertions across
+  37 files**, in 58.05 seconds. Actual stdout/stderr is saved in
+  [results-f5-integration.txt](../tests/results-f5-integration.txt).
+- Coverage includes canonical favorite behavior, legacy precedence and write
+  normalization, retained legacy-picture visibility and cleanup, ownership,
+  boundaries, matching/Undo and notices, contact privacy, account deletion, and
+  exports. No conflict markers or unmerged index entries remained when checked.
+- The combined editor saved and reloaded a favorite, bio text, and DNI list.
+  A blocked external image produced the explicit PNG fallback; using that
+  fallback displayed a download-started confirmation. Browser automation then
+  stalled retrieving the download, so the resulting image and font fidelity
+  remain unverified. Public card, search, matched contacts, notification preview,
+  and responsive layout still need visual checks against the combined design.
+- Native file selection remains unverified by browser automation because of
+  the Chrome extension's file permission. Backend image validation/storage and
+  earlier saved-image rendering/export checks remain separate evidence.
+- Deployment verification, the final deployed journey check, and the narrated
+  F5 recording tied to its exact commit remain pending. Account-deletion
+  coordination is process-local; multiple server processes need distributed
+  coordination for the same concurrency guarantee.

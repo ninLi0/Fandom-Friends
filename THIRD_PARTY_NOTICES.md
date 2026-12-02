@@ -41,3 +41,7 @@ listed in `package.json`. These packages are used as dependencies, not modified.
 The pictures on cards (a series' cover and its characters' portraits) are not in this repository. `src/seed/pictures.ts` holds links to images at [AniList](https://anilist.co), a public anime database, and the browser loads each image from AniList when it draws a card. The server neither copies nor stores them.
 
 The images are official art and belong to their publishers. AniList's [terms of use](https://docs.anilist.co/guide/terms-of-use) allow non-commercial use of its data. Every card that shows one of these pictures also shows the line "Pictures from AniList" with a link.
+
+## Fonts from Google Fonts
+
+The bio card uses five typefaces: Bricolage Grotesque, Caveat, DM Mono, Fraunces, and M PLUS Rounded 1c. They are not in this repository. `src/web/index.html` links to [Google Fonts](https://fonts.google.com), and the browser loads them from there. All five are under the SIL Open Font License 1.1. If they cannot be loaded, the card falls back to fonts already on the device.

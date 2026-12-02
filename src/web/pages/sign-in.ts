@@ -17,6 +17,7 @@ function sampleCard(): HTMLElement {
   holder.innerHTML = renderCard({
     displayName: "Mika", note: "Rewatching with tea. Always up for a sketch swap.", handle: "mika",
     tagIds: catalog.tags.map((item) => item.id),
+    starredTagIds: ["Frieren", "Fern", "Stark", "Fern/Stark"],
     look: { template: "", layout: "poster", font: "Sans", palette: "Ocean" },
   }, catalog);
   sample.append(...holder.children);

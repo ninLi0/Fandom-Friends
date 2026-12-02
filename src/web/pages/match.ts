@@ -258,15 +258,18 @@ export const matchPage: Page = ({ say, go, onLeave }) => {
           );
           const bioCard = drawCard(card, handle);
           bioCard.classList.add("matched-card");
-          const heading = bioCard.querySelector<HTMLElement>(".card-identity")!;
+          const heading = bioCard.querySelector<HTMLElement>("[data-card-identity]")!;
           heading.dataset.match = id;
           const badge = h("span", { className: "match-new-badge", hidden: match.seen || wasMatchSeen(match.notice) }, "New");
+          badge.dataset.cardExportPrivate = "";
           heading.append(badge);
-          bioCard.append(h("footer", { className: "match-handoff" },
+          const handoff = h("footer", { className: "match-handoff" },
             h("div", { className: "match-handoff-heading" }, h("h3", {}, "You matched!"), h("span", {}, "Matches only")),
             contacts, intro,
             h("p", { className: "match-contact-disclaimer" }, "Contact details are provided by this person; not verified."),
-          ));
+          );
+          handoff.dataset.cardExportPrivate = "";
+          bioCard.querySelector<HTMLElement>("[data-card-content]")!.append(handoff);
           const element = h("div", { className: "result", id: "match-" + id }, bioCard);
           const newThisVisit = previous?.newThisVisit ?? !badge.hidden;
           if (previous) previous.element.replaceWith(element);
@@ -390,7 +393,7 @@ export const matchPage: Page = ({ say, go, onLeave }) => {
   void load();
   return h("section", { className: "search-page match-page" },
     h("h1", { textContent: "Meet your next fandom friend" }),
-    h("p", {}, "People with shared tags come first, followed by shared fandoms. Choose Interested to say you’d like to connect. Your choice stays private until it’s mutual."),
+    h("p", { className: "search-intro" }, "People with shared tags come first, followed by shared fandoms. Choose Interested to say you’d like to connect. Your choice stays private until it’s mutual."),
     availability, candidate, feedback, undoArea,
     h("section", { className: "match-list" },
       button("Edit your contact details", () => go("/#contact-details"), { className: "site-button secondary" }),

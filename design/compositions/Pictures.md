@@ -5,6 +5,8 @@ Save bio, along with tags and styling. The [set endpoint](reaction:Pictures.Set)
 authenticates the caller, checks bio ownership, and requires
 the supplied tag to be present and starred. It answers PICTURE_REQUIRES_STAR when
 the prerequisite is missing and BIO_NOT_FOUND for another person's bio.
+The star is Tagging's canonical `favorite` preference, including legacy saved
+`starred` values. Clearing it through `/bios/tags/favorite` removes the picture.
 
 ```endpoints
 Pictures.Set at /bios/pictures/set

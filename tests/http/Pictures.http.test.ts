@@ -15,14 +15,35 @@ async function image() {
   return "data:image/png;base64," + bytes.toString("base64");
 }
 
-describe("pictures on starred tags", () => {
+describe("pictures on favorite tags", () => {
+  test("a legacy star permits its saved picture and clearing the canonical favorite revokes it", async () => {
+    const app = await startApp(database());
+    const alice = await app.person("alice");
+    const { bio } = await done(alice("/bios/start", { name: "Legacy starred art" }));
+    const tag = await app.tag("Frieren");
+    await done(alice("/bios/tags/add", { bio, tag }));
+    await database().collection("tagging.added").updateOne({ item: bio, tag }, { $set: { starred: true } });
+    expect((await done(alice("/bios/view", { bio }))).card.tags[0]).toMatchObject({ tag, favorite: true });
+    await done(alice("/bios/pictures/set", { bio, tag, data: await image(), credit: "Old favorite" }));
+    await done(alice("/sharing/claim", { handle: "alice" }));
+    await done(alice("/sharing/display", { bio }));
+    expect((await done(app.visitor("/cards/view", { handle: "alice" }))).card.pictures).toHaveLength(1);
+
+    await done(alice("/bios/tags/favorite", { bio, tag, favorite: false }));
+    const card = (await done(app.visitor("/cards/view", { handle: "alice" }))).card;
+    expect(card.tags[0].favorite).toBe(false);
+    expect(card.pictures).toEqual([]);
+    expect(await app.runtime.instances.Illustrating._pictures({ item: bio })).toEqual([]);
+    expect(await database().collection("tagging.added").findOne({ item: bio, tag })).not.toHaveProperty("starred");
+  });
+
   test("the larger request allowance applies only to bounded picture uploads", async () => {
     const app = await startApp(database());
     const alice = await app.person("alice");
     const { bio } = await done(alice("/bios/start", { name: "Large picture" }));
     const tag = await app.tag("Sketch swaps");
     await done(alice("/bios/tags/add", { bio, tag }));
-    await done(alice("/bios/tags/star", { bio, tag, starred: true }));
+    await done(alice("/bios/tags/favorite", { bio, tag, favorite: true }));
     const bytes = await sharp(randomBytes(900 * 600 * 3), { raw: { width: 900, height: 600, channels: 3 } }).png().toBuffer();
     const data = "data:image/png;base64," + bytes.toString("base64");
     expect(data.length).toBeGreaterThan(1_048_576);
@@ -37,7 +58,7 @@ describe("pictures on starred tags", () => {
     expect(oversized.body).toEqual({ error: "INVALID_REQUEST" });
   });
 
-  test("only the owner may upload, only to a current starred tag, and all input is bounded", async () => {
+  test("only the owner may upload, only to a current favorite tag, and all input is bounded", async () => {
     const app = await startApp(database());
     const alice = await app.person("alice");
     const bob = await app.person("bob");
@@ -49,7 +70,7 @@ describe("pictures on starred tags", () => {
     expect((await alice("/bios/pictures/set", input)).body.code).toBe("PICTURE_REQUIRES_STAR");
     await done(alice("/bios/tags/add", { bio, tag }));
     expect((await alice("/bios/pictures/set", input)).body.code).toBe("PICTURE_REQUIRES_STAR");
-    await done(alice("/bios/tags/star", { bio, tag, starred: true }));
+    await done(alice("/bios/tags/favorite", { bio, tag, favorite: true }));
     await done(alice("/bios/pictures/set", input));
     expect((await alice("/bios/pictures/set", { ...input, owner: "bob" })).status).toBe(400);
     expect((await alice("/bios/pictures/set", { ...input, data: { $ne: "" } })).status).toBe(400);
@@ -64,7 +85,7 @@ describe("pictures on starred tags", () => {
     const { bio } = await done(alice("/bios/start", { name: "My sketch" }));
     const tag = await app.tag("Fern");
     await done(alice("/bios/tags/add", { bio, tag }));
-    await done(alice("/bios/tags/star", { bio, tag, starred: true }));
+    await done(alice("/bios/tags/favorite", { bio, tag, favorite: true }));
     const data = await image();
     await done(alice("/bios/pictures/set", { bio, tag, data, credit: "Art by Alice" }));
     expect((await app.visitor("/bios/view", { bio })).status).toBe(401);
@@ -88,9 +109,9 @@ describe("pictures on starred tags", () => {
     const data = await image();
     await done(alice("/bios/tags/add", { bio, tag }));
     for (const action of ["unstar", "remove", "discard"]) {
-      await done(alice("/bios/tags/star", { bio, tag, starred: true }));
+      await done(alice("/bios/tags/favorite", { bio, tag, favorite: true }));
       await done(alice("/bios/pictures/set", { bio, tag, data, credit: "" }));
-      if (action === "unstar") await done(alice("/bios/tags/star", { bio, tag, starred: false }));
+      if (action === "unstar") await done(alice("/bios/tags/favorite", { bio, tag, favorite: false }));
       if (action === "remove") await done(alice("/bios/tags/remove", { bio, tag }));
       if (action === "discard") await done(alice("/bios/discard", { bio }));
       expect(await app.runtime.instances.Illustrating._pictures({ item: bio })).toEqual([]);

@@ -51,7 +51,7 @@ export const editorPage: Page = (context) => {
   let bios: Bio[] = [];
   let publication: Publication | null = null;
   let draft: Draft | null = null;
-  const exports = createCardExport(() => ({ draft: draft!, catalog, preview: root.querySelector<HTMLElement>("#card-preview .bio-card") }));
+  const exports = createCardExport(() => ({ draft: draft!, catalog, preview: root.querySelector<HTMLElement>("#card-preview [data-bio-card]") }));
   context.onLeave(exports.dispose);
   const pictures = createPictureEditor(() => ({ draft: draft!, catalog }), () => { dirty = true; updateEditor(); });
   context.onLeave(pictures.dispose);
@@ -66,6 +66,7 @@ export const editorPage: Page = (context) => {
   let pendingTagAction: EditorTagSearch["pending"] = null;
   let fandomRequested = false;
   let pendingSaveID: string | null = null;
+  let previewColor: string | undefined;
   let nameInput: HTMLInputElement | undefined;
   let toastTimer: ReturnType<typeof setTimeout> | undefined;
   const toastRegion = document.createElement("div");
@@ -112,7 +113,7 @@ export const editorPage: Page = (context) => {
     const currentTemplate = card.look.template ?? catalog.templates[0]!.id;
     const templateId = currentTemplate;
     return { id: bio, name, displayName: card.displayName, note: card.note, tagIds: card.tags.map((tag) => tag.tag),
-      starredTagIds: card.tags.filter(tag => tag.starred).map(tag => tag.tag),
+      starredTagIds: card.tags.filter(tag => tag.favorite).map(tag => tag.tag),
       boundaries: [...card.boundaries],
       pictures: card.pictures.map(picture => ({ ...picture })),
       templateId, font: overrides.font, palette: overrides.palette,
@@ -183,7 +184,7 @@ export const editorPage: Page = (context) => {
   }
 
   function state() {
-    return { draft: draft!, catalog, bios, publication, user, dirty, tagSearch: tagSearch() };
+    return { draft: draft!, catalog, bios, publication, user, dirty, tagSearch: tagSearch(), previewColor };
   }
 
   function drawTagSearch(view: ReturnType<typeof tagSearchView>, section?: "local" | "fandoms") {
@@ -384,6 +385,7 @@ export const editorPage: Page = (context) => {
 
   function render(focusId?: string, selectedTab?: HTMLButtonElement) {
     if (!draft || lifetime.signal.aborted) return;
+    previewColor = undefined;
     document.title = "My bios · Fandom Friends";
     const view = editorView(state());
     if (selectedTab) {
@@ -498,8 +500,12 @@ export const editorPage: Page = (context) => {
   function previewCardColor(color?: string) {
     const preview = root.querySelector("#card-preview");
     if (!draft || !preview) return;
-    const previewDraft = color ? { ...draft, palette: color } : draft;
-    preview.innerHTML = renderEditorPreview(previewDraft, catalog, user.handle, publication);
+    previewColor = color;
+    const swatchColor = color ?? paletteColor(effectiveLook(draft, catalog).palette);
+    const toggle = root.querySelector<HTMLButtonElement>("#card-color-toggle");
+    toggle?.querySelector<HTMLElement>(".card-color-sample")?.style.setProperty("--swatch-color", swatchColor);
+    toggle?.setAttribute("aria-label", `Color, ${swatchColor}`);
+    preview.innerHTML = renderEditorPreview(draft, catalog, user.handle, publication, color);
   }
 
   function setCardColorOpen(open: boolean, restoreFocus = false) {
@@ -566,10 +572,10 @@ export const editorPage: Page = (context) => {
     const previous = new Set(before?.card.tags.map((tag) => tag.tag) ?? []);
     for (const tag of previous) if (!input.tagIds.includes(tag)) await answer(api.bios.tags.remove({ bio, tag }));
     for (const tag of input.tagIds) if (!previous.has(tag as TagID)) await answer(api.bios.tags.add({ bio, tag: tag as TagID }));
-    const previousStars = new Set(before.card.tags.filter(tag => tag.starred).map(tag => tag.tag));
+    const previousStars = new Set(before.card.tags.filter(tag => tag.favorite).map(tag => tag.tag));
     for (const tag of input.tagIds) {
       const starred = input.starredTagIds.includes(tag);
-      if (starred !== previousStars.has(tag as TagID)) await answer(api.bios.tags.star({ bio, tag: tag as TagID, starred }));
+      if (starred !== previousStars.has(tag as TagID)) await answer(api.bios.tags.favorite({ bio, tag: tag as TagID, favorite: starred }));
     }
     for (const picture of before.card.pictures) {
       if (!input.pictures.some(row => row.tag === picture.tag)) await answer(api.bios.pictures.remove({ bio, tag: picture.tag as TagID }));
@@ -639,13 +645,13 @@ export const editorPage: Page = (context) => {
       updateEditor(true);
       return;
     }
-    if (name === "star-tag" && draft.tagIds.includes(id)) {
+    if (name === "toggle-favorite" && draft.tagIds.includes(id)) {
       draft.starredTagIds = draft.starredTagIds.includes(id)
         ? draft.starredTagIds.filter(tag => tag !== id) : [...draft.starredTagIds, id];
       if (!draft.starredTagIds.includes(id)) draft.pictures = draft.pictures.filter(picture => picture.tag !== id);
       dirty = true;
       updateEditor(true, false);
-      root.querySelector<HTMLButtonElement>(`[data-action="star-tag"][data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
+      root.querySelector<HTMLButtonElement>(`[data-action="toggle-favorite"][data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
       return;
     }
     if (name === "add-pairing") return addPairing(id);

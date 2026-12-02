@@ -19,6 +19,12 @@ Starring a tag on one item highlights that placement alone. The same tag on
 another item stays unstarred, and lookup still returns both items. Unstarring
 preserves the tag; removing and later re-adding the tag starts unstarred.
 
+The canonical placement preference is `favorite`. Existing placements that only
+carry the older `starred` field retain their state: reads use
+`favorite ?? starred ?? false`. Setting the preference clears the older field,
+including when clearing a favorite, so a prior star cannot reappear. This is one
+logical boolean, not two independent preferences.
+
 ## Types
 
 ```types
@@ -44,9 +50,9 @@ a set of Tags with
 
 a set of Items with
   a tags set of Tags
-  a starred set of Tags
+  a favorites set of Tags
 
-Rule: Every starred tag of an item is also among that item's tags.
+Rule: Favorites are a subset of the tags attached to an item. New attachments start unmarked.
 Rule: A sourced tag has an external identity and may have alternate names. That identity selects one tag.
 Rule: A sourced character can have an initial parent. Reads and attachment ignore the character until it is published.
 ```
@@ -113,7 +119,7 @@ retire (tag: Tag) : returns (tag: Tag)
     refuses TAG_NOT_FOUND "There is no such tag."
   where tag is known
   then
-    remove tag, and remove it from the tags of every item
+    remove tag, and remove it from the tags and favorites of every item
     returns tag
 
 add (item: Item, tag: Tag) : returns (item: Item, tag: Tag)
@@ -134,10 +140,10 @@ remove (item: Item, tag: Tag) : returns (item: Item, tag: Tag)
     refuses TAG_NOT_ADDED "The item does not have this tag."
   where tag is among item's tags
   then
-    remove tag from item's tags and starred tags
+    remove tag from item's tags and favorites
     returns item, tag
 
-setStarred (item: Item, tag: Tag, starred: Flag) : returns (item: Item, tag: Tag, starred: Flag)
+setFavorite (item: Item, tag: Tag, favorite: Flag) : returns (item: Item, tag: Tag)
   where tag is unknown
   then
     refuses TAG_NOT_FOUND "There is no such tag."
@@ -146,9 +152,9 @@ setStarred (item: Item, tag: Tag, starred: Flag) : returns (item: Item, tag: Tag
     refuses TAG_NOT_ADDED "The item does not have this tag."
   where tag is among item's tags
   then
-    include tag in item's starred tags when starred is true, and remove it otherwise
+    set whether tag is among item's favorites to favorite
     repeated requests preserve the requested state
-    returns item, tag, starred
+    returns item, tag
 
 clearItems (items: ItemList) : returns (items: ItemList)
   where true
@@ -184,9 +190,9 @@ _tagsOf (item: Item) : many (tag: Tag, name: String)
   answers the item's tags with their names
   answers no rows when the item has no tags
   orders rows by name ignoring case, then by name, then by tag identity
-_cardTagsOf (item: Item) : many (tag: Tag, name: String, picture: Picture, starred: Flag)
-  answers the item's tags with their names, pictures, and whether each is starred, with the same order as the tag list
-  tags without a saved star are not starred; starring does not change tag membership or lookup results
+_cardTagsOf (item: Item) : many (tag: Tag, name: String, picture: Picture, favorite: Flag)
+  answers the item's tags with their names, pictures, and favorite status, with the same order as the tag list
+  unmarked tags are not favorites; favorites do not change tag membership or lookup results
 _itemsWith (tag: Tag) : many (item: Item)
   answers the items that have the tag
   answers no rows for an unknown tag or a tag no item has

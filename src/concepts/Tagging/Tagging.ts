@@ -38,11 +38,14 @@ interface SourcedDefinition {
 interface AddedDocument<Item> {
   item: Item;
   tag: Tag;
+  favorite?: boolean;
+  /** Older saved placements used this field; canonical favorite takes precedence. */
   starred?: boolean;
 }
 
 const INVALID_NAME = "A tag name must not be blank and must be at most 64 characters.";
 const NOT_FOUND = "There is no such tag.";
+const NOT_ADDED = "The item does not have this tag.";
 const active = { pending: { $ne: true } } as const;
 
 function validName(name: string): boolean {
@@ -251,19 +254,19 @@ export class TaggingConcept<Item extends string = string> {
 
   async remove({ item, tag }: { item: Item; tag: Tag }) {
     const removed = await this.added.deleteOne({ item, tag } as AddedDocument<Item>);
-    if (removed.deletedCount === 0) throw new TagNotAdded("The item does not have this tag.");
+    if (removed.deletedCount === 0) throw new TagNotAdded(NOT_ADDED);
     return { item, tag };
   }
 
   /** A favorite belongs to this tag placement, never to the shared tag itself. */
-  async setStarred({ item, tag, starred }: { item: Item; tag: Tag; starred: boolean }) {
+  async setFavorite({ item, tag, favorite }: { item: Item; tag: Tag; favorite: boolean }) {
     if ((await this.tags.countDocuments({ _id: tag, ...active }, { limit: 1 })) === 0) throw new TagNotFound(NOT_FOUND);
-    const saved = await this.added.updateOne(
+    const updated = await this.added.updateOne(
       { item, tag } as AddedDocument<Item>,
-      starred ? { $set: { starred: true } } : { $unset: { starred: "" } },
+      favorite ? { $set: { favorite: true }, $unset: { starred: "" } } : { $unset: { favorite: "", starred: "" } },
     );
-    if (saved.matchedCount === 0) throw new TagNotAdded("The item does not have this tag.");
-    return { item, tag, starred };
+    if (updated.matchedCount === 0) throw new TagNotAdded(NOT_ADDED);
+    return { item, tag };
   }
 
   /** Clear selected items without retiring vocabulary used by other people. */
@@ -309,21 +312,24 @@ export class TaggingConcept<Item extends string = string> {
   }
 
   async #attachedTags(item: Item) {
-    const rows = await this.added.find({ item } as AddedDocument<Item>).toArray();
-    if (rows.length === 0) return [];
+    const attachments = await this.added.find({ item } as AddedDocument<Item>).toArray();
     // Reading the tags again leaves out any tag retired since it was added.
-    const starred = new Set(rows.filter(row => row.starred === true).map(row => row.tag));
-    const tags = await this.tags.find({ _id: { $in: rows.map(({ tag }) => tag) }, ...active }).toArray();
-    return tags.map(tag => ({ ...tag, starred: starred.has(tag._id) }));
+    const tags = attachments.length === 0
+      ? []
+      : await this.tags.find({ _id: { $in: attachments.map(({ tag }) => tag) }, ...active }).toArray();
+    return { attachments, tags };
   }
 
   async _tagsOf({ item }: { item: Item }): Promise<Array<{ tag: Tag; name: string }>> {
-    return (await this.#attachedTags(item)).map(({ _id, name }) => ({ tag: _id, name })).sort(byName);
+    const { tags } = await this.#attachedTags(item);
+    return tags.map(({ _id, name }) => ({ tag: _id, name })).sort(byName);
   }
 
   async _cardTagsOf({ item }: { item: Item }) {
-    return (await this.#attachedTags(item))
-      .map(({ _id, name, picture, starred }) => ({ tag: _id, name, picture: picture ?? null, starred }))
+    const { attachments, tags } = await this.#attachedTags(item);
+    const favorites = new Set(attachments.filter(({ favorite, starred }) => (favorite ?? starred ?? false) === true).map(({ tag }) => tag));
+    return tags
+      .map(({ _id, name, picture }) => ({ tag: _id, name, picture: picture ?? null, favorite: favorites.has(_id) }))
       .sort(byName);
   }
 

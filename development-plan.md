@@ -16,20 +16,20 @@ Thanksgiving is November 26, so the discovery work is due the day before. This p
 
 ## Current beta progress (Dec 2)
 
-The local beta now includes the planned matching, starred tags, picture upload, PNG/text export, and account deletion work, plus private contacts, public Do Not Interact labels, and a persistent Notifications page.
+The local beta now includes the planned matching, starred tags, picture upload, PNG/text export, and account deletion work, plus private contacts, public Do Not Interact labels, and a persistent Notifications page. The feature checkpoint `8adeebc` has been reconciled with teammate main `47aa015`, retaining its foil card and site design alongside these features. [Integration decisions](design/f5-teammate-integration-notes.md).
 
 | Feature | Local status | Design and validation |
 | --- | --- | --- |
 | Recommendations and mutual matching | Implemented, with shared-interest explanations and both participants' Open to New Friends prerequisite | [Matching composition](design/compositions/Matching.md) |
 | Undo and notifications | One Undo control for the latest Pass or Interested; undoing interest removes the mutual match and its notices. Notifications retains read notices for current matches and owns the unread count. | [Notifications increment](design/f5-notifications-notes.md) |
 | Contact methods | Optional account-level URLs and Discord; owner and mutual-match access only | [Contact increment](design/f5-contacts-notes.md) |
-| Starred favorites and DNI | Per-bio emphasis and a separate public boundary list; neither changes recommendation scoring/filtering | [Tag preferences](design/f5-tag-preferences-notes.md) |
+| Starred favorites and DNI | Per-bio favorites select catalog artwork and support personal pictures; separate public boundaries; neither changes recommendation scoring/filtering | [Tag preferences](design/f5-tag-preferences-notes.md) |
 | Personal pictures | Up to five pictures per bio, attached to starred tags; validation, normalization, persistence, cleanup, and saved rendering checked | [Pictures and export](design/f5-pictures-export-notes.md) |
 | PNG and text export | Exports the live preview. Explicit fallback omits linked artwork when embedding fails and retains uploaded art. | [Pictures and export](design/f5-pictures-export-notes.md) |
 | Account deletion | Removes account content and sessions, reserves the username, supports interrupted-deletion retry | [Account deletion](design/f5-account-deletion-notes.md) |
 | More fandoms | Starter vocabulary expanded; Wikidata lookup and character/pairing additions implemented | [Fandoms composition](design/compositions/Fandoms.md) |
 
-The [latest beta test output](tests/results-f5-beta.txt) records the integrated regression run. Native file selection could not be automated because of the browser extension's file permission; upload validation/storage and saved picture rendering/export were checked separately. The implementation still needs deployment, a full journey check on that deployment, and the narrated F5 recording with its exact commit.
+The [latest integration test output](tests/results-f5-integration.txt) records 553 passing tests, no failures, and 3,348 assertions across 37 files. Generation, checks, and build pass for 13 concepts with 55 advisories and no errors. Browser QA of the combined design is incomplete. Native file selection could not be automated because of the browser extension's file permission; upload validation/storage and saved picture rendering/export were checked separately. The implementation still needs deployment, a full journey check on that deployment, and the narrated F5 recording with its exact commit.
 
 Matching owns choices, Undo receipts, and match-notice generations. Contacting owns account contact methods. Tagging owns favorite flags on placements, Describing owns public boundary labels, and Illustrating owns normalized uploaded pictures. These replace the earlier planned Featuring and Hiding concepts. Account deletion composes cleanup actions from the concepts that own the data. The current host serializes deletion against other requests within one process; a deployment with multiple processes needs distributed coordination.
 

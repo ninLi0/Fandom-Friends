@@ -98,11 +98,11 @@ export function validCard(value: unknown): boolean {
   const tagsValid = rows(
     value.tags,
     (tag) =>
-      hasOnly(tag, ["tag", "name", "picture", "starred", "under"]) &&
+      hasOnly(tag, ["tag", "name", "picture", "favorite", "under"]) &&
       isString(tag.tag) &&
       isString(tag.name) &&
-      typeof tag.starred === "boolean" &&
       nullable(tag.picture, isCatalogPicture) &&
+      typeof tag.favorite === "boolean" &&
       rows(
         tag.under,
         (broader) =>
@@ -158,6 +158,13 @@ export const bioTagInput = validator(
   (value) =>
     hasOnly(value, ["session", "bio", "tag"]) && fromCookie(value) && identity(value.bio) && identity(value.tag),
   "bio and tag must be identities and session must come from the cookie",
+);
+
+export const bioFavoriteInput = validator(
+  (value) =>
+    hasOnly(value, ["session", "bio", "tag", "favorite"]) && fromCookie(value) && identity(value.bio) && identity(value.tag) &&
+    typeof value.favorite === "boolean",
+  "bio and tag must be identities, favorite must be true or false, and session must come from the cookie",
 );
 
 export const bioTemplateInput = validator(

@@ -32,7 +32,7 @@ bun run check
 
 ## Testing
 
-`bun run test` runs the concept, HTTP, host, storage, vocabulary, and export regression checks. The [latest beta output](tests/results-f5-beta.txt) records **545 pass, 0 fail, 3,262 assertions across 37 files**. `bun run check` passes for 13 concepts with 55 advisories and no errors, and `bun run build` passes. Tests use temporary databases:
+`bun run test` runs the concept, HTTP, host, storage, vocabulary, and export regression checks. The [latest integration output](tests/results-f5-integration.txt) records **553 pass, 0 fail, 3,348 assertions across 37 files**. `bun run generate`, `bun run check`, and `bun run build` pass; checks cover 13 concepts with 55 advisories and no errors. Tests use temporary databases:
 
 - `tests/concepts/` runs each concept alone: its principle, variants, and refusals.
 - `tests/http/` calls endpoints the way a browser does, including authorization, refusals, matching/Undo, private contacts, public tag preferences, pictures, and account deletion.
@@ -51,7 +51,7 @@ Checked on the deployed app (https://fandom-friends.mit-sdg.dev) the same day:
 - Search finds people by tag and by another name, leaves out the searcher, and says so when nobody matches.
 - The editor, the search page, and the public page fit a phone-width screen without sideways scrolling.
 
-The beta browser checks are documented in the dated `design/f5-*.md` notes. Saved pictures and PNG/text export were exercised, including linked-art embedding failure. Native file selection remains unverified by browser automation because of the Chrome extension's file permission. Deployment verification must be repeated for the final beta commit. At the historical alpha deployment, a malformed address such as `/u/%` received the hosting platform's error page.
+The beta browser checks are documented in the dated `design/f5-*.md` notes. Browser QA of the combined teammate design and local features is incomplete; earlier checks do not establish that the merged design has been fully exercised. Saved pictures and PNG/text export were exercised, including linked-art embedding failure. Native file selection remains unverified by browser automation because of the Chrome extension's file permission. Deployment verification must be repeated for the final beta commit. At the historical alpha deployment, a malformed address such as `/u/%` received the hosting platform's error page.
 
 ## What is where
 
@@ -64,7 +64,7 @@ The beta browser checks are documented in the dated `design/f5-*.md` notes. Save
 | `src/compositions/` | The endpoints. Each one is a reaction: a request, checks, concept actions, an answer. |
 | `src/seed/vocabulary.ts` | The starter tag list, other names, groups, templates, fonts, and color schemes. |
 | `src/seed/pictures.ts` | The picture of each series and character tag, by the tag's main name: a link to an image at AniList. Nothing is copied or stored. |
-| `src/web/` | The pages. `pages/` has one file per page; `card.ts` draws a bio card and `card-pictures.ts` places the pictures on it; `api.ts` is the typed client; `editor-styles.ts` holds the scoped editor and shared card/tag-picker styles, and `site-styles.ts` the top bar, sign-in page and search page styles. |
+| `src/web/` | The pages. `pages/` has one file per page; `card.ts` draws a bio card and `card-pictures.ts` places the pictures on it; `api.ts` is the typed client; `card-styles.ts` styles the foil card; `editor-styles.ts` holds editor/tag-picker styles; `site-styles.ts` and `skin-styles.ts` style the surrounding pages; `header-actions.ts` and `header-styles.ts` implement the bell preview and account menu. |
 | `src/host/` | The server: HTTP, the session cookie, and the sentence shown for each refusal. |
 | `src/storage/` | The MongoDB connection, and the lock that keeps two starting servers from loading the tag list twice. |
 | `tests/` | `concepts/` tests each concept alone. `http/` tests the endpoints the way a browser calls them. `seed/` tests the tag list and its loader. `storage/` tests the startup lock. |
@@ -106,7 +106,7 @@ Every call is a `POST` under `/api` with a JSON body. The session is a cookie th
 | `/bios/boundaries` | `bio`, `boundaries` | `bio`, `card` | the bio's owner |
 | `/bios/discard` | `bio` | `bio` | the bio's owner |
 | `/bios/tags/add`, `/bios/tags/remove` | `bio`, `tag` | `bio`, `card` | the bio's owner |
-| `/bios/tags/star` | `bio`, `tag`, `starred` | `bio`, `card` | the bio's owner; tag must be attached |
+| `/bios/tags/favorite` | `bio`, `tag`, `favorite` | `bio`, `card` | the bio's owner; tag must be attached |
 | `/bios/pictures/set` | `bio`, `tag`, `data`, `credit` | `bio` | the bio's owner; tag must be starred |
 | `/bios/pictures/remove` | `bio`, `tag` | `bio` | the bio's owner |
 | `/bios/look/template` | `bio`, `template` | `bio`, `card` | the bio's owner |
@@ -139,7 +139,7 @@ Every call is a `POST` under `/api` with a JSON body. The session is a cookie th
 | `/pairings/add` | `characters`: two canonical character names | `tag`: the shared pairing tag | signed in |
 | `/templates/list` | | `templates` | anyone |
 
-A `card` contains `displayName`, `note`, public `boundaries`, uploaded `pictures` (each `tag`, `url`, `credit`), `tags` (each with `name`, catalog `picture`, `starred`, and the broader tags it lies `under`), and `look` (`template`, `layout`, `font`, `palette`). It never contains contact details. The owner's `overrides` distinguish chosen font/palette values from a template's defaults. Contact settings belong to the signed-in account, independently of bios; the HTTP API does not accept a target owner. Saving replaces all methods together, and sending `links: []` and `discord: ""` clears them. Contacting accepts at most five labeled HTTPS URLs and an optional Discord username. The Matching composition supplies these details only after checking mutual interest and a currently published bio.
+A `card` contains `displayName`, `note`, public `boundaries`, uploaded `pictures` (each `tag`, `url`, `credit`), `tags` (each with `name`, catalog `picture`, `favorite`, and the broader tags it lies `under`), and `look` (`template`, `layout`, `font`, `palette`). It never contains contact details. The owner's `overrides` distinguish chosen font/palette values from a template's defaults. Contact settings belong to the signed-in account, independently of bios; the HTTP API does not accept a target owner. Saving replaces all methods together, and sending `links: []` and `discord: ""` clears them. Contacting accepts at most five labeled HTTPS URLs and an optional Discord username. The Matching composition supplies these details only after checking mutual interest and a currently published bio.
 
 A refused request answers with a status of 400, 401, 404, or 409 and a body like this. Show `detail` to the person as it is.
 
@@ -175,9 +175,13 @@ The **Contact details** form has its own Save and Discard actions. Its draft sur
 
 ## Starred tags, boundaries, and pictures
 
-Stars belong to a bio's tag placements. They change presentation and picture priority without changing tag membership or the approved shared-tag/shared-fandom ranking. Do Not Interact is a separate public list in Describing: at most ten nonblank labels of 64 characters each, trimmed and deduplicated ignoring case. It does not block accounts or filter recommendations. Both features follow Save bio, Save as new, and the existing unsaved-change checks.
+Stars belong to a bio's tag placements. The teammate's foil card shows catalog artwork only for starred tags, which also appear first within their category and carry a star marker. Other selected tags remain visible as text. Tag membership and the approved shared-tag/shared-fandom ranking are unchanged. Do Not Interact is a separate public list in Describing: at most ten nonblank labels of 64 characters each, trimmed and deduplicated ignoring case. It does not block accounts or filter recommendations. Both features follow Save bio, Save as new, and the existing unsaved-change checks.
+
+The canonical API/storage preference is `favorite`: `/bios/tags/favorite` accepts `bio`, `tag`, and `favorite`, and card tags expose `favorite`. Existing saved placements read `favorite ?? starred ?? false`; setting or clearing a favorite removes the legacy `starred` field. The browser draft keeps `starredTagIds` as a UI adapter for this same preference. There are no independent star/favorite states.
 
 The picture editor attaches one uploaded picture to a starred tag, with up to five per bio. PNG, JPEG, and WebP input is bounded to 2 MB and 16 megapixels. Illustrating decodes and normalizes images to WebP, at most 1280 pixels and 256 KB, with metadata removed. Files remain local until Save; the API checks ownership and the starred prerequisite. Unstarring/removing a tag removes its picture on Save. Bio and account deletion clear stored pictures.
+
+The current foil renderer and its consumers share `data-bio-card`, `data-card-content`, and `data-card-identity` hooks. Match visibility tracking, integrated contacts, uploaded pictures, boundaries, and export use this combined card. [Integration notes](design/f5-teammate-integration-notes.md) record the reconciled checkpoints.
 
 `card-export.ts` captures only the owner's current card preview. Download PNG includes unsaved changes without saving or publishing. If linked artwork cannot be embedded because of CORS or availability, a separate **Download PNG without linked pictures** action keeps uploaded art and credits while omitting that linked art. Copy as text includes public content, stars, and boundaries; it excludes contact settings and private saved-bio names. Clipboard refusal offers selected text for manual copying.
 
@@ -187,7 +191,7 @@ New choices require both people to have a displayed bio with **Open to New Frien
 
 One Undo control handles the latest successful Pass or Interested choice until another choice or leaving Match. The server returns an opaque receipt for that exact choice. Undoing Interested withdraws that participant's choice, removes any mutual match and its notice, and makes the candidate available again if still eligible. The other participant's interest is preserved. Re-choosing gets a new receipt and, if mutual again, a fresh notice; old receipts and acknowledgements cannot alter the new state. There is no separate Unmatch control or permanent exclusion after Undo.
 
-`src/web/match-updates.ts` polls lightweight match metadata every 15 seconds while visible and on focus/visibility return. The **Notifications** navigation link owns the unread count. The Notifications page retains read notices for current mutual matches and links each notice to its matched card. A visible notification row or matched-card heading becomes seen after one continuous second in the foreground. Read flags are independent for each participant, and failed acknowledgements retain their marker for retry. Undoing a match removes its notice for both people; hiding the matched person's public bio also removes its card and notice from the current view.
+`src/web/match-updates.ts` polls lightweight match metadata every 15 seconds while visible and on focus/visibility return. The top-right notification bell owns the unread count and opens a compact preview; **View all notifications** opens the full page. Opening the preview keeps the current page and its Undo state. The Notifications page retains read notices for current mutual matches and links each notice to its matched card. A visible notification row or matched-card heading becomes seen after one continuous second in the foreground. Read flags are independent for each participant, and failed acknowledgements retain their marker for retry. Undoing a match removes its notice for both people; hiding the matched person's public bio also removes its card and notice from the current view.
 
 Notice identity changes when a withdrawn match is formed again, while the matched account identity stays stable through handle/bio changes. Polling and acknowledgements are scoped to the signed-in account, and stale responses cannot mark a new notice read. The “You matched!” footer is attached only to current mutual-match cards; contact-only updates preserve the intro's text, expanded state, and focus.
 

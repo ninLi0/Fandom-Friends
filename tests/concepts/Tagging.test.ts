@@ -23,34 +23,64 @@ function tagging(...identities: string[]) {
 
 const unknown = "missing" as Tag;
 
-describe("starred tag placements", () => {
+describe("favorite tag placements", () => {
+  test("legacy stars survive reads, canonical favorites take precedence, and writes remove legacy state", async () => {
+    const concept = tagging();
+    const { tag } = await concept.define({ name: "Frieren" });
+    const placements = database().collection("tagging.added");
+    for (const [item, stored, expected] of [
+      ["legacy", { starred: true }, true],
+      ["legacy-off", { starred: false }, false],
+      ["canonical-off", { favorite: false, starred: true }, false],
+      ["canonical-on", { favorite: true, starred: false }, true],
+      ["unmarked", {}, false],
+    ] as const) {
+      await concept.add({ item, tag });
+      if (Object.keys(stored).length) await placements.updateOne({ item, tag }, { $set: stored });
+      expect(await tagging()._cardTagsOf({ item })).toEqual([{ tag, name: "Frieren", picture: null, favorite: expected }]);
+    }
+
+    await concept.setFavorite({ item: "legacy", tag, favorite: false });
+    const cleared = await placements.findOne({ item: "legacy", tag });
+    expect(cleared).not.toHaveProperty("starred");
+    expect(cleared).not.toHaveProperty("favorite");
+    expect((await tagging()._cardTagsOf({ item: "legacy" }))[0]?.favorite).toBe(false);
+
+    await concept.setFavorite({ item: "canonical-off", tag, favorite: true });
+    const normalized = await placements.findOne({ item: "canonical-off", tag });
+    expect(normalized).not.toHaveProperty("starred");
+    expect(normalized).toMatchObject({ favorite: true });
+    expect((await tagging()._cardTagsOf({ item: "canonical-off" }))[0]?.favorite).toBe(true);
+    expect(await concept._itemsWith({ tag })).toHaveLength(5);
+  });
+
   test("stars persist per item, repeat safely, and do not change tag membership", async () => {
     const concept = tagging();
     const { tag } = await concept.define({ name: "Frieren" });
     await concept.add({ item: "first", tag });
     await concept.add({ item: "second", tag });
-    expect((await concept._cardTagsOf({ item: "first" }))[0]?.starred).toBe(false);
-    await concept.setStarred({ item: "first", tag, starred: true });
-    await concept.setStarred({ item: "first", tag, starred: true });
+    expect((await concept._cardTagsOf({ item: "first" }))[0]?.favorite).toBe(false);
+    await concept.setFavorite({ item: "first", tag, favorite: true });
+    await concept.setFavorite({ item: "first", tag, favorite: true });
     const restored = tagging();
-    expect((await restored._cardTagsOf({ item: "first" }))[0]?.starred).toBe(true);
-    expect((await restored._cardTagsOf({ item: "second" }))[0]?.starred).toBe(false);
+    expect((await restored._cardTagsOf({ item: "first" }))[0]?.favorite).toBe(true);
+    expect((await restored._cardTagsOf({ item: "second" }))[0]?.favorite).toBe(false);
     expect(await restored._itemsWith({ tag })).toEqual([{ item: "first" }, { item: "second" }]);
-    await concept.setStarred({ item: "first", tag, starred: false });
-    await concept.setStarred({ item: "first", tag, starred: false });
-    expect((await concept._cardTagsOf({ item: "first" }))[0]?.starred).toBe(false);
+    await concept.setFavorite({ item: "first", tag, favorite: false });
+    await concept.setFavorite({ item: "first", tag, favorite: false });
+    expect((await concept._cardTagsOf({ item: "first" }))[0]?.favorite).toBe(false);
   });
 
-  test("only attached known tags can be starred, and removing a placement removes its star", async () => {
+  test("only attached known tags can be favorite, and removing a placement removes its star", async () => {
     const concept = tagging();
     const { tag } = await concept.define({ name: "Fern" });
-    expect(await refusal(() => concept.setStarred({ item: "first", tag, starred: true }))).toBeInstanceOf(TagNotAdded);
-    expect(await refusal(() => concept.setStarred({ item: "first", tag: unknown, starred: false }))).toBeInstanceOf(TagNotFound);
+    expect(await refusal(() => concept.setFavorite({ item: "first", tag, favorite: true }))).toBeInstanceOf(TagNotAdded);
+    expect(await refusal(() => concept.setFavorite({ item: "first", tag: unknown, favorite: false }))).toBeInstanceOf(TagNotFound);
     await concept.add({ item: "first", tag });
-    await concept.setStarred({ item: "first", tag, starred: true });
+    await concept.setFavorite({ item: "first", tag, favorite: true });
     await concept.remove({ item: "first", tag });
     await concept.add({ item: "first", tag });
-    expect((await concept._cardTagsOf({ item: "first" }))[0]?.starred).toBe(false);
+    expect((await concept._cardTagsOf({ item: "first" }))[0]?.favorite).toBe(false);
   });
 
   test("bulk cleanup removes selected placements and stars while preserving shared tags and other items", async () => {
@@ -58,13 +88,13 @@ describe("starred tag placements", () => {
     const { tag } = await concept.define({ name: "Frieren" });
     for (const item of ["first", "second", "retained"]) {
       await concept.add({ item, tag });
-      await concept.setStarred({ item, tag, starred: true });
+      await concept.setFavorite({ item, tag, favorite: true });
     }
     await concept.clearItems({ items: ["first", "second", "missing"] });
     await concept.clearItems({ items: ["first"] });
     expect(await concept._itemsWith({ tag })).toEqual([{ item: "retained" }]);
     expect(await concept._get({ tag })).toEqual([{ name: "Frieren" }]);
-    expect((await concept._cardTagsOf({ item: "retained" }))[0]?.starred).toBe(true);
+    expect((await concept._cardTagsOf({ item: "retained" }))[0]?.favorite).toBe(true);
   });
 });
 

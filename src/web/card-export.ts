@@ -5,6 +5,103 @@ import type { Catalog, Draft } from "./mvp-types.ts";
 
 class LinkedPictureUnavailable extends Error {}
 
+/** Rendering itself is not cancellable in html-to-image; stop waiting and clean up on timeout or leave. */
+function untilAborted<T>(task: Promise<T>, signal: AbortSignal): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const abort = () => { signal.removeEventListener("abort", abort); reject(signal.reason); };
+    signal.addEventListener("abort", abort, { once: true });
+    task.then(resolve, reject).finally(() => signal.removeEventListener("abort", abort));
+    if (signal.aborted) abort();
+  });
+}
+
+const fontName = (value: string) => value.trim().replace(/^['"]|['"]$/g, "").toLowerCase();
+
+/** Keep only character subsets that can contribute text to this card. */
+function usesUnicodeRange(range: string, characters: ReadonlySet<number>): boolean {
+  if (!range) return true;
+  const ranges = [...range.matchAll(/U\+([\da-f?]+)(?:-([\da-f]+))?/gi)];
+  if (!ranges.length) return true;
+  return ranges.some(([, from, to]) => {
+    const first = parseInt(from!.replace(/\?/g, "0"), 16);
+    const last = parseInt(to ?? from!.replace(/\?/g, "F"), 16);
+    return [...characters].some(character => character >= first && character <= last);
+  });
+}
+
+/**
+ * Supply html-to-image's fontEmbedCSS directly. Its cross-origin stylesheet loader embeds every font before
+ * filtering, including unused Japanese families; instead select our card's families and subsets first.
+ */
+async function embedCardFonts(card: HTMLElement, signal: AbortSignal): Promise<string> {
+  const families = new Set<string>();
+  for (const node of [card, ...card.querySelectorAll("*")]) {
+    if (node instanceof HTMLElement) getComputedStyle(node).fontFamily.split(",").forEach(family => families.add(fontName(family)));
+  }
+  const characters = new Set(Array.from(card.textContent ?? "", character => character.codePointAt(0)!));
+  const faces: { rule: CSSFontFaceRule; base: string }[] = [];
+  const collect = (rules: CSSRuleList, base: string) => {
+    for (const rule of rules) {
+      if (rule.type === CSSRule.FONT_FACE_RULE) {
+        const face = rule as CSSFontFaceRule;
+        if (families.has(fontName(face.style.getPropertyValue("font-family"))) && usesUnicodeRange(face.style.getPropertyValue("unicode-range"), characters)) faces.push({ rule: face, base });
+      } else if ("cssRules" in rule) collect((rule as CSSGroupingRule).cssRules, base);
+    }
+  };
+  const request: RequestInit = { mode: "cors", credentials: "omit", referrerPolicy: "no-referrer", signal };
+  try {
+    await Promise.all([...card.ownerDocument.styleSheets].map(async sheet => {
+      let rules: CSSRuleList;
+      try { rules = sheet.cssRules; }
+      catch {
+        if (!sheet.href) return;
+        const response = await fetch(sheet.href, request);
+        if (!response.ok) throw new Error("Font stylesheet unavailable");
+        // Parse a separate sheet; never insert downloaded rules into the live application.
+        const parsed = new CSSStyleSheet();
+        parsed.replaceSync(await response.text());
+        rules = parsed.cssRules;
+      }
+      collect(rules, sheet.href ?? document.baseURI);
+    }));
+    const resources = new Map<string, Promise<string>>();
+    function fontData(url: string): Promise<string> {
+      if (url.startsWith("data:")) return Promise.resolve(url);
+      let pending = resources.get(url);
+      if (!pending) {
+        pending = (async () => {
+          const response = await fetch(url, request);
+          if (!response.ok) throw new Error("Font unavailable");
+          const blob = await response.blob();
+          if (!blob.size) throw new Error("Font unavailable");
+          return untilAborted(new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result));
+            reader.onerror = () => reject(reader.error);
+            reader.readAsDataURL(blob);
+          }), signal);
+        })();
+        resources.set(url, pending);
+      }
+      return pending;
+    }
+    const embedded = await Promise.all(faces.map(async ({ rule, base }) => {
+      const css = rule.cssText;
+      const urls = [...css.matchAll(/url\(\s*(?:"([^"]+)"|'([^']+)'|([^\s)]+))\s*\)/g)];
+      const replacements = new Map(await Promise.all(urls.map(async match => {
+        const url = new URL(match[1] ?? match[2] ?? match[3]!, base).href;
+        return [match[0], `url("${await fontData(url)}")`] as const;
+      })));
+      return css.replace(/url\(\s*(?:"([^"]+)"|'([^']+)'|([^\s)]+))\s*\)/g, match => replacements.get(match)!);
+    }));
+    signal.throwIfAborted();
+    return embedded.join("\n");
+  } catch {
+    signal.throwIfAborted();
+    throw new Error("The card’s fonts couldn’t be included. Check your connection and try again, or use Copy as text.");
+  }
+}
+
 /** Read and embed images ourselves so an unavailable image cannot silently disappear from a download. */
 async function embedPictures(card: HTMLElement, signal: AbortSignal) {
   const resources = new Map<string, Promise<string>>();
@@ -40,8 +137,13 @@ async function embedPictures(card: HTMLElement, signal: AbortSignal) {
 async function cardPng(source: HTMLElement, signal: AbortSignal, omitLinked = false): Promise<Blob> {
   const card = source.cloneNode(true) as HTMLElement;
   // This export is offered only in the owner's preview. Exclude private matched-card additions defensively.
-  card.querySelectorAll(".match-handoff, .match-new-badge").forEach(node => node.remove());
-  if (omitLinked) card.querySelectorAll(".card-pictures, .card-avatars, .card-credit").forEach(node => node.remove());
+  card.querySelectorAll("[data-card-export-private], .match-handoff, .match-new-badge, .bio-page-link").forEach(node => node.remove());
+  if (omitLinked) {
+    // Keep the edition's original foil art and every uploaded image/credit.
+    card.querySelectorAll(".fc-panes, .fc-minis, .fc-stamps, .fc-avs, .fc-credit").forEach(node => node.remove());
+    card.querySelectorAll(".fc-win").forEach(node => { node.classList.remove("has-pics"); node.removeAttribute("data-n"); });
+    card.querySelectorAll(".fc-tag").forEach(node => node.classList.remove("has-pic"));
+  }
   const width = Math.ceil(source.getBoundingClientRect().width);
   if (!width) throw new Error("The preview isn’t ready. Try again in a moment.");
   const holder = h("div", { ariaHidden: "true", inert: true });
@@ -54,8 +156,12 @@ async function cardPng(source: HTMLElement, signal: AbortSignal, omitLinked = fa
     await embedPictures(card, signal);
     signal.throwIfAborted();
     document.body.append(holder);
-    await document.fonts.ready;
-    const result = await toBlob(card, { pixelRatio: 2, skipFonts: true, includeQueryParams: true });
+    await untilAborted(document.fonts.ready, signal);
+    const fontEmbedCSS = await embedCardFonts(card, signal);
+    const result = await untilAborted(toBlob(card, {
+      pixelRatio: 2, fontEmbedCSS, includeQueryParams: true,
+      fetchRequestInit: { mode: "cors", credentials: "omit", referrerPolicy: "no-referrer", signal },
+    }), signal);
     signal.throwIfAborted();
     if (!result) throw new Error("The PNG couldn’t be created. Try Copy as text.");
     return result;

@@ -14,7 +14,7 @@ A person [lists their saved bios](reaction:Bios.Keeping.ListBios), which are
 [rename it](reaction:Bios.Keeping.RenameBio), and
 [open it](reaction:Bios.Keeping.ViewBio) to see its name and
 [its card](former:Bios.Keeping.Card) with its public display name and note, the bio's tags with
-any catalog pictures, the broader tags each one lies under, and the look in effect. The editor's preview, the public page, and
+their favorite status and any catalog pictures, the broader tags each one lies under, and the look in effect. The editor's preview, the public page, and
 a search result all show this same card.
 
 Opening an owned bio also returns [its own font and palette overrides](former:Bios.Keeping.LookOverrides), each
@@ -56,12 +56,14 @@ Bios.Discarding.DiscardBio at /bios/discard
 ```
 
 A person [adds a tag](reaction:Bios.Tagging.AddTag) to a bio or
-[removes one](reaction:Bios.Tagging.RemoveTag). Either way the tag they picked
+[removes one](reaction:Bios.Tagging.RemoveTag). They can also
+[set or clear an attached tag as a favorite](reaction:Bios.Tagging.SetFavoriteTag).
+For each operation, the tag they picked
 is first replaced by the main tag it stands for, so picking "Sousou no Frieren"
-adds "Frieren", and a bio only ever holds main tags. Both answer with the
-updated card.
+adds "Frieren", and a bio only ever holds main tags. Favorite status belongs to
+one bio's attachment. Each operation answers with the updated card.
 
-An owner can [star or unstar an attached tag](reaction:Bios.Tagging.StarTag).
+An owner can [star or unstar an attached tag](reaction:Bios.Tagging.SetFavoriteTag).
 Aliases resolve to the same canonical placement. Stars belong to this bio alone,
 are removed with the tag, and affect the card's emphasis without changing search
 membership or recommendation scores. Repeating a requested star state is safe.
@@ -70,7 +72,7 @@ The editor previews stars immediately and persists them with Save bio.
 ```endpoints
 Bios.Tagging.AddTag at /bios/tags/add
 Bios.Tagging.RemoveTag at /bios/tags/remove
-Bios.Tagging.StarTag at /bios/tags/star
+Bios.Tagging.SetFavoriteTag at /bios/tags/favorite
 ```
 
 A bio shows the default template until its owner

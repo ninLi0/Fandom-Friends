@@ -260,7 +260,7 @@ describe("tagging a bio", () => {
 
     expect(statusAndBody(added)).toEqual({
       status: 200,
-      body: { bio, card: { displayName: "", note: "", boundaries: [], pictures: [], tags: [{ tag: await app.tag("Frieren"), name: "Frieren", picture: null, starred: false, under: [] }], look: classic } },
+      body: { bio, card: { displayName: "", note: "", boundaries: [], pictures: [], tags: [{ tag: await app.tag("Frieren"), name: "Frieren", picture: null, favorite: false, under: [] }], look: classic } },
     });
   });
 
@@ -298,7 +298,7 @@ describe("tagging a bio", () => {
       tag: await app.tag("Sketch swaps"),
       name: "Sketch swaps",
       picture: null,
-      starred: false,
+      favorite: false,
       under: [{ tag: await app.tag("Interests"), name: "Interests", direct: true }],
     });
   });
@@ -377,6 +377,46 @@ describe("tagging a bio", () => {
 
     expect(tagNames(await cardOf(alice, bio))).toEqual(["Fern"]);
     expect(tagNames(await cardOf(alice, second))).toEqual(["Dungeon Meshi", "Frieren"]);
+  });
+
+  test("setting or clearing a favorite by alias affects only the attachment on one bio", async () => {
+    const { app, alice, bio } = await aliceWithABio();
+    const second = await startBio(alice, "Another Frieren bio");
+    const tag = await app.tag("Frieren");
+    const alias = await app.tag("Sousou no Frieren");
+    await alice("/bios/tags/add", { bio, tag });
+    await alice("/bios/tags/add", { bio: second, tag });
+
+    for (const tagName of [alias, tag]) {
+      const marked = await alice("/bios/tags/favorite", { bio, tag: tagName, favorite: true });
+      expect(marked.status).toBe(200);
+      expect(marked.body.card.tags[0]).toMatchObject({ tag, name: "Frieren", favorite: true });
+    }
+    expect((await cardOf(alice, bio)).tags[0].favorite).toBe(true);
+    expect((await cardOf(alice, second)).tags[0].favorite).toBe(false);
+    await display(alice, "alice-draws", bio);
+    const publicCard = await app.visitor("/cards/view", { handle: "alice-draws" });
+    expect(publicCard.body.card.tags[0].favorite).toBe(true);
+
+    for (const tagName of [alias, tag]) {
+      const cleared = await alice("/bios/tags/favorite", { bio, tag: tagName, favorite: false });
+      expect(cleared.status).toBe(200);
+      expect(cleared.body.card.tags[0]).toMatchObject({ tag, name: "Frieren", favorite: false });
+    }
+  });
+
+  test("a favorite requires an attached tag and is cleared when the tag is removed", async () => {
+    const { app, alice, bio } = await aliceWithABio();
+    const tag = await app.tag("Frieren");
+    const unattached = await alice("/bios/tags/favorite", { bio, tag, favorite: true });
+    expect(statusAndBody(unattached)).toEqual(TAG_NOT_ADDED);
+    expect((await cardOf(alice, bio)).tags).toEqual([]);
+
+    await alice("/bios/tags/add", { bio, tag });
+    await alice("/bios/tags/favorite", { bio, tag, favorite: true });
+    await alice("/bios/tags/remove", { bio, tag });
+    const reattached = await alice("/bios/tags/add", { bio, tag });
+    expect(reattached.body.card.tags[0].favorite).toBe(false);
   });
 });
 
@@ -570,7 +610,7 @@ const endpointsAboutOneBio: Endpoint[] = [
   { path: "/bios/discard", request: ({ bio }) => ({ bio }) },
   { path: "/bios/tags/add", request: ({ bio, tagNotOnBio }) => ({ bio, tag: tagNotOnBio }) },
   { path: "/bios/tags/remove", request: ({ bio, tagOnBio }) => ({ bio, tag: tagOnBio }) },
-  { path: "/bios/tags/star", request: ({ bio, tagOnBio }) => ({ bio, tag: tagOnBio, starred: true }) },
+  { path: "/bios/tags/favorite", request: ({ bio, tagOnBio }) => ({ bio, tag: tagOnBio, favorite: true }) },
   { path: "/bios/look/template", request: ({ bio, otherTemplate }) => ({ bio, template: otherTemplate }) },
   { path: "/bios/look/font", request: ({ bio }) => ({ bio, font: "Rounded" }) },
   { path: "/bios/look/palette", request: ({ bio }) => ({ bio, palette: "Sakura" }) },
@@ -808,7 +848,7 @@ describe("the shape of a request", () => {
     "/bios/discard": "bio must be a bio identity and session must come from the cookie",
     "/bios/tags/add": "bio and tag must be identities and session must come from the cookie",
     "/bios/tags/remove": "bio and tag must be identities and session must come from the cookie",
-    "/bios/tags/star": "bio and tag must be identities, starred must be a boolean, and session must come from the cookie",
+    "/bios/tags/favorite": "bio and tag must be identities, favorite must be true or false, and session must come from the cookie",
     "/bios/look/template": "bio and template must be identities and session must come from the cookie",
     "/bios/look/font": `font must be one of ${fonts.join(", ")}`,
     "/bios/look/palette": INVALID_PALETTE_INPUT,
@@ -817,6 +857,7 @@ describe("the shape of a request", () => {
 
   /** Values that are not text, among them the shapes a database query could be smuggled in as. */
   const notText = [42, true, null, ["text"], { $ne: "" }];
+  const notBoolean = [42, "true", null, [true], { $ne: false }];
 
   test("a request with a field the endpoint does not take is rejected and changes nothing", async () => {
     const { alice, named, seen } = await aliceWithABioToChange();
@@ -835,7 +876,7 @@ describe("the shape of a request", () => {
 
     for (const { path, request } of everyEndpoint) {
       for (const field of Object.keys(request(named))) {
-        const invalid = field === "starred" ? [42, "true", null, [], { $ne: "" }]
+        const invalid = field === "favorite" ? notBoolean
           : field === "boundaries" ? [42, true, null, "text", [42], { $ne: "" }] : notText;
         for (const value of invalid) {
           const answer = await alice(path, { ...request(named), [field]: value });
