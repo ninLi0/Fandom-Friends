@@ -37,7 +37,7 @@ export function groupCardTags(tags: readonly CardTag[]): CardTagGroup[] {
 }
 
 /** Render the same original card markup in the editor, public page, and search. */
-export function drawCard(card: Card, handle?: string): HTMLElement {
+export function drawCard(card: Card, handle?: string, options: { open?: boolean } = {}): HTMLElement {
   const groups = groupCardTags(card.tags);
   const catalog: Catalog = {
     tags: groups.flatMap((group) => group.tags.map((tag) => ({
@@ -50,11 +50,11 @@ export function drawCard(card: Card, handle?: string): HTMLElement {
   wrapper.innerHTML = renderCard({
     // A bio saved before display names existed has none; other people then see its handle, not the editor's prompt.
     displayName: card.displayName || (handle ? `@${handle}` : ""), note: card.note, handle,
+    // Only a page that knows the person is open to new friends says so; the public page does not know.
+    listed: options.open === true,
     tagIds: card.tags.map((tag) => tag.tag),
     favoriteTagIds: card.tags.filter(({ favorite }) => favorite).map(({ tag }) => tag),
     look: { template: card.look.template ?? "", layout: card.look.layout ?? "poster", font: card.look.font ?? "Sans", palette: card.look.palette ?? "Ocean" },
   }, catalog);
-  const article = wrapper.firstElementChild as HTMLElement;
-  article.classList.add("card");
-  return article;
+  return wrapper.firstElementChild as HTMLElement;
 }

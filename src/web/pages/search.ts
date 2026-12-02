@@ -35,7 +35,7 @@ export const searchPage: Page = ({ say, go, onLeave }) => {
       results,
       ...result.people.map((person) => {
         const path = `/u/${encodeURIComponent(person.handle)}`;
-        const card = drawCard(person.card, person.handle);
+        const card = drawCard(person.card, person.handle, { open: true });
         const link = h("a", { href: path, className: "bio-page-link", ariaLabel: `Open @${person.handle}'s bio` });
         link.addEventListener("click", (event) => {
           // Keep native new-tab behavior for modified and middle clicks.

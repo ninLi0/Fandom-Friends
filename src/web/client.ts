@@ -6,7 +6,8 @@
  * Moving between pages never reloads the browser.
  */
 import { api, reason, refused } from "./api.ts";
-import { cardPictureStyles, hideBrokenCardPictures } from "./card-pictures.ts";
+import { hideBrokenCardPictures } from "./card-pictures.ts";
+import { cardStyles } from "./card-styles.ts";
 import { button, fill, h } from "./dom.ts";
 import { editorStyles } from "./editor-styles.ts";
 import { editorPage } from "./pages/editor.ts";
@@ -15,6 +16,7 @@ import { publicCardPage } from "./pages/public-card.ts";
 import { searchPage } from "./pages/search.ts";
 import { signInPage } from "./pages/sign-in.ts";
 import { siteStyles } from "./site-styles.ts";
+import { skinStyles } from "./skin-styles.ts";
 
 /** What every page is given. */
 export interface PageContext {
@@ -43,9 +45,19 @@ const view = document.querySelector<HTMLElement>("#view")!;
 document.head.append(h("style", { textContent: editorStyles }));
 // The top bar, the status line, and the sign-in and search pages share one stylesheet, in the editor's look.
 document.head.append(h("style", { textContent: siteStyles }));
-// The pictures on a card have their own small stylesheet, after the card's, and leave the card when they fail to load.
-document.head.append(h("style", { textContent: cardPictureStyles }));
+// The skin restyles those pages to match the card: its typeface, a warm ink, and an accent that follows the card's edition.
+document.head.append(h("style", { textContent: skinStyles }));
+// The card has its own stylesheet, after the others. Its pictures leave the card when they fail to load.
+document.head.append(h("style", { textContent: cardStyles }));
 hideBrokenCardPictures();
+// The skin's accent follows the card in the editor's preview. skin-styles.ts does this for a named edition;
+// a color the person picked themself is read from the card here, in the readable shade the card itself uses.
+new MutationObserver(() => {
+  const card = view.querySelector<HTMLElement>("#card-preview .fan-card[data-custom-color]");
+  const accent = card?.style.getPropertyValue("--card-accent").trim();
+  if (accent) document.body.style.setProperty("--ff-accent", accent);
+  else document.body.style.removeProperty("--ff-accent");
+}).observe(view, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "data-custom-color"] });
 
 /** The signed-in person's username, or null. Undefined until the first check answers. */
 let username: string | null | undefined;

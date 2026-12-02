@@ -63,7 +63,7 @@ Not covered: there are no automated browser tests, so the pages are checked by h
 | `src/compositions/` | The endpoints. Each one is a reaction: a request, checks, concept actions, an answer. |
 | `src/seed/vocabulary.ts` | The Frieren tag list, other names, groups, templates, fonts, and color schemes. |
 | `src/seed/pictures.ts` | The picture of each series and character tag, by the tag's main name: a link to an image at AniList. Nothing is copied or stored. |
-| `src/web/` | The pages. `pages/` has one file per page; `card.ts` draws a bio card and `card-pictures.ts` places the pictures on it; `api.ts` is the typed client; `editor-styles.ts` holds the scoped editor and shared card/tag-picker styles, and `site-styles.ts` the top bar, sign-in page and search page styles. |
+| `src/web/` | The pages. `pages/` has one file per page; `card.ts` draws a bio card, `mvp-card.ts` writes it, `card-styles.ts` holds its look and `card-pictures.ts` places the pictures on it; `api.ts` is the typed client; `editor-styles.ts` holds the scoped editor and shared card/tag-picker styles, `site-styles.ts` the top bar, sign-in page and search page styles, and `skin-styles.ts` restyles all of those pages to match the card. |
 | `src/host/` | The server: HTTP, the session cookie, and the sentence shown for each refusal. |
 | `src/storage/` | The MongoDB connection, and the lock that keeps two starting servers from loading the tag list twice. |
 | `tests/` | `concepts/` tests each concept alone. `http/` tests the endpoints the way a browser calls them. `seed/` tests the tag list and its loader. `storage/` tests the startup lock. |

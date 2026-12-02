@@ -4,9 +4,10 @@ import { catalogPictureCredit, catalogPictureImage } from "./card-pictures.ts";
 import { effectiveLook, escapeHtml as e, renderCard } from "./mvp-card.ts";
 import { canChooseTagArtwork, type Bio, type Catalog, type CatalogPicture, type Category, type Draft, type Publication, type Tag, type User } from "./mvp-types.ts";
 
+/** `label` names a category in the suggestion list; `title` heads a person's chosen tags, in the card's own words. */
 export const categories = [
-  { id: "fandom", label: "Fandoms" }, { id: "character", label: "Characters" },
-  { id: "pairing", label: "Pairings" }, { id: "interest", label: "Interests & activities" },
+  { id: "fandom", label: "Fandoms", title: "My fandoms" }, { id: "character", label: "Characters", title: "Favorite characters" },
+  { id: "pairing", label: "Pairings", title: "Pairings I love" }, { id: "interest", label: "Interests & activities", title: "Let’s connect over" },
 ] as const;
 
 type CatalogChoice = { id: string; name: string; description: string; kind: "fandom" | "character"; picture: CatalogPicture | null };
@@ -234,7 +235,7 @@ function tagSelection(ids: string[], context: 'editor' | 'discover'): string {
         <button type="button" class="tag-remove" data-action="remove-tag" data-context="${context}" data-id="${id}" aria-label="Remove ${name}"><span aria-hidden="true">×</span></button>
       </span>`;
     }).join('');
-    return `<div class="tag-group"><h3 class="tag-group-label">${e(category.label)}</h3><div class="selected-tags">${chips}</div></div>`;
+    return `<div class="tag-group"><h3 class="tag-group-label">${e(category.title)}</h3><div class="selected-tags">${chips}</div></div>`;
   }).join('');
   return groups || `<p class="tag-empty">${context === 'editor' ? 'Pick a few tags below.' : 'All open bios, until you narrow things down.'}</p>`;
 }
@@ -242,7 +243,7 @@ function tagSelection(ids: string[], context: 'editor' | 'discover'): string {
   const search = tagSearchView(tagSearch, draft.tagIds);
   const fields = renderFields(search);
   const preview = renderEditorPreview(draft, catalog, user.handle, publication, previewColor);
-  const aside = `<div class="preview-label"><span>LIVE PREVIEW</span></div><div id="card-preview" class="preview-stage">${preview}</div><p class="preview-footer">Only one saved bio is public at a time. The rest stay yours.</p><section class="panel publish-panel">${publishingPanel()}</section>`;
+  const aside = `<div class="preview-label"><span>Live preview</span></div><div id="card-preview" class="preview-stage">${preview}</div><p class="preview-footer">Only one saved bio is public at a time. The rest stay yours.</p><section class="panel publish-panel">${publishingPanel()}</section>`;
   return {
     html: `<div class="page editor-page"><div class="editor-layout"><div class="editor-main">${renderBioTabs()}<div class="editor-fields">${fields}</div></div><aside class="editor-aside">${aside}</aside></div></div>`,
     fields,
