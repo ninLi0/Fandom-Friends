@@ -120,6 +120,25 @@ Defined in [Grouping](../design/concepts/Grouping.md), line 1.
 - `Grouping` — instance of `Grouping` — [Fandom Friends application types](../design/types.md), line 37.
   - `Item` is `Tagging.Tag` — [Fandom Friends application types](../design/types.md), line 38.
 
+### Matching
+
+Defined in [Matching](../design/concepts/Matching.md), line 1.
+
+#### Actions
+
+- `choose(user: User, other: User, interested: Flag) : returns (other: User)`
+  - Refuses `SELF_MATCH`: You cannot choose your own card.
+
+#### Queries
+
+- `_reviewed(user: User, other: User) : optional (other: User)`
+- `_matches(user: User) : many (other: User)`
+
+#### Instances
+
+- `Matching` — instance of `Matching` — [Fandom Friends application types](../design/types.md), line 47.
+  - `User` is `Authenticating.Account` — [Fandom Friends application types](../design/types.md), line 48.
+
 ### Publishing
 
 Defined in [Publishing](../design/concepts/Publishing.md), line 1.
@@ -296,12 +315,24 @@ Defined in [Templating](../design/concepts/Templating.md), line 1.
 - `pairingDetails(characters: CharacterNames, matches: CharacterMatches) : PairingDetails` — [Pairings](../design/compositions/Pairings.md), line 34.
 - `pairingLookupNames(text?: String, characters?: CharacterNames) : PairingLookup` — [Pairings](../design/compositions/Pairings.md), line 28.
 - `pairingTagSource(first: Tagging.Tag, second: Tagging.Tag, existing: Tagging.Tag) : PairingSource` — [Pairings](../design/compositions/Pairings.md), line 37.
-- `searchedTagAt(tags: TagList, at: Number) : SearchedTag` — [Discovery](../design/compositions/Discovery.md), line 29.
-- `searchedTags(tags: TagList) : TagList` — [Discovery](../design/compositions/Discovery.md), line 26.
+- `searchedTagAt(tags: TagList, at: Number) : SearchedTag` — [Discovery](../design/compositions/Discovery.md), line 30.
+- `searchedTags(tags: TagList) : TagList` — [Discovery](../design/compositions/Discovery.md), line 27.
 
 ## Views
 
 _Views name reusable conditions. Multiple `where` blocks are alternatives._
+
+### a canonical tag directly on (bio)
+
+Authored path: `Discovery.Matching.ExactTag`.
+- Covered by [Discovery](../design/compositions/Discovery.md), line 15.
+
+```view
+a canonical tag directly on (bio) — inputs (bio); outputs (main); bindings (worded) — answers any number of (main)
+  where
+    Tagging._tagsOf (item: bio) has (tag: worded)
+    Synonymizing._canonical (item: worded) has (canonical: main)
+```
 
 ### (bio) counts as having (main)
 
@@ -310,9 +341,7 @@ Authored path: `Discovery.Matching.CountsAsHaving`.
 
 ```view
 (bio) counts as having (main) — inputs (bio); outputs (main); bindings (worded, wanted, broader) — answers any number of (main)
-  where
-    Tagging._tagsOf (item: bio) has (tag: worded)
-    Synonymizing._canonical (item: worded) has (canonical: main)
+  where view "a canonical tag directly on (bio)" with (bio) has (main)
   where
     Tagging._tagsOf (item: bio) has (tag: worded)
     Synonymizing._same (item: worded) has (other: wanted)
@@ -333,7 +362,7 @@ Authored path: `Bios.Keeping.OwnBio`.
 ### (bio) lacks one of (tags)
 
 Authored path: `Discovery.Matching.LacksASearchedTag`.
-- Covered by [Discovery](../design/compositions/Discovery.md), line 18.
+- Covered by [Discovery](../design/compositions/Discovery.md), line 19.
 
 ```view
 (bio) lacks one of (tags) — inputs (bio, tags); outputs (); bindings (tag, main)
@@ -393,6 +422,47 @@ Authored path: `Fandoms.Characters.FandomTag`.
     no Grouping._above (item: tag)
     no Tagging._catalogCharacter (tag)
     no Tagging._withName (name: "Interests") has (tag)
+```
+
+### a canonical tag shared by (viewer)'s published bio and (bio)
+
+Authored path: `Matching.ExactOverlap`.
+- Covered by [Matching](../design/compositions/Matching.md), line 8.
+
+```view
+a canonical tag shared by (viewer)'s published bio and (bio) — inputs (viewer, bio); outputs (main); bindings (source) — answers any number of (main)
+  where
+    Publishing._published (publisher: viewer) has (item: source)
+    view "a canonical tag directly on (bio)" with (bio: source) has (main)
+    view "a canonical tag directly on (bio)" with (bio) has (main)
+```
+
+### an inferred series shared by (viewer)'s published bio and (bio)
+
+Authored path: `Matching.SeriesOverlap`.
+- Covered by [Matching](../design/compositions/Matching.md), line 9.
+
+```view
+an inferred series shared by (viewer)'s published bio and (bio) — inputs (viewer, bio); outputs (main); bindings (source) — answers any number of (main)
+  where
+    Publishing._published (publisher: viewer) has (item: source)
+    view "(bio) counts as having (main)" with (bio: source) has (main)
+    view "(tag) is blank or a fandom tag" with (tag: main)
+    view "(bio) counts as having (main)" with (bio) has (main)
+    no view "a canonical tag shared by (viewer)'s published bio and (bio)" with (bio, viewer) has (main)
+```
+
+### the available match card at (handle) for (viewer) with (bio)
+
+Authored path: `Matching.EligibleTarget`.
+- Covered by [Matching](../design/compositions/Matching.md), line 23.
+
+```view
+the available match card at (handle) for (viewer) with (bio) — inputs (viewer, handle, bio); outputs (other); bindings () — answers at most one (other)
+  where
+    Publishing._byHandle (handle) has (user: other)
+    Publishing._published (publisher: other) has (item: bio, listed: true)
+    no Publishing._publisherOf (item: bio) has (publisher: viewer)
 ```
 
 ### the bio shown at (handle)
@@ -526,6 +596,21 @@ Former "the font and palette overrides of (bio)" — inputs (bio); bindings (fon
     palette
 ```
 
+### the mutual matches with available cards for (viewer)
+
+Authored path: `Matching.Matches`.
+- Covered by [Matching](../design/compositions/Matching.md), line 27.
+
+```former
+Former "the mutual matches with available cards for (viewer)" — inputs (viewer); bindings (other, bio, handle); promises exactly one record — forms:
+  each Matching._matches (user: viewer) has (other)
+    where Publishing._published (publisher: other) has (item: bio, listed: true)
+    where Publishing._handle (user: other) has (handle)
+    form a record of
+      card: former "the card of (bio)" with (bio)
+      handle
+```
+
 ### the people open to new friends matching (tags) for (viewer)
 
 Authored path: `Discovery.Searching.Matches`.
@@ -588,6 +673,25 @@ Former "the templates" — inputs (); bindings (template, name, layout, font, pa
       name
       palette
       template
+```
+
+### the unreviewed cards for (viewer)
+
+Authored path: `Matching.Candidates`.
+- Covered by [Matching](../design/compositions/Matching.md), line 4.
+
+```former
+Former "the unreviewed cards for (viewer)" — inputs (viewer); bindings (other, bio, handle, exact, series); promises exactly one record — forms:
+  each Publishing._listed () has (item: bio, publisher: other)
+    where no Publishing._publisherOf (item: bio) has (publisher: viewer)
+    where no Matching._reviewed (other, user: viewer)
+    where Publishing._handle (user: other) has (handle)
+    form a record of
+      bio
+      card: former "the card of (bio)" with (bio)
+      exactTags: the distinct exact of each view "a canonical tag shared by (viewer)'s published bio and (bio)" with (bio, viewer) has (main: exact)
+      handle
+      inferredSeries: the distinct series of each view "an inferred series shared by (viewer)'s published bio and (bio)" with (bio, viewer) has (main: series)
 ```
 
 ## Reactions
@@ -1620,6 +1724,91 @@ then
   RequestBoundary.respond (error: "CHARACTER_FANDOM_NOT_FOUND", requestId)
 ```
 
+### Matching.Choose
+
+Authored path: `Matching.Choose`.
+- Covered by [Matching](../design/compositions/Matching.md), line 18.
+- Covered by [Matching](../design/compositions/Matching.md), line 21.
+
+```reaction
+when RequestBoundary.request (bio, handle, interested, path: "/match/choose", requestId, session)
+then
+  Sessioning.use (session)
+```
+
+### Matching.Choose:available#2
+
+Authored path: `Matching.Choose`.
+- Covered by [Matching](../design/compositions/Matching.md), line 18.
+- Covered by [Matching](../design/compositions/Matching.md), line 21.
+
+```reaction
+when Sessioning.use (session, subject: viewer), asked by Matching.Choose
+at the flow's settlement frontier
+where
+  earlier, RequestBoundary.request (bio, handle, interested, path: "/match/choose", requestId, session)
+  view "the available match card at (handle) for (viewer) with (bio)" with (bio, handle, viewer) has (other)
+then
+  Matching.choose (interested, other, user: viewer)
+```
+
+### Matching.Choose:available#3
+
+Authored path: `Matching.Choose`.
+- Covered by [Matching](../design/compositions/Matching.md), line 18.
+- Covered by [Matching](../design/compositions/Matching.md), line 21.
+
+```reaction
+when Matching.choose (interested, other, user: viewer), asked by Matching.Choose:available#2
+where
+  earlier, RequestBoundary.request (bio, handle, interested, path: "/match/choose", requestId, session)
+then
+  RequestBoundary.respond (requestId, saved: true)
+```
+
+### Matching.Choose:unavailable#2
+
+Authored path: `Matching.Choose`.
+- Covered by [Matching](../design/compositions/Matching.md), line 18.
+- Covered by [Matching](../design/compositions/Matching.md), line 21.
+
+```reaction
+when Sessioning.use (session, subject: viewer), asked by Matching.Choose
+at the flow's settlement frontier
+where
+  earlier, RequestBoundary.request (bio, handle, interested, path: "/match/choose", requestId, session)
+  no view "the available match card at (handle) for (viewer) with (bio)" with (bio, handle, viewer)
+then
+  RequestBoundary.respond (error: "MATCH_CARD_UNAVAILABLE", requestId)
+```
+
+### Matching.Screen
+
+Authored path: `Matching.Screen`.
+- Covered by [Matching](../design/compositions/Matching.md), line 3.
+- Covered by [Matching](../design/compositions/Matching.md), line 17.
+
+```reaction
+when RequestBoundary.request (path: "/match/screen", requestId, session)
+then
+  Sessioning.use (session)
+```
+
+### Matching.Screen#2
+
+Authored path: `Matching.Screen`.
+- Covered by [Matching](../design/compositions/Matching.md), line 3.
+- Covered by [Matching](../design/compositions/Matching.md), line 17.
+
+```reaction
+when Sessioning.use (session, subject: viewer), asked by Matching.Screen
+at the flow's settlement frontier
+where
+  earlier, RequestBoundary.request (path: "/match/screen", requestId, session)
+then
+  RequestBoundary.respond (candidates: former "the unreviewed cards for (viewer)" with (viewer), matches: former "the mutual matches with available cards for (viewer)" with (viewer), requestId)
+```
+
 ### Pairings.Tags.Add
 
 Authored path: `Pairings.Tags.Add`.
@@ -2271,6 +2460,8 @@ not listed here have no explicit input contract.
 - `/fandoms/add` — requires `session`, `id`
 - `/fandoms/request` — requires `session`, `name`
 - `/fandoms/search` — requires `session`, `text`
+- `/match/choose` — requires `session`, `handle`, `bio`, `interested`
+- `/match/screen` — requires `session`
 - `/pairings/add` — requires `session`, `characters`
 - `/pairings/suggest` — requires `session`, `text`
 - `/search` — requires `session`, `tags`

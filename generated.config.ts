@@ -27,6 +27,7 @@ export default {
       new URL("./design/compositions/Fandoms.md", import.meta.url),
       new URL("./design/compositions/Pairings.md", import.meta.url),
       new URL("./design/compositions/Discovery.md", import.meta.url),
+      new URL("./design/compositions/Matching.md", import.meta.url),
     ],
   },
 };

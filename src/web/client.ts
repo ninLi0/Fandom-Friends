@@ -10,6 +10,7 @@ import { cardPictureStyles, hideBrokenCardPictures } from "./card-pictures.ts";
 import { button, fill, h } from "./dom.ts";
 import { editorStyles } from "./editor-styles.ts";
 import { editorPage } from "./pages/editor.ts";
+import { matchPage } from "./pages/match.ts";
 import { publicCardPage } from "./pages/public-card.ts";
 import { searchPage } from "./pages/search.ts";
 import { signInPage } from "./pages/sign-in.ts";
@@ -91,7 +92,7 @@ function drawBar() {
   fill(
     bar,
     h("span", { className: "brand", textContent: "Fandom Friends" }),
-    h("nav", { className: "site-nav", ariaLabel: "Pages" }, link("My bios", "/"), link("Find friends", "/search")),
+    h("nav", { className: "site-nav", ariaLabel: "Pages" }, link("My bios", "/"), link("Find friends", "/search"), link("Match", "/match")),
     username
       ? h(
           "span",
@@ -135,6 +136,7 @@ function pageFor(path: string): Page {
   const handle = handleIn(path);
   if (handle !== undefined) return publicCardPage(handle);
   if (!username) return signInPage;
+  if (path === "/match") return matchPage;
   return path === "/search" ? searchPage : editorPage;
 }
 
@@ -143,6 +145,7 @@ function titleFor(path: string): string {
   const handle = handleIn(path);
   if (handle !== undefined) return `@${handle.toLowerCase()} · Fandom Friends`;
   if (!username) return "Fandom Friends";
+  if (path === "/match") return "Match · Fandom Friends";
   return path === "/search" ? "Find friends · Fandom Friends" : "My bios · Fandom Friends";
 }
 

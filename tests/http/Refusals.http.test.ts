@@ -26,7 +26,7 @@ const declared = registrations.flatMap(({ specification }) =>
 const declaredCodes = [...new Set(declared.map(({ code }) => code))];
 
 /** The codes an endpoint answers itself, without any concept refusing. */
-const endpointCodes = ["BIO_NOT_FOUND", "CARD_NOT_FOUND", "PAIRING_NOT_FOUND", "CHARACTER_FANDOM_NOT_FOUND"];
+const endpointCodes = ["BIO_NOT_FOUND", "CARD_NOT_FOUND", "PAIRING_NOT_FOUND", "CHARACTER_FANDOM_NOT_FOUND", "MATCH_CARD_UNAVAILABLE"];
 
 /** The sentence a concept's specification gives a code, as written under design/concepts/. */
 function specificationSentence(concept: string, code: string): string | undefined {

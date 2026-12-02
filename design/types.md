@@ -43,4 +43,7 @@ instantiate Templating with
 instantiate Publishing with
   User is Authenticating.Account
   Item is Drafting.Draft
+
+instantiate Matching with
+  User is Authenticating.Account
 ```

@@ -14,6 +14,16 @@ import { searchInput, searchOutput } from "./validators.ts";
 
 const { Grouping, Publishing, Sessioning, Synonymizing, Tagging } = concepts;
 
+/** The canonical identities of tags applied directly to a bio. */
+export const ExactTag = view(
+  "a canonical tag directly on (bio)",
+  ({ bio }, { main }, { worded }) =>
+    where(
+      Tagging._tagsOf({ item: bio }).is({ tag: worded }),
+      Synonymizing._canonical({ item: worded }).is({ canonical: main }),
+    ),
+);
+
 /**
  * The main tags a bio counts as having. Either one of its tags means that main tag, or one of its tags
  * (under any of its names) lies below a tag that means it.
@@ -21,10 +31,7 @@ const { Grouping, Publishing, Sessioning, Synonymizing, Tagging } = concepts;
 export const CountsAsHaving = view(
   "(bio) counts as having (main)",
   ({ bio }, { main }, { worded, wanted, broader }) => [
-    where(
-      Tagging._tagsOf({ item: bio }).is({ tag: worded }),
-      Synonymizing._canonical({ item: worded }).is({ canonical: main }),
-    ),
+    where(ExactTag({ bio }).is({ main })),
     where(
       Tagging._tagsOf({ item: bio }).is({ tag: worded }),
       Synonymizing._same({ item: worded }).is({ other: wanted }),
@@ -78,6 +85,6 @@ const Search = endpoint(
 );
 
 export const composition = {
-  Matching: { CountsAsHaving, LacksASearchedTag },
+  Matching: { ExactTag, CountsAsHaving, LacksASearchedTag },
   Searching: { Matches, Search },
 };

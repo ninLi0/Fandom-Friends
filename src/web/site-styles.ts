@@ -30,11 +30,11 @@ body:has(.sign-in-page) > #status, body:has(.search-page) > #status { width: min
 .sign-in-page :focus-visible, .search-page :focus-visible { outline: 3px solid #809aff; outline-offset: 3px; }
 
 /* Buttons, shaped like the editor's. */
-.sign-in-page .site-button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 11px 19px; border: 1px solid transparent; border-radius: 10px; font: inherit; font-size: 14px; font-weight: 700; line-height: 1.4; text-decoration: none; cursor: pointer; transition: background .15s ease, border-color .15s ease; }
-.sign-in-page .site-button.primary { background: #234ee8; color: #fff; box-shadow: 0 3px 0 rgba(21, 47, 156, .15); }
-.sign-in-page .site-button.primary:hover { background: #193bc0; }
-.sign-in-page .site-button.secondary { background: #fff; color: #18203b; border-color: #dfe3ef; }
-.sign-in-page .site-button.secondary:hover { border-color: #abb6d2; background: #fafbff; }
+:is(.sign-in-page, .match-page) .site-button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 11px 19px; border: 1px solid transparent; border-radius: 10px; font: inherit; font-size: 14px; font-weight: 700; line-height: 1.4; text-decoration: none; cursor: pointer; transition: background .15s ease, border-color .15s ease; }
+:is(.sign-in-page, .match-page) .site-button.primary { background: #234ee8; color: #fff; box-shadow: 0 3px 0 rgba(21, 47, 156, .15); }
+:is(.sign-in-page, .match-page) .site-button.primary:hover { background: #193bc0; }
+:is(.sign-in-page, .match-page) .site-button.secondary { background: #fff; color: #18203b; border-color: #dfe3ef; }
+:is(.sign-in-page, .match-page) .site-button.secondary:hover { border-color: #abb6d2; background: #fafbff; }
 
 /* Sign in: the form in a panel, with a sample card beside it on a wide screen and below it on a phone. */
 .sign-in-page { display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 440px); justify-content: center; align-items: center; gap: 64px; padding: 56px 42px 72px; }
@@ -50,6 +50,13 @@ body:has(.sign-in-page) > #status, body:has(.search-page) > #status { width: min
 .sign-in-page .actions .site-button { flex: 1 1 150px; }
 .sign-in-page .sign-in-sample { min-width: 0; }
 .sign-in-page .sign-in-sample > p { margin: 0 0 12px; font-size: 13px; font-weight: 650; line-height: 1.5; color: #657087; }
+
+.match-page .match-candidate { max-width: 560px; }
+.match-page .match-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.match-page .match-actions button:disabled { opacity: .6; cursor: wait; }
+.match-page .match-list { margin-top: 36px; }
+.match-page .match-list h2 { margin: 0; font-size: 24px; }
+.match-page .match-list .results { margin-top: 26px; }
 
 /* Search: chosen tags as chips, people as a grid of cards. */
 .search-page { padding: 40px 42px 72px; }
@@ -80,6 +87,6 @@ body:has(.sign-in-page) > #status, body:has(.search-page) > #status { width: min
   body:has(.sign-in-page) > #status, body:has(.search-page) > #status { width: calc(100% - 32px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sign-in-page .site-button { transition: none; }
+  :is(.sign-in-page, .match-page) .site-button { transition: none; }
 }
 `;

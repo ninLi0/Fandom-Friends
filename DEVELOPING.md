@@ -113,6 +113,8 @@ Every call is a `POST` under `/api` with a JSON body. The session is a cookie th
 | `/sharing/open`, `/sharing/close` | | `open` | signed in |
 | `/cards/view` | `handle` | `handle`, `card` | anyone |
 | `/search` | `tags` (a list, may be empty) | `people`: each `handle`, `listedOn`, `card` | signed in |
+| `/match/screen` | | `candidates` and `matches`, each with public cards | signed in |
+| `/match/choose` | `handle`, `bio`, `interested` | `saved` | signed in |
 | `/tags/suggest` | `text`, optional `limit` | `tags`: each `tag`, `name`, `main`, `mainName` | anyone |
 | `/tags/details` | `tag` | `picture`, `parents` | anyone |
 | `/fandoms/search` | `text` | `candidates`: catalog titles, characters, and available picture credits | signed in |
@@ -188,4 +190,4 @@ This app serves its pages and API from one server. The guide's two-server plain-
 - **More curated tags and pictures.** Add curated tags in `src/seed/vocabulary.ts` and optional pictures in `src/seed/pictures.ts`. `tests/seed/Pictures.test.ts` checks that each picture names a real starter tag.
 - **Reporting a card.** The description on a bio is free text and nothing filters it.
 - **The tag list.** A second person should review every name in `src/seed/vocabulary.ts`.
-- **The beta's features.** For You, Pass with undo, private interest with matching, PNG export with copy as text, and account deletion are scheduled in `development-plan.md` and not built.
+- **The beta's features.** For You, Pass undo, PNG export with copy as text, and account deletion are scheduled in `development-plan.md` and not built.

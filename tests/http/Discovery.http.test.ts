@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { rankCandidates } from "../../src/web/match-ranking.ts";
 import type { SeedTag } from "../../src/seed/vocabulary.ts";
 import { startApp, type Answer, type Caller } from "../support/app.ts";
 import { useTestDatabase } from "../support/database.ts";
@@ -793,5 +794,121 @@ describe("how long a search takes", () => {
 
     expect(answer.status).toBe(200);
     expect(handles(answer).sort()).toEqual(["person1-page", "person2-page", "person3-page", "person4-page"]);
+  });
+});
+
+describe("mutual matching", () => {
+  function choose(viewer: Person, target: Person, interested: boolean) {
+    return viewer.call("/match/choose", { handle: target.handle, bio: target.bio, interested });
+  }
+
+  test("one-sided interest stays private and both accounts see exactly one mutual match", async () => {
+    const app = await startApp(database());
+    const alice = await openToNewFriends(app, "alice", ["Fern"]);
+    const bob = await openToNewFriends(app, "bob", ["Frieren"]);
+    const aliceBefore = await done(alice.call("/match/screen"));
+    const bobBefore = await done(bob.call("/match/screen"));
+    expect(aliceBefore.candidates.map(({ handle }: Person) => handle)).toEqual([bob.handle]);
+    expect(bobBefore.candidates.map(({ handle }: Person) => handle)).toEqual([alice.handle]);
+    expect(aliceBefore.matches).toEqual([]);
+    expect(bobBefore.matches).toEqual([]);
+
+    expect(await done(choose(alice, bob, true))).toEqual({ saved: true });
+    expect(await done(alice.call("/match/screen"))).toEqual({ candidates: [], matches: [] });
+    expect(await done(bob.call("/match/screen"))).toEqual(bobBefore);
+
+    const repeated = await Promise.all([
+      choose(bob, alice, true), choose(bob, alice, true), choose(alice, bob, true),
+    ]);
+    expect(repeated.map(({ status, body }) => [status, body])).toEqual([
+      [200, { saved: true }], [200, { saved: true }], [200, { saved: true }],
+    ]);
+
+    const alicePublic = await done(app.visitor("/cards/view", { handle: alice.handle }));
+    const bobPublic = await done(app.visitor("/cards/view", { handle: bob.handle }));
+    expect(await done(alice.call("/match/screen"))).toEqual({ candidates: [], matches: [bobPublic] });
+    expect(await done(bob.call("/match/screen"))).toEqual({ candidates: [], matches: [alicePublic] });
+    expect(await database().collection("matching.pairs").countDocuments()).toBe(1);
+
+    await done(bob.call("/sharing/close"));
+    expect(await done(alice.call("/match/screen"))).toEqual({ candidates: [], matches: [] });
+    await done(bob.call("/sharing/open"));
+    expect(await done(alice.call("/match/screen"))).toEqual({ candidates: [], matches: [bobPublic] });
+  });
+
+  test("Pass advances in listing order and ineligible cards cannot receive choices", async () => {
+    let now = at("12:00");
+    const app = await startApp(database(), { clock: () => now });
+    const alice = await openToNewFriends(app, "alice");
+    const older = await openToNewFriends(app, "older");
+    now = at("12:05");
+    const newer = await openToNewFriends(app, "newer");
+    const closed = await displayingBio(app, "closed");
+    const hidden = await displayingBio(app, "hidden");
+    await done(hidden.call("/sharing/hide"));
+    const candidateHandles = async () =>
+      (await done(alice.call("/match/screen"))).candidates.map(({ handle }: Person) => handle);
+
+    expect(await candidateHandles()).toEqual([newer.handle, older.handle]);
+    expect((await app.visitor("/match/screen")).status).toBe(401);
+    for (const unavailable of [alice, closed, hidden]) {
+      const answer = await choose(alice, unavailable, true);
+      expect(answer.status).toBe(404);
+      expect(answer.body.code).toBe("MATCH_CARD_UNAVAILABLE");
+    }
+
+    await done(choose(alice, newer, false));
+    expect(await candidateHandles()).toEqual([older.handle]);
+    await done(choose(newer, alice, true));
+    await done(choose(alice, newer, true));
+    expect((await done(alice.call("/match/screen"))).matches).toEqual([]);
+    expect((await done(newer.call("/match/screen"))).matches).toEqual([]);
+    expect((await found(app, alice.call)).sort()).toEqual([newer.handle, older.handle].sort());
+  });
+
+  test("ranks by published bio overlap and keeps listing order for ties and zero scores", async () => {
+    let now = at("12:00");
+    const app = await startApp(database(), { clock: () => now });
+    const viewer = await displayingBio(app, "viewer", ["Fern/Stark", "Frieren", "Sketch swaps"]);
+    await saveBio(app, viewer.call, "Private draft", ["Dungeon Meshi"]);
+    const strongest = await openToNewFriends(app, "strongest", ["Fern × Stark"]);
+    const exact = await openToNewFriends(app, "exact", ["Sousou no Frieren"]);
+    const inferred = await openToNewFriends(app, "inferred", ["Fern", "Stark"]);
+    now = at("12:05");
+    const tied = await openToNewFriends(app, "tied", ["Stark"]);
+    const unrelated = await openToNewFriends(app, "unrelated", ["Dungeon Meshi", "Episode discussions"]);
+
+    type Candidate = { handle: string; exactTags: string[]; inferredSeries: string[] };
+    const ranked = async () =>
+      rankCandidates<Candidate>((await done(viewer.call("/match/screen"))).candidates);
+    const frieren = await app.tag("Frieren");
+    const pairing = await app.tag("Fern/Stark");
+    expect((await ranked()).map(({ handle, exactTags, inferredSeries }) => [handle, exactTags, inferredSeries])).toEqual([
+      [strongest.handle, [pairing], [frieren]],
+      [exact.handle, [frieren], []],
+      [tied.handle, [], [frieren]],
+      [inferred.handle, [], [frieren]],
+      [unrelated.handle, [], []],
+    ]);
+
+    await done(choose(viewer, strongest, false));
+    expect((await ranked()).map(({ handle }) => handle)).toEqual([
+      exact.handle, tied.handle, inferred.handle, unrelated.handle,
+    ]);
+
+    await done(viewer.call("/sharing/hide"));
+    const fallback = await ranked();
+    expect(fallback.map(({ handle }) => handle)).toEqual([tied.handle, unrelated.handle, exact.handle, inferred.handle]);
+    expect(fallback.every(({ exactTags, inferredSeries }) => !exactTags.length && !inferredSeries.length)).toBe(true);
+  });
+
+  test("simultaneous first choices create a single mutual pair", async () => {
+    const app = await startApp(database());
+    const alice = await openToNewFriends(app, "alice");
+    const bob = await openToNewFriends(app, "bob");
+    await Promise.all([done(choose(alice, bob, true)), done(choose(bob, alice, true))]);
+    expect((await done(alice.call("/match/screen"))).matches.map(({ handle }: Person) => handle)).toEqual([bob.handle]);
+    expect((await done(bob.call("/match/screen"))).matches.map(({ handle }: Person) => handle)).toEqual([alice.handle]);
+    expect(await database().collection("matching.pairs").countDocuments()).toBe(1);
   });
 });
