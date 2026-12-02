@@ -38,13 +38,13 @@ export function renderCard(card: Pick<PublicCard, 'displayName' | 'note' | 'tagI
   void example;
   const tagsIn = (key: string) => catalog.tags.filter((tag) => tag.category === key && card.tagIds.includes(tag.id));
   const favorites = new Set(card.favoriteTagIds);
-  // The starred tags, in the order the card lists them. Only their pictures show (see card-pictures.ts).
-  const pictured = groups.filter(({ key }) => key !== 'interest')
-    .flatMap(({ key }) => tagsIn(key).filter(({ id }) => favorites.has(id)))
-    .map((tag) => {
-      const artwork = card.artwork?.get(tag.id);
-      return artwork ? { ...tag, picture: artwork.picture } : tag;
-    });
+  const pictureTags = groups.filter(({ key }) => key !== 'interest').flatMap(({ key }) => tagsIn(key));
+  const starred = pictureTags.filter(({ id }) => favorites.has(id));
+  const chosen = starred.length ? starred : pictureTags.filter(({ category }) => category === 'fandom' || category === 'character');
+  const pictured = chosen.map((tag) => {
+    const artwork = card.artwork?.get(tag.id);
+    return artwork ? { ...tag, picture: artwork.picture } : tag;
+  });
   const { layout, palette } = card.look;
   // Any other color the person picked makes a custom edition: the card mixes its paper, ink and foil from it.
   const custom = editionOf(palette) ? null : customCardPalette(palette);

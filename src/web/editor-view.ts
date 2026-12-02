@@ -185,7 +185,7 @@ function renderFields(search: ReturnType<typeof tagSearchView>): string {
   return `<section class="panel editor-intro">
     ${current ? '<p class="editor-public-note">Saving updates your public card.</p>' : ''}
     <div class="field"><label class="field-label" for="display-name">Display name</label><input class="input" id="display-name" data-field="displayName" value="${e(draft.displayName)}" maxlength="60" required autocomplete="nickname"></div><div class="field"><label class="field-label" for="bio-note">A little about you <span class="help-inline">Optional</span></label><textarea class="textarea" id="bio-note" data-field="note" rows="3" maxlength="280" placeholder="Currently thinking about…">${e(draft.note)}</textarea><p class="help-text">Skip sensitive details such as your exact age or location. <span id="note-count">${draft.note.length}</span>/280</p></div>
-    <div class="section-heading"><h2>Your very specific interests</h2><p class="panel-description">Star tags to feature their available artwork at the top of your card.</p></div><div id="editor-tags">${tagSelection(draft.tagIds, 'editor')}</div>
+    <div class="section-heading"><h2>Your very specific interests</h2><p class="panel-description">Fandom and character artwork shows by default. Star tags to show only their artwork.</p></div><div id="editor-tags">${tagSelection(draft.tagIds, 'editor')}</div>
     <div class="tag-picker">
       <label class="field-label" for="editor-search">Find a tag</label>
       <input class="input tag-search" id="editor-search" type="search" maxlength="200" autocomplete="off" placeholder="Try Fern Stark, sketch swaps, or 葬送…" value="${e(tagSearch.query)}" aria-controls="editor-suggestions editor-fandoms">

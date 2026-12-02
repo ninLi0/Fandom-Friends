@@ -124,7 +124,7 @@ export function editionArt(palette: string, banner = false): string {
 }
 
 /**
- * The card's pictures and their credits, arranged for its layout. Each is a starred tag's own picture, series first.
+ * The card's pictures and their credits, arranged for its layout. Series pictures come first.
  * Every picture stands upright, as it was drawn: none is cut into a strip.
  *
  * - "poster": one window on top with up to four pictures.

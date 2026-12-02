@@ -161,7 +161,7 @@ Edits stay in the browser's draft and live preview until **Save bio** or **Save 
 
 Choosing a Wikidata result creates or reuses the shared tag immediately. Saving the bio attaches it to that bio. If a work is missing, **Request a fandom** records it for team review. To see requests in MongoDB, run `db.getCollection("fandomcataloging.requests").find().sort({ requestedAt: 1 })` in the app database. The team can add reviewed titles to the starter vocabulary.
 
-Choose a character result to add it to the bio draft. A fandom result with a reusable Wikimedia Commons picture shows its picture and credit in the picker. Selecting an earlier fandom result again can save its picture to the shared tag. Star a tag on the draft to display its available art on that bio, then save to keep the choice.
+Choose a character result to add it to the bio draft. A fandom result with a reusable Wikimedia Commons picture shows its picture and credit in the picker. Selecting an earlier fandom result again can save its picture to the shared tag. Without stars, the card shows available fandom and character artwork within the layout's picture limit. Star one or more tags to show artwork only for those tags, then save to keep the choice.
 
 Starring an imported fandom or character without artwork opens a Wikimedia Commons image search. **Image** on a starred imported tag opens the picker again. The selected file previews on the draft, and saving verifies its credit and license before attaching it to that bio.
 
