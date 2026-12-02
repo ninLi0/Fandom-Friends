@@ -2,7 +2,7 @@
 import { CARD_COLOR_ROWS, paletteColor, swatchCheckColor } from "../client/color.ts";
 import { catalogPictureCredit, catalogPictureImage } from "./card-pictures.ts";
 import { effectiveLook, escapeHtml as e, renderCard } from "./mvp-card.ts";
-import type { Bio, Catalog, CatalogPicture, Category, Draft, Publication, Tag, User } from "./mvp-types.ts";
+import { canChooseTagArtwork, type Bio, type Catalog, type CatalogPicture, type Category, type Draft, type Publication, type Tag, type User } from "./mvp-types.ts";
 
 export const categories = [
   { id: "fandom", label: "Fandoms" }, { id: "character", label: "Characters" },
@@ -184,7 +184,7 @@ function renderFields(search: ReturnType<typeof tagSearchView>): string {
   return `<section class="panel editor-intro">
     ${current ? '<p class="editor-public-note">Saving updates your public card.</p>' : ''}
     <div class="field"><label class="field-label" for="display-name">Display name</label><input class="input" id="display-name" data-field="displayName" value="${e(draft.displayName)}" maxlength="60" required autocomplete="nickname"></div><div class="field"><label class="field-label" for="bio-note">A little about you <span class="help-inline">Optional</span></label><textarea class="textarea" id="bio-note" data-field="note" rows="3" maxlength="280" placeholder="Currently thinking about…">${e(draft.note)}</textarea><p class="help-text">Skip sensitive details such as your exact age or location. <span id="note-count">${draft.note.length}</span>/280</p></div>
-    <div class="section-heading"><h2>Your very specific interests</h2><p class="panel-description">Star tags to show their pictures on your card when available.</p></div><div id="editor-tags">${tagSelection(draft.tagIds, 'editor')}</div>
+    <div class="section-heading"><h2>Your very specific interests</h2><p class="panel-description">Star tags to feature their available artwork at the top of your card.</p></div><div id="editor-tags">${tagSelection(draft.tagIds, 'editor')}</div>
     <div class="tag-picker">
       <label class="field-label" for="editor-search">Find a tag</label>
       <input class="input tag-search" id="editor-search" type="search" maxlength="200" autocomplete="off" placeholder="Try Fern Stark, sketch swaps, or 葬送…" value="${e(tagSearch.query)}" aria-controls="editor-suggestions editor-fandoms">
@@ -221,9 +221,16 @@ function tagSelection(ids: string[], context: 'editor' | 'discover'): string {
       const id = e(tag.id);
       const name = e(tag.name);
       const starred = favorites.has(tag.id);
+      const star = tag.category === 'interest' ? '' :
+        `<button type="button" class="tag-favorite" data-action="toggle-favorite" data-id="${id}" aria-label="Favorite ${name}" aria-pressed="${starred}"><span aria-hidden="true">${starred ? '★' : '☆'}</span></button>`;
+      const pictureAction = draft.artwork.has(tag.id) || tag.picture ? 'Change image' : 'Find image';
+      const pictureButton = starred && canChooseTagArtwork(tag.id)
+        ? `<button type="button" class="tag-artwork" data-action="choose-tag-picture" data-id="${id}" title="${pictureAction}" aria-label="${pictureAction} for ${name}">Image</button>`
+        : '';
       return `<span class="tag-chip ${tag.category}">
         <span class="tag-chip-name">${name}</span>
-        <button type="button" class="tag-favorite" data-action="toggle-favorite" data-id="${id}" aria-label="Favorite ${name}" aria-pressed="${starred}"><span aria-hidden="true">${starred ? '★' : '☆'}</span></button>
+        ${star}
+        ${pictureButton}
         <button type="button" class="tag-remove" data-action="remove-tag" data-context="${context}" data-id="${id}" aria-label="Remove ${name}"><span aria-hidden="true">×</span></button>
       </span>`;
     }).join('');

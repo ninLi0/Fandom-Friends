@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Find fandoms and characters in an external catalog and collect requests for fandoms it misses.
+Find fandoms, characters, and reusable artwork in external catalogs and collect requests for fandoms they miss.
 
 ## Principle
 
@@ -20,6 +20,10 @@ opaque Aliases
   A list of alternate titles.
 opaque Picture
   A licensed image with its source and credit, or an empty value.
+opaque Artwork
+  A Commons file title and its image, source, and credit.
+opaque ArtworkChoices
+  A list of Wikimedia Commons files with their images, sources, and credits.
 ```
 
 ## State
@@ -57,6 +61,21 @@ lookUpCharacter (id: String) : returns (source: String, name: String, aliases: A
   where the catalog has no character with id
   then
     refuses CHARACTER_NOT_FOUND "This character could not be found in the catalog."
+
+searchPictures (text: String) : returns (pictures: ArtworkChoices)
+  where true
+  then
+    find reusable artwork in Wikimedia Commons matching text
+    returns pictures
+
+lookUpPicture (title: String, target: String) : returns (target: String, artwork: Artwork)
+  where title identifies a reusable image on Wikimedia Commons
+  then
+    read the file's current image, source, and credit
+    returns target, artwork
+  where title does not identify a reusable image on Wikimedia Commons
+  then
+    refuses PICTURE_NOT_FOUND "This Commons image is no longer available for reuse."
 
 request (name: String) : returns (requested: Flag)
   where true

@@ -27,6 +27,8 @@ opaque Characters
   Character identities with stored names and alternate names.
 opaque Picture
   An image with its source and credit, or an empty value.
+opaque Artwork
+  A chosen Commons file title and its image, source, and credit.
 ```
 
 ## State
@@ -40,6 +42,7 @@ a set of Items with
   a favorites set of Tags
 
 Rule: Favorites are a subset of the tags attached to an item. New attachments start unmarked.
+Rule: Each attachment of a sourced fandom or character can have its own artwork for that item.
 Rule: A sourced tag has an external identity and may have alternate names. That identity selects one tag.
 Rule: A sourced character can have an initial parent. Reads and attachment ignore the character until it is published.
 ```
@@ -106,7 +109,7 @@ retire (tag: Tag) : returns (tag: Tag)
     refuses TAG_NOT_FOUND "There is no such tag."
   where tag is known
   then
-    remove tag, and remove it from the tags and favorites of every item
+    remove tag, and remove it and its artwork choice from every item
     returns tag
 
 add (item: Item, tag: Tag) : returns (item: Item, tag: Tag)
@@ -127,7 +130,7 @@ remove (item: Item, tag: Tag) : returns (item: Item, tag: Tag)
     refuses TAG_NOT_ADDED "The item does not have this tag."
   where tag is among item's tags
   then
-    remove tag from item's tags and favorites
+    remove tag from item's tags and favorites and discard its artwork choice
     returns item, tag
 
 setFavorite (item: Item, tag: Tag, favorite: Flag) : returns (item: Item, tag: Tag)
@@ -138,6 +141,15 @@ setFavorite (item: Item, tag: Tag, favorite: Flag) : returns (item: Item, tag: T
   then
     set whether tag is among item's favorites to favorite
     returns item, tag
+
+setArtwork (item: Item, tag: Tag, artwork: Artwork) : returns (item: Item, tag: Tag)
+  where tag is a sourced fandom or character attached to item
+  then
+    save artwork on that attachment
+    returns item, tag
+  where tag is not a sourced fandom or character attached to item
+  then
+    refuses ARTWORK_TAG_UNAVAILABLE "Choose an imported fandom or character attached to this bio."
 ```
 
 ## Queries
@@ -163,12 +175,14 @@ _get (tag: Tag) : optional (name: String)
   answers no row for an unknown tag
 _picture (tag: Tag) : optional (picture: Picture)
   answers the tag's picture when available
+_artworkTarget (item: Item, tag: Tag) : optional (tag: Tag)
+  answers tag when it is a sourced fandom or character attached to item
 _tagsOf (item: Item) : many (tag: Tag, name: String)
   answers the item's tags with their names
   answers no rows when the item has no tags
   orders rows by name ignoring case, then by name, then by tag identity
-_cardTagsOf (item: Item) : many (tag: Tag, name: String, picture: Picture, favorite: Flag)
-  answers the item's tags with their names, pictures, and favorite status, with the same order as the tag list
+_cardTagsOf (item: Item) : many (tag: Tag, name: String, picture: Picture, favorite: Flag, artwork: Artwork | null)
+  answers the item's tags with their names, shared pictures, favorite status, and the artwork chosen for that attachment, with the same order as the tag list
 _itemsWith (tag: Tag) : many (item: Item)
   answers the items that have the tag
   answers no rows for an unknown tag or a tag no item has

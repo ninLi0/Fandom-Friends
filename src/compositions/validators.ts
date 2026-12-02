@@ -8,7 +8,7 @@
  * 1.2.0 (Apache-2.0). See THIRD_PARTY_NOTICES.md.
  */
 import type { EndpointValidator } from "@mit-sdg/sync-engine/boundary";
-import { isCatalogPicture } from "../catalog/picture.ts";
+import { isCatalogArtwork, isCatalogPicture, isCommonsFileTitle } from "../catalog/picture.ts";
 import { mostSearchedTags } from "../computations.ts";
 import { palettes } from "../seed/offered.ts";
 
@@ -97,11 +97,12 @@ export function validCard(value: unknown): boolean {
   const tagsValid = rows(
     value.tags,
     (tag) =>
-      hasOnly(tag, ["tag", "name", "picture", "favorite", "under"]) &&
+      hasOnly(tag, ["tag", "name", "picture", "favorite", "artwork", "under"]) &&
       isString(tag.tag) &&
       isString(tag.name) &&
       nullable(tag.picture, isCatalogPicture) &&
       typeof tag.favorite === "boolean" &&
+      nullable(tag.artwork, isCatalogArtwork) &&
       rows(
         tag.under,
         (broader) =>
@@ -162,6 +163,12 @@ export const bioFavoriteInput = validator(
     hasOnly(value, ["session", "bio", "tag", "favorite"]) && fromCookie(value) && identity(value.bio) && identity(value.tag) &&
     typeof value.favorite === "boolean",
   "bio and tag must be identities, favorite must be true or false, and session must come from the cookie",
+);
+
+export const bioPictureInput = validator(
+  (value) => hasOnly(value, ["session", "bio", "tag", "title"]) && fromCookie(value) &&
+    identity(value.bio) && identity(value.tag) && isCommonsFileTitle(value.title),
+  "select a Wikimedia Commons file for an attached tag on your bio",
 );
 
 export const bioTemplateInput = validator(

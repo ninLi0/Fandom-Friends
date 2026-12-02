@@ -19,6 +19,7 @@ import {
   bioOnlyInput,
   bioOutput,
   bioPaletteInput,
+  bioPictureInput,
   bioRenameInput,
   bioTagInput,
   bioTemplateInput,
@@ -27,7 +28,7 @@ import {
   sessionOnlyInput,
 } from "./validators.ts";
 
-const { Describing, Drafting, Grouping, Publishing, Sessioning, Synonymizing, Tagging, Templating } = concepts;
+const { Describing, Drafting, FandomCataloging, Grouping, Publishing, Sessioning, Synonymizing, Tagging, Templating } = concepts;
 
 /** Holds when the bio is one of the person's saved bios. An unknown bio is nobody's. */
 export const OwnBio = view("(bio) is one of (user)'s saved bios", ({ user, bio }, _outputs, _bindings) =>
@@ -40,18 +41,19 @@ export const OwnBio = view("(bio) is one of (user)'s saved bios", ({ user, bio }
  */
 export const Card = former(
   "the card of (bio)",
-  ({ bio }, { displayName, note, tag, name, picture, favorite, broader, direct, broaderName, template, layout, font, palette }) =>
+  ({ bio }, { displayName, note, tag, name, picture, favorite, artwork, broader, direct, broaderName, template, layout, font, palette }) =>
     where(
       Describing._get({ item: bio }).is({ name: displayName, text: note }),
       whether(Templating._look({ item: bio }).is({ template, layout, font, palette })),
     ).form({
       displayName,
       note,
-      tags: each(Tagging._cardTagsOf({ item: bio }).is({ tag, name, picture, favorite })).form({
+      tags: each(Tagging._cardTagsOf({ item: bio }).is({ tag, name, picture, favorite, artwork })).form({
         tag,
         name,
         picture,
         favorite,
+        artwork,
         under: each(Grouping._above({ item: tag }).is({ broader, direct }))
           .where(Tagging._get({ tag: broader }).is({ name: broaderName }))
           .form({ tag: broader, name: broaderName, direct }),
@@ -247,6 +249,31 @@ const SetFavoriteTag = endpoint(
   { input: { required: ["session", "bio", "tag", "favorite"] }, validators: { input: bioFavoriteInput, output: bioCardOutput } },
 );
 
+const ArtworkTarget = view("the imported tag (tag) stands for on (bio)", ({ bio, tag }, { main }) =>
+  where(Synonymizing._canonical({ item: tag }).is({ canonical: main }), Tagging._artworkTarget({ item: bio, tag: main })),
+).optional();
+
+const SetTagPicture = endpoint(
+  "/bios/tags/picture",
+  ({ session, bio, tag, title, user, main, artwork }) =>
+    receive({ session, bio, tag, title })
+      .then(Sessioning.use({ session }).responds({ subject: user }))
+      .then(
+        where(OwnBio({ user, bio }), ArtworkTarget({ bio, tag }).is({ main }))
+          .then(FandomCataloging.lookUpPicture({ title, target: main }).responds({ artwork }))
+          .then(Tagging.setArtwork({ item: bio, tag: main, artwork }).responds({}))
+          .then(respond({ bio, card: Card({ bio }) }))
+          .named("attached-catalog-tag"),
+        where(OwnBio({ user, bio }), no(ArtworkTarget({ bio, tag })))
+          .then(respond({ error: "ARTWORK_TAG_UNAVAILABLE" }))
+          .named("ineligible-tag"),
+        where(no(OwnBio({ user, bio })))
+          .then(respond({ error: "BIO_NOT_FOUND" }))
+          .named("not-own-bio"),
+      ),
+  { input: { required: ["session", "bio", "tag", "title"] }, validators: { input: bioPictureInput, output: bioCardOutput } },
+);
+
 const ChooseTemplate = endpoint(
   "/bios/look/template",
   ({ session, bio, template, user }) =>
@@ -328,6 +355,6 @@ const ResetLook = endpoint(
 export const composition = {
   Keeping: { OwnBio, Card, SavedBios, LookOverrides, ListBios, StartBio, ViewBio, RenameBio, SetBioDetails },
   Discarding: { DiscardBio, DiscardedBioLosesItsTags, DiscardedBioLosesItsLook, DiscardedBioLosesItsDetails },
-  Tagging: { AddTag, RemoveTag, SetFavoriteTag },
+  Tagging: { AddTag, RemoveTag, SetFavoriteTag, ArtworkTarget, SetTagPicture },
   Styling: { ChooseTemplate, ChooseFont, ChoosePalette, ResetLook },
 };

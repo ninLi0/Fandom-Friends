@@ -1,6 +1,6 @@
 import { endpoint, receive, respond } from "@mit-sdg/sync-engine/boundary";
 import { is, no, view, where } from "@mit-sdg/sync-engine/language";
-import { isCatalogPicture } from "../catalog/picture.ts";
+import { isCatalogArtwork, isCatalogPicture } from "../catalog/picture.ts";
 import { concepts } from "../concepts.ts";
 import { interestsGroup } from "../seed/offered.ts";
 import { fromCookie, hasOnly, record, text, validator } from "./validators.ts";
@@ -39,6 +39,18 @@ const searchOutput = validator(
   "response must contain a list of fandom or character choices",
 );
 
+const pictureSearchInput = validator(
+  (value) => hasOnly(value, ["session", "text"]) && fromCookie(value) &&
+    text(value.text, 200) && value.text.trim().length > 0,
+  "enter an image search of up to 200 characters",
+);
+
+const pictureSearchOutput = validator(
+  (value) => hasOnly(value, ["pictures"]) && Array.isArray(value.pictures) &&
+    value.pictures.length <= 12 && value.pictures.every(isCatalogArtwork),
+  "response must contain available Wikimedia Commons pictures and their credits",
+);
+
 function sharedTag(value: unknown): boolean {
   return record(value) && hasOnly(value, ["tag", "name", "main", "mainName"]) &&
     typeof value.tag === "string" && typeof value.name === "string" &&
@@ -70,6 +82,16 @@ const Search = endpoint(
       .then(FandomCataloging.search({ text }).responds({ candidates }))
       .then(respond({ candidates })),
   { input: { required: ["session", "text"] }, validators: { input: titleInput("text"), output: searchOutput } },
+);
+
+const SearchPictures = endpoint(
+  "/fandoms/pictures/search",
+  ({ session, text, pictures }) =>
+    receive({ session, text })
+      .then(Sessioning.use({ session }).responds({}))
+      .then(FandomCataloging.searchPictures({ text }).responds({ pictures }))
+      .then(respond({ pictures })),
+  { input: { required: ["session", "text"] }, validators: { input: pictureSearchInput, output: pictureSearchOutput } },
 );
 
 const Add = endpoint(
@@ -127,4 +149,4 @@ const Request = endpoint(
   { input: { required: ["session", "name"] }, validators: { input: titleInput("name"), output: requestOutput } },
 );
 
-export const composition = { Catalog: { Search, Add, Request }, Characters: { FandomTag, AddCharacter } };
+export const composition = { Catalog: { Search, Add, Request, SearchPictures }, Characters: { FandomTag, AddCharacter } };

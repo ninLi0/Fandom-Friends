@@ -14,7 +14,7 @@ A person [lists their saved bios](reaction:Bios.Keeping.ListBios), which are
 [rename it](reaction:Bios.Keeping.RenameBio), and
 [open it](reaction:Bios.Keeping.ViewBio) to see its name and
 [its card](former:Bios.Keeping.Card) with its public display name and note, the bio's tags with
-their favorite status and any catalog pictures, the broader tags each one lies under, and the look in effect. The editor's preview, the public page, and
+their favorite status, any shared catalog pictures, and artwork chosen for this bio, the broader tags each one lies under, and the look in effect. The editor's preview, the public page, and
 a search result all show this same card.
 
 Opening an owned bio also returns [its own font and palette overrides](former:Bios.Keeping.LookOverrides), each
@@ -53,12 +53,15 @@ A person [adds a tag](reaction:Bios.Tagging.AddTag) to a bio or
 For each operation, the tag they picked
 is first replaced by the main tag it stands for, so picking "Sousou no Frieren"
 adds "Frieren", and a bio only ever holds main tags. Favorite status belongs to
-one bio's attachment. Each operation answers with the updated card.
+one bio's attachment. The owner can also [choose artwork](reaction:Bios.Tagging.SetTagPicture)
+for an [attached imported fandom or character](view:Bios.Tagging.ArtworkTarget). The server verifies the Commons file
+before saving its current image and credit on the attachment. Each operation answers with the updated card.
 
 ```endpoints
 Bios.Tagging.AddTag at /bios/tags/add
 Bios.Tagging.RemoveTag at /bios/tags/remove
 Bios.Tagging.SetFavoriteTag at /bios/tags/favorite
+Bios.Tagging.SetTagPicture at /bios/tags/picture
 ```
 
 A bio shows the default template until its owner

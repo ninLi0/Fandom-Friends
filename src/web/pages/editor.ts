@@ -8,7 +8,8 @@ import type { Page } from "../client.ts";
 import { h } from "../dom.ts";
 import { categories, editorView, pairingChoiceKey, renderEditorPreview, tagSearchView, type EditorTagSearch } from "../editor-view.ts";
 import { effectiveLook, escapeHtml } from "../mvp-card.ts";
-import { isSourcedCharacter, isSourcedFandom, isSourcedPairing, type Bio, type Catalog, type Category, type Draft, type Publication, type Tag, type User } from "../mvp-types.ts";
+import { canChooseTagArtwork, isSourcedCharacter, isSourcedFandom, isSourcedPairing, type Bio, type Catalog, type Category, type Draft, type Publication, type Tag, type User } from "../mvp-types.ts";
+import { chooseTagPicture } from "../picture-picker.ts";
 
 type BioID = SavedBio["bio"];
 type TagID = Suggestion["tag"];
@@ -86,12 +87,12 @@ export const editorPage: Page = (context) => {
   }, { signal: lifetime.signal });
 
   function newDraft(): Draft {
-    return { id: null, name: bios.length ? "Untitled bio" : "My first bio", displayName: user.username, note: "", tagIds: [], favoriteTagIds: [], templateId: catalog.templates[0]!.id, font: null, palette: null };
+    return { id: null, name: bios.length ? "Untitled bio" : "My first bio", displayName: user.username, note: "", tagIds: [], favoriteTagIds: [], artwork: new Map(), templateId: catalog.templates[0]!.id, font: null, palette: null };
   }
 
   function fromBio(bio: Bio): Draft {
     return { id: bio.id, name: bio.name, displayName: bio.displayName, note: bio.note, tagIds: [...bio.tagIds],
-      favoriteTagIds: [...bio.favoriteTagIds], templateId: bio.templateId, font: bio.font, palette: bio.palette };
+      favoriteTagIds: [...bio.favoriteTagIds], artwork: new Map(bio.artwork), templateId: bio.templateId, font: bio.font, palette: bio.palette };
   }
 
   function fromViewed(viewed: Viewed): Bio {
@@ -100,12 +101,13 @@ export const editorPage: Page = (context) => {
     const templateId = currentTemplate;
     return { id: bio, name, displayName: card.displayName, note: card.note, tagIds: card.tags.map((tag) => tag.tag),
       favoriteTagIds: card.tags.filter(({ favorite }) => favorite).map(({ tag }) => tag),
+      artwork: new Map(card.tags.flatMap(({ tag, artwork }) => artwork ? [[tag, artwork] as const] : [])),
       templateId, font: overrides.font, palette: overrides.palette,
       look: effectiveLook({ templateId, font: overrides.font, palette: overrides.palette }, catalog), updatedAt: "" };
   }
 
   function tagFromSuggestion({ main, mainName }: Suggestion, knownParents?: string[]): Tag {
-    // Keep parent names so the card can show a pairing's character pictures.
+    // Parent names identify starter tag categories and support pairing suggestions.
     const inferredPairingParents = () => mainName.includes("/")
       ? suggestPairings(mainName).find(({ name }) => name === mainName)?.characters : undefined;
     const parents = knownParents ?? (isSourcedFandom(main) || isSourcedCharacter(main)
@@ -516,12 +518,34 @@ export const editorPage: Page = (context) => {
     render("card-color-toggle");
   }
 
+  function focusTagAction(action: "toggle-favorite" | "choose-tag-picture", id: string) {
+    root.querySelector<HTMLButtonElement>(`[data-action="${action}"][data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
+  }
+
+  async function findTagArtwork(tag: Tag, returnTo: "toggle-favorite" | "choose-tag-picture") {
+    const active = draft;
+    if (!active) return;
+    const selected = await chooseTagPicture({
+      name: tag.name,
+      query: tag.name.replace(/\s+\([^()]+\)$/u, ""),
+      signal: lifetime.signal,
+      search: async (text) => (await answer(api.fandoms.pictures.search({ text }))).pictures,
+    });
+    if (draft !== active || lifetime.signal.aborted) return;
+    if (selected) {
+      active.artwork.set(tag.id, selected);
+      dirty = true;
+      updateEditor(true, false);
+    }
+    focusTagAction(returnTo, tag.id);
+  }
+
   /** Keep the original explicit Save workflow; API calls happen only after Save or Publish. */
   async function save(asNew = false): Promise<Bio> {
     if (!draft) throw new Error("Choose a bio first.");
     if (!draft.name.trim() || !draft.displayName.trim()) throw new Error("Give your bio a saved name and a display name first.");
     if (draft.name.length > maxBioNameLength || draft.displayName.length > 60 || draft.note.length > 280) throw new Error("Check the length of your bio fields.");
-    const input = { ...draft, tagIds: [...draft.tagIds], favoriteTagIds: [...draft.favoriteTagIds] };
+    const input = { ...draft, tagIds: [...draft.tagIds], favoriteTagIds: [...draft.favoriteTagIds], artwork: new Map(draft.artwork) };
     // The alpha's Drafting concept requires unique saved names. A copy keeps a distinct private name.
     if (asNew && !pendingSaveID && bios.some((bio) => bio.name === input.name)) {
       let number = 1;
@@ -542,16 +566,21 @@ export const editorPage: Page = (context) => {
     const before = await answer(api.bios.view({ bio }));
     if (before?.name !== input.name) await answer(api.bios.rename({ bio, name: input.name }));
     await answer(api.bios.details({ bio, displayName: input.displayName, note: input.note }));
-    const previous = new Map(before.card.tags.map(({ tag, favorite }) => [tag, favorite]));
+    const previous = new Map(before.card.tags.map((entry) => [entry.tag, entry]));
     const favorites = new Set(input.favoriteTagIds);
     for (const tag of previous.keys()) {
       if (!input.tagIds.includes(tag)) await answer(api.bios.tags.remove({ bio, tag }));
     }
     for (const id of input.tagIds) {
       const tag = id as TagID;
-      if (!previous.has(tag)) await answer(api.bios.tags.add({ bio, tag }));
+      const oldTag = previous.get(tag);
+      if (!oldTag) await answer(api.bios.tags.add({ bio, tag }));
       const favorite = favorites.has(id);
-      if (favorite !== (previous.get(tag) ?? false)) await answer(api.bios.tags.favorite({ bio, tag, favorite }));
+      const artwork = input.artwork.get(id);
+      if (favorite && artwork && artwork.title !== oldTag?.artwork?.title) {
+        await answer(api.bios.tags.picture({ bio, tag, title: artwork.title }));
+      }
+      if (favorite !== (oldTag?.favorite ?? false)) await answer(api.bios.tags.favorite({ bio, tag, favorite }));
     }
     if (before?.card.look.template !== input.templateId) await answer(api.bios.look.template({ bio, template: input.templateId as TemplateID }));
     if (before?.overrides.font !== input.font || before?.overrides.palette !== input.palette) {
@@ -612,13 +641,23 @@ export const editorPage: Page = (context) => {
       return;
     }
     if (name === "toggle-favorite") {
-      if (!draft.tagIds.includes(id)) return;
-      draft.favoriteTagIds = draft.favoriteTagIds.includes(id)
+      const tag = catalog.tags.find((tag) => tag.id === id);
+      if (!tag || tag.category === "interest" || !draft.tagIds.includes(id)) return;
+      const wasFavorite = draft.favoriteTagIds.includes(id);
+      draft.favoriteTagIds = wasFavorite
         ? draft.favoriteTagIds.filter((tag) => tag !== id)
         : [...draft.favoriteTagIds, id];
       dirty = true;
       updateEditor(true, false);
-      root.querySelector<HTMLButtonElement>(`[data-action="toggle-favorite"][data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
+      focusTagAction("toggle-favorite", id);
+      if (!wasFavorite && canChooseTagArtwork(id) && !tag.picture && !draft.artwork.has(id)) {
+        await findTagArtwork(tag, "toggle-favorite");
+      }
+      return;
+    }
+    if (name === "choose-tag-picture") {
+      const tag = catalog.tags.find((tag) => tag.id === id);
+      if (tag && canChooseTagArtwork(id) && draft.favoriteTagIds.includes(id)) await findTagArtwork(tag, "choose-tag-picture");
       return;
     }
     if (name === "add-pairing") return addPairing(id);

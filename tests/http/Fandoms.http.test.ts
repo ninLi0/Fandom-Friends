@@ -19,6 +19,16 @@ const fandomCatalog: FandomCatalog = {
   },
 };
 
+const commonsArtwork = {
+  title: "File:Fan event.jpg",
+  picture: {
+    url: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Fan_event.jpg/250px-Fan_event.jpg",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Fan_event.jpg",
+    credit: "Example artist · CC BY-SA 4.0",
+    license: "https://creativecommons.org/licenses/by-sa/4.0/",
+  },
+};
+
 test("search is read-only and a confirmed fandom can be shared and found by an alias", async () => {
   const app = await startApp(database(), { fandomCatalog });
   const alice = await app.person("alice");
@@ -168,6 +178,90 @@ test("an attributed picture from a reselected fandom appears on its existing car
   candidate = { ...fandom, picture: { ...picture, url: "https://example.com/unverified.jpg" } };
   expect((await alice("/fandoms/search", { text: fandom.name })).body.candidates[0].picture).toBeNull();
   expect((await alice("/fandoms/add", { id: fandom.id })).body.picture).toEqual(picture);
+});
+
+test("Commons picture search requires sign-in and returns the reusable choices", async () => {
+  const searches: string[] = [];
+  const app = await startApp(database(), {
+    fandomCatalog: {
+      ...fandomCatalog,
+      async searchPictures(text) {
+        searches.push(text);
+        return [commonsArtwork, {
+          ...commonsArtwork,
+          picture: { ...commonsArtwork.picture, url: "https://example.com/unverified.jpg" },
+        }];
+      },
+    },
+  });
+  const path = "/fandoms/pictures/search";
+  expect((await app.visitor(path, { text: "Genshin Impact" })).status).toBe(401);
+  const alice = await app.person("alice");
+  expect((await alice(path, { text: " " })).status).toBe(400);
+  const results = await alice(path, { text: " Genshin Impact " });
+  expect(results.status).toBe(200);
+  expect(results.body).toEqual({ pictures: [commonsArtwork] });
+  expect(searches).toEqual(["Genshin Impact"]);
+});
+
+test("verified Commons pictures stay on one bio's imported tag attachments", async () => {
+  const character: FandomCandidate = {
+    id: "Q8910", name: "Gandalf", kind: "character", description: "fictional wizard", aliases: [],
+  };
+  const lookups: string[] = [];
+  const app = await startApp(database(), {
+    fandomCatalog: {
+      ...fandomCatalog,
+      async get(id) { return [fandom, character].find((entry) => entry.id === id); },
+      async getPicture(title) {
+        lookups.push(title);
+        return title === commonsArtwork.title ? commonsArtwork.picture : undefined;
+      },
+    },
+  });
+  const alice = await app.person("alice");
+  const bob = await app.person("bob");
+  const { bio } = (await alice("/bios/start", { name: "My bio" })).body;
+  const other = (await bob("/bios/start", { name: "Another bio" })).body.bio;
+  const work = (await alice("/fandoms/add", { id: fandom.id })).body.tag.main;
+  const person = (await alice("/characters/add", { id: character.id })).body.tag.main;
+  const starter = await app.tag("Frieren");
+  const path = "/bios/tags/picture";
+  const choice = { bio, tag: work, title: commonsArtwork.title };
+
+  expect((await app.visitor(path, choice)).status).toBe(401);
+  expect((await bob(path, choice)).body.code).toBe("BIO_NOT_FOUND");
+  expect((await alice(path, choice)).body.code).toBe("ARTWORK_TAG_UNAVAILABLE");
+  expect((await alice("/bios/tags/add", { bio, tag: starter })).status).toBe(200);
+  expect((await alice(path, { ...choice, tag: starter })).body.code).toBe("ARTWORK_TAG_UNAVAILABLE");
+  expect(lookups).toEqual([]);
+
+  for (const tag of [work, person]) {
+    expect((await alice("/bios/tags/add", { bio, tag })).status).toBe(200);
+    expect((await bob("/bios/tags/add", { bio: other, tag })).status).toBe(200);
+  }
+  expect((await alice(path, { ...choice, title: "https://example.com/photo.jpg" })).status).toBe(400);
+  expect((await alice(path, { ...choice, picture: commonsArtwork.picture })).status).toBe(400);
+  expect((await alice(path, { ...choice, title: "File:Missing.jpg" })).body.code).toBe("PICTURE_NOT_FOUND");
+  expect((await alice("/bios/tags/favorite", { bio, tag: work, favorite: true })).status).toBe(200);
+  expect((await alice(path, choice)).status).toBe(200);
+  const saved = await alice(path, { ...choice, tag: person });
+  expect(saved.status).toBe(200);
+  expect(saved.body.card.tags).toEqual(expect.arrayContaining([
+    expect.objectContaining({ tag: work, favorite: true, picture: null, artwork: commonsArtwork }),
+    expect.objectContaining({ tag: person, favorite: false, picture: null, artwork: commonsArtwork }),
+  ]));
+  expect(lookups).toEqual(["File:Missing.jpg", commonsArtwork.title, commonsArtwork.title]);
+
+  const otherCard = (await bob("/bios/view", { bio: other })).body.card;
+  expect(otherCard.tags.map(({ artwork }: { artwork: unknown }) => artwork)).toEqual([null, null]);
+  expect((await app.visitor("/tags/details", { tag: work })).body.picture).toBeNull();
+  expect((await alice("/sharing/claim", { handle: "artwork-fan" })).status).toBe(200);
+  expect((await alice("/sharing/display", { bio })).status).toBe(200);
+  expect((await app.visitor("/cards/view", { handle: "artwork-fan" })).body.card).toEqual(saved.body.card);
+  expect((await alice("/bios/tags/remove", { bio, tag: work })).status).toBe(200);
+  const added = await alice("/bios/tags/add", { bio, tag: work });
+  expect(added.body.card.tags).toContainEqual(expect.objectContaining({ tag: work, artwork: null, favorite: false }));
 });
 
 test("fandom actions require sign-in and missing fandom requests are deduplicated", async () => {

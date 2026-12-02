@@ -1,10 +1,11 @@
 import type { Collection, Db } from "mongodb";
-import { isCatalogPicture } from "../../catalog/picture.ts";
+import { isCatalogArtwork, isCatalogPicture } from "../../catalog/picture.ts";
 import type { FandomCandidate, FandomCatalog } from "../../catalog/wikidata.ts";
 import { isDuplicateKey } from "../../storage/mongo.ts";
 
 export class FandomNotFound extends Error {}
 export class CharacterNotFound extends Error {}
+export class PictureNotFound extends Error {}
 
 interface FandomRequest {
   _id: string;
@@ -49,6 +50,18 @@ export class FandomCataloging {
       throw new CharacterNotFound("This character could not be found in the catalog.");
     }
     return { source: `wikidata-character:${candidate.id}`, ...names, qualifier: "character" };
+  }
+
+  async searchPictures({ text }: { text: string }) {
+    const pictures = await this.catalog.searchPictures?.(text.trim()) ?? [];
+    return { pictures: pictures.filter(isCatalogArtwork).slice(0, 12) };
+  }
+
+  async lookUpPicture({ title, target }: { title: string; target: string }) {
+    const picture = await this.catalog.getPicture?.(title);
+    const artwork = { title, picture };
+    if (!isCatalogArtwork(artwork)) throw new PictureNotFound("This Commons image is no longer available for reuse.");
+    return { target, artwork };
   }
 
   async request({ name }: { name: string }) {

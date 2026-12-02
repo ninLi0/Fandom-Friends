@@ -101,6 +101,7 @@ Every call is a `POST` under `/api` with a JSON body. The session is a cookie th
 | `/bios/discard` | `bio` | `bio` | the bio's owner |
 | `/bios/tags/add`, `/bios/tags/remove` | `bio`, `tag` | `bio`, `card` | the bio's owner |
 | `/bios/tags/favorite` | `bio`, `tag`, `favorite` | `bio`, `card` | the bio's owner |
+| `/bios/tags/picture` | `bio`, `tag`, Commons file `title` | `bio`, `card` | the bio's owner |
 | `/bios/look/template` | `bio`, `template` | `bio`, `card` | the bio's owner |
 | `/bios/look/font` | `bio`, `font` | `bio`, `card` | the bio's owner |
 | `/bios/look/palette` | `bio`, `palette` | `bio`, `card` | the bio's owner |
@@ -118,6 +119,7 @@ Every call is a `POST` under `/api` with a JSON body. The session is a cookie th
 | `/tags/suggest` | `text`, optional `limit` | `tags`: each `tag`, `name`, `main`, `mainName` | anyone |
 | `/tags/details` | `tag` | `picture`, `parents` | anyone |
 | `/fandoms/search` | `text` | `candidates`: catalog titles, characters, and available picture credits | signed in |
+| `/fandoms/pictures/search` | `text` | `pictures`: each Commons file `title` and credited `picture` | signed in |
 | `/fandoms/add` | Wikidata `id` | `tag`, `picture` | signed in |
 | `/characters/add` | Wikidata `id`, optional `fandomTag` | `tag`, `fandomTag` | signed in |
 | `/fandoms/request` | `name` | `requested` | signed in |
@@ -125,7 +127,7 @@ Every call is a `POST` under `/api` with a JSON body. The session is a cookie th
 | `/pairings/add` | `characters`: two canonical character names | `tag`: the shared pairing tag | signed in |
 | `/templates/list` | | `templates` | anyone |
 
-A `card` contains `displayName`, `note`, `tags` (each with `name`, `favorite`, `picture`, and the broader tags it lies `under`), and `look` (`template`, `layout`, `font`, `palette`). The owner's `overrides` distinguish chosen font/palette values from a template's defaults.
+A `card` contains `displayName`, `note`, `tags` (each with `name`, `favorite`, default `picture`, per-bio `artwork`, and the broader tags it lies `under`), and `look` (`template`, `layout`, `font`, `palette`). The owner's `overrides` distinguish chosen font/palette values from a template's defaults.
 
 A refused request answers with a status of 400, 401, 404, or 409 and a body like this. Show `detail` to the person as it is.
 
@@ -161,6 +163,8 @@ Choosing a Wikidata result creates or reuses the shared tag immediately. Saving 
 
 Choose a character result to add it to the bio draft. A fandom result with a reusable Wikimedia Commons picture shows its picture and credit in the picker. Selecting an earlier fandom result again can save its picture to the shared tag. Star a tag on the draft to display its available art on that bio, then save to keep the choice.
 
+Starring an imported fandom or character without artwork opens a Wikimedia Commons image search. **Image** on a starred imported tag opens the picker again. The selected file previews on the draft, and saving verifies its credit and license before attaching it to that bio.
+
 Typing two character names such as `Fern Stark` suggests `Fern/Stark`. Both starter and imported characters work. Choosing a pairing creates the shared tag if needed and places it under both characters. The same tag works in discovery once the bio is saved and listed.
 
 A bio's saved name stays private; its display name and note are what other people see. Saved names must be unique, so **Save as new** gives a copy with the same name a `(copy)` suffix. A bio keeps its look until its owner changes it. Saving calls one endpoint per change; if a request fails midway, the draft stays unsaved, and the next save reads the server's current state before retrying.
@@ -186,7 +190,7 @@ This app serves its pages and API from one server. The guide's two-server plain-
 
 ## What is left after the alpha
 
-- **Stars and a person's own pictures.** Both are in `user-journey.md` and neither is built. Cards show pictures already, but they come from the tag, not from the person (see `src/seed/pictures.ts`).
+- **Personal picture uploads.** Bios use catalog and Wikimedia Commons artwork for tags.
 - **More curated tags and pictures.** Add curated tags in `src/seed/vocabulary.ts` and optional pictures in `src/seed/pictures.ts`. `tests/seed/Pictures.test.ts` checks that each picture names a real starter tag.
 - **Reporting a card.** The description on a bio is free text and nothing filters it.
 - **The tag list.** A second person should review every name in `src/seed/vocabulary.ts`.
