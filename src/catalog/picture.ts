@@ -1,4 +1,16 @@
-import type { CatalogPicture } from "./wikidata.ts";
+import { commonsFileTitle, type CatalogPicture } from "./commons.ts";
+
+export type CatalogArtwork = { title: string; picture: CatalogPicture };
+
+export function isCommonsFileTitle(value: unknown): value is string {
+  return typeof value === "string" && value.startsWith("File:") && commonsFileTitle(value.slice(5)) === value;
+}
+
+export function isCatalogArtwork(value: unknown): value is CatalogArtwork {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const artwork = value as Record<string, unknown>;
+  return Object.keys(artwork).length === 2 && isCommonsFileTitle(artwork.title) && isCatalogPicture(artwork.picture);
+}
 
 function isHttpsAt(value: unknown, hostname: string, path: RegExp): boolean {
   if (typeof value !== "string" || value.length > 2_048) return false;

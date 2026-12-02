@@ -5,7 +5,10 @@ export type CatalogPicture = {
   license?: string;
 };
 
+export type CommonsPictureResult = { title: string; picture: CatalogPicture };
+
 type Fetch = (url: URL, init: RequestInit) => Promise<Response>;
+type SearchOptions = { fetch?: Fetch; userAgent?: string; signal?: AbortSignal };
 type Metadata = { value?: string };
 type ImageInfo = {
   url?: string;
@@ -17,14 +20,18 @@ type ImageInfo = {
 };
 type TitleChange = { from: string; to: string };
 type CommonsReply = {
+  error?: unknown;
   query?: {
     normalized?: TitleChange[];
     redirects?: TitleChange[];
-    pages?: { title: string; imageinfo?: ImageInfo[] }[];
+    pages?: { title: string; index?: number; imageinfo?: ImageInfo[] }[];
   };
 };
 
 const endpoint = "https://commons.wikimedia.org/w/api.php";
+const defaultUserAgent = "FandomFriends/0.1 (https://github.com/ninLi0/Fandom-Friends)";
+const requestTimeoutMs = 5_000;
+const searchResultLimit = 12;
 const imageMimes = new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "image/svg+xml"]);
 const publicDomain = /^(?:public domain(?: mark)?(?: 1\.0)?|cc0(?: 1\.0)?)$/iu;
 const creativeCommons = /^CC (BY(?:-SA)?) (1\.0|2\.[05]|3\.0|4\.0)(?: (?:International|Unported|Generic))?$/iu;
@@ -85,6 +92,49 @@ function pictureFrom(image: ImageInfo): CatalogPicture | undefined {
   return { url: url.href, sourceUrl: sourceUrl.href, credit, ...(license ? { license } : {}) };
 }
 
+async function queryImages(
+  parameters: Record<string, string>,
+  request: Fetch,
+  userAgent: string,
+  signal: AbortSignal,
+): Promise<CommonsReply["query"]> {
+  const url = new URL(endpoint);
+  url.search = new URLSearchParams({
+    action: "query",
+    prop: "imageinfo",
+    iiprop: "url|mime|thumbmime|extmetadata",
+    iiurlwidth: "250",
+    iiextmetadatafilter: "Artist|Attribution|LicenseShortName|LicenseUrl",
+    format: "json",
+    formatversion: "2",
+    ...parameters,
+  }).toString();
+  const response = await request(url, { headers: { "User-Agent": userAgent, Accept: "application/json" }, signal });
+  if (!response.ok) throw new Error(`Wikimedia Commons responded with HTTP ${response.status}.`);
+  const reply = await response.json() as CommonsReply | null;
+  if (!reply || typeof reply !== "object" || reply.error !== undefined) {
+    throw new Error("Wikimedia Commons returned an unsuccessful response.");
+  }
+  return reply.query;
+}
+
+async function lookupPictures(titles: string[], request: Fetch, userAgent: string, signal: AbortSignal) {
+  const pictures = new Map<string, CatalogPicture>();
+  if (titles.length === 0) return pictures;
+  const query = await queryImages({ titles: titles.join("|"), redirects: "1" }, request, userAgent, signal);
+  const pages = new Map(query?.pages?.map(({ title, imageinfo }) => [title, imageinfo?.[0]]));
+  const normalized = new Map(query?.normalized?.map(({ from, to }) => [from, to]));
+  const redirects = new Map(query?.redirects?.map(({ from, to }) => [from, to]));
+
+  for (const requested of titles) {
+    const canonical = normalized.get(requested) ?? requested;
+    const image = pages.get(redirects.get(canonical) ?? canonical);
+    const picture = image && pictureFrom(image);
+    if (picture) pictures.set(requested, picture);
+  }
+  return pictures;
+}
+
 /** Fetches reusable thumbnails and their attribution in one request. Images are optional. */
 export async function commonsPictures(
   titles: string[],
@@ -92,37 +142,49 @@ export async function commonsPictures(
   userAgent: string,
   signal: AbortSignal,
 ): Promise<Map<string, CatalogPicture>> {
-  const pictures = new Map<string, CatalogPicture>();
-  if (titles.length === 0) return pictures;
-
   try {
-    const url = new URL(endpoint);
-    url.search = new URLSearchParams({
-      action: "query",
-      prop: "imageinfo",
-      iiprop: "url|mime|thumbmime|extmetadata",
-      iiurlwidth: "250",
-      iiextmetadatafilter: "Artist|Attribution|LicenseShortName|LicenseUrl",
-      titles: titles.join("|"),
-      redirects: "1",
-      format: "json",
-      formatversion: "2",
-    }).toString();
-    const response = await request(url, { headers: { "User-Agent": userAgent, Accept: "application/json" }, signal });
-    if (!response.ok) return pictures;
-    const { query } = await response.json() as CommonsReply;
-    const pages = new Map(query?.pages?.map(({ title, imageinfo }) => [title, imageinfo?.[0]]));
-    const normalized = new Map(query?.normalized?.map(({ from, to }) => [from, to]));
-    const redirects = new Map(query?.redirects?.map(({ from, to }) => [from, to]));
-
-    for (const requested of titles) {
-      const canonical = normalized.get(requested) ?? requested;
-      const image = pages.get(redirects.get(canonical) ?? canonical);
-      const picture = image && pictureFrom(image);
-      if (picture) pictures.set(requested, picture);
-    }
+    return await lookupPictures(titles, request, userAgent, signal);
   } catch {
     // A failed image lookup should still leave the corresponding catalog results available.
+    return new Map();
   }
-  return pictures;
+}
+
+function normalizedPictureTitle(title: string): string | undefined {
+  if (!/^File:/iu.test(title)) return undefined;
+  return commonsFileTitle(title.slice(5));
+}
+
+/** Searches Commons file pages and returns reusable image results in relevance order. */
+export async function searchCommonsPictures(
+  text: string,
+  { fetch: request = fetch, userAgent = defaultUserAgent, signal = AbortSignal.timeout(requestTimeoutMs) }: SearchOptions = {},
+): Promise<CommonsPictureResult[]> {
+  const search = text.trim();
+  if (!search) return [];
+  const query = await queryImages({
+    generator: "search",
+    gsrnamespace: "6",
+    gsrsearch: search,
+    gsrlimit: String(searchResultLimit),
+  }, request, userAgent, signal);
+  const pages = [...(query?.pages ?? [])].sort((left, right) =>
+    (left.index ?? Number.MAX_SAFE_INTEGER) - (right.index ?? Number.MAX_SAFE_INTEGER),
+  );
+  return pages.slice(0, searchResultLimit).flatMap(({ title, imageinfo }) => {
+    const normalized = normalizedPictureTitle(title);
+    const image = imageinfo?.[0];
+    const picture = image && pictureFrom(image);
+    return normalized && picture ? [{ title: normalized, picture }] : [];
+  });
+}
+
+/** Looks up a selected file again on the server before saving its picture and credit. */
+export async function verifyCommonsPicture(
+  title: string,
+  { fetch: request = fetch, userAgent = defaultUserAgent, signal = AbortSignal.timeout(requestTimeoutMs) }: SearchOptions = {},
+): Promise<CatalogPicture | undefined> {
+  const normalized = normalizedPictureTitle(title);
+  if (!normalized) return undefined;
+  return (await lookupPictures([normalized], request, userAgent, signal)).get(normalized);
 }

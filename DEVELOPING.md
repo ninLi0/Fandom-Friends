@@ -32,7 +32,7 @@ bun run check
 
 ## Testing
 
-`bun run test` runs the concept, HTTP, host, storage, vocabulary, and export regression checks. The [latest integration output](tests/results-f5-integration.txt) records **553 pass, 0 fail, 3,348 assertions across 37 files**. `bun run generate`, `bun run check`, and `bun run build` pass; checks cover 13 concepts with 55 advisories and no errors. Tests use temporary databases:
+`bun run test` runs the concept, HTTP, host, storage, vocabulary, and export regression checks. The [latest integration output](tests/results-f5-integration.txt) records **561 pass, 0 fail, 3,444 assertions across 38 files**. `bun run generate`, `bun run check`, and `bun run build` pass; checks cover 13 concepts with 57 advisories and no errors. Tests use temporary databases:
 
 - `tests/concepts/` runs each concept alone: its principle, variants, and refusals.
 - `tests/http/` calls endpoints the way a browser does, including authorization, refusals, matching/Undo, private contacts, public tag preferences, pictures, and account deletion.
@@ -107,6 +107,7 @@ Every call is a `POST` under `/api` with a JSON body. The session is a cookie th
 | `/bios/discard` | `bio` | `bio` | the bio's owner |
 | `/bios/tags/add`, `/bios/tags/remove` | `bio`, `tag` | `bio`, `card` | the bio's owner |
 | `/bios/tags/favorite` | `bio`, `tag`, `favorite` | `bio`, `card` | the bio's owner; tag must be attached |
+| `/bios/tags/picture` | `bio`, `tag`, Commons file `title` | `bio`, `card` | the bio's owner; imported tag must be attached |
 | `/bios/pictures/set` | `bio`, `tag`, `data`, `credit` | `bio` | the bio's owner; tag must be starred |
 | `/bios/pictures/remove` | `bio`, `tag` | `bio` | the bio's owner |
 | `/bios/look/template` | `bio`, `template` | `bio`, `card` | the bio's owner |
@@ -131,6 +132,7 @@ Every call is a `POST` under `/api` with a JSON body. The session is a cookie th
 | `/match/undo` | `handle`, `bio` | `saved` | legacy Pass-only endpoint; only the caller's Pass |
 | `/tags/suggest` | `text`, optional `limit` | `tags`: each `tag`, `name`, `main`, `mainName` | anyone |
 | `/tags/details` | `tag` | `picture`, `parents` | anyone |
+| `/fandoms/pictures/search` | `text` | `pictures`: Commons file titles, images, sources, and credits | signed in |
 | `/fandoms/search` | `text` | `candidates`: catalog titles, characters, and available picture credits | signed in |
 | `/fandoms/add` | Wikidata `id` | `tag`, `picture` | signed in |
 | `/characters/add` | Wikidata `id`, optional `fandomTag` | `tag`, `fandomTag` | signed in |
@@ -139,7 +141,7 @@ Every call is a `POST` under `/api` with a JSON body. The session is a cookie th
 | `/pairings/add` | `characters`: two canonical character names | `tag`: the shared pairing tag | signed in |
 | `/templates/list` | | `templates` | anyone |
 
-A `card` contains `displayName`, `note`, public `boundaries`, uploaded `pictures` (each `tag`, `url`, `credit`), `tags` (each with `name`, catalog `picture`, `favorite`, and the broader tags it lies `under`), and `look` (`template`, `layout`, `font`, `palette`). It never contains contact details. The owner's `overrides` distinguish chosen font/palette values from a template's defaults. Contact settings belong to the signed-in account, independently of bios; the HTTP API does not accept a target owner. Saving replaces all methods together, and sending `links: []` and `discord: ""` clears them. Contacting accepts at most five labeled HTTPS URLs and an optional Discord username. The Matching composition supplies these details only after checking mutual interest and a currently published bio.
+A `card` contains `displayName`, `note`, public `boundaries`, uploaded `pictures` (each `tag`, `url`, `credit`), `tags` (each with `name`, default catalog `picture`, per-bio `artwork`, `favorite`, and the broader tags it lies `under`), and `look` (`template`, `layout`, `font`, `palette`). It never contains contact details. The owner's `overrides` distinguish chosen font/palette values from a template's defaults. Contact settings belong to the signed-in account, independently of bios; the HTTP API does not accept a target owner. Saving replaces all methods together, and sending `links: []` and `discord: ""` clears them. Contacting accepts at most five labeled HTTPS URLs and an optional Discord username. The Matching composition supplies these details only after checking mutual interest and a currently published bio.
 
 A refused request answers with a status of 400, 401, 404, or 409 and a body like this. Show `detail` to the person as it is.
 
@@ -175,7 +177,7 @@ The **Contact details** form has its own Save and Discard actions. Its draft sur
 
 ## Starred tags, boundaries, and pictures
 
-Stars belong to a bio's tag placements. The teammate's foil card shows catalog artwork only for starred tags, which also appear first within their category and carry a star marker. Other selected tags remain visible as text. Tag membership and the approved shared-tag/shared-fandom ranking are unchanged. Do Not Interact is a separate public list in Describing: at most ten nonblank labels of 64 characters each, trimmed and deduplicated ignoring case. It does not block accounts or filter recommendations. Both features follow Save bio, Save as new, and the existing unsaved-change checks.
+Stars belong to a bio's tag placements. The foil card initially shows available fandom and character artwork. Starring a fandom, character, or pairing narrows its artwork window to those favorites. Stars also appear first within their category and carry a star marker. Interests can be starred for emphasis and personal uploads without changing the catalog-art window. Other selected tags remain visible as text. Tag membership and the approved shared-tag/shared-fandom ranking are unchanged. Do Not Interact is a separate public list in Describing: at most ten nonblank labels of 64 characters each, trimmed and deduplicated ignoring case. It does not block accounts or filter recommendations. Both features follow Save bio, Save as new, and the existing unsaved-change checks.
 
 The canonical API/storage preference is `favorite`: `/bios/tags/favorite` accepts `bio`, `tag`, and `favorite`, and card tags expose `favorite`. Existing saved placements read `favorite ?? starred ?? false`; setting or clearing a favorite removes the legacy `starred` field. The browser draft keeps `starredTagIds` as a UI adapter for this same preference. There are no independent star/favorite states.
 
@@ -204,6 +206,8 @@ An interrupted deletion can be retried with the same credentials, including afte
 Choosing a Wikidata result creates or reuses the shared tag immediately. Saving the bio attaches it to that bio. If a work is missing, **Request a fandom** records it for team review. To see requests in MongoDB, run `db.getCollection("fandomcataloging.requests").find().sort({ requestedAt: 1 })` in the app database. The team can add reviewed titles to the starter vocabulary.
 
 Choose a character result to add it to the bio draft. A fandom result with a reusable Wikimedia Commons picture shows its picture and credit in the picker and on the bio card. Selecting an earlier fandom result again can add its picture to existing bios.
+
+The image picker on a starred imported fandom or character searches Wikimedia Commons. Its selected artwork belongs to that saved bio; saving verifies the source, credit, and reuse metadata again on the server. It stays distinct from personal uploads, and changing it does not overwrite an uploaded picture. Catalog artwork remains saved when unstarred; personal uploads are removed on unstar as described above.
 
 Typing two character names such as `Fern Stark` suggests `Fern/Stark`. Both starter and imported characters work. Choosing a pairing creates the shared tag if needed and places it under both characters. The same tag works in discovery once the bio is saved and listed.
 

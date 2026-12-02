@@ -40,9 +40,8 @@ export function groupCardTags(tags: readonly CardTag[]): CardTagGroup[] {
 export function drawCard(card: Card, handle?: string, options: { open?: boolean } = {}): HTMLElement {
   const groups = groupCardTags(card.tags);
   const catalog: Catalog = {
-    // The names of the tags each one lies directly under tell the card whose pictures a pairing shows.
     tags: groups.flatMap((group) => group.tags.map((tag) => ({
-      id: tag.tag, name: tag.name, category: group.key, aliases: [], picture: tag.picture,
+      id: tag.tag, name: tag.name, category: group.key, aliases: [], picture: tag.artwork?.picture ?? tag.picture,
       parents: tag.under.filter((parent) => parent.direct).map((parent) => parent.name),
     }))),
     templates: [], fonts: [], palettes: [],

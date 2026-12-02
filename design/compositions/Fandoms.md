@@ -7,6 +7,9 @@ catalog and returns its shared tag and Wikimedia Commons picture when available.
 Choosing the same work again returns the same tag and updates its picture when one is available.
 The editor adds the tag to the draft and saves it in the usual way.
 
+The editor can [search Wikimedia Commons artwork](reaction:Fandoms.Catalog.SearchPictures)
+using a tag's name or text the user enters. The results include source links and attribution.
+
 [Adding a character](reaction:Fandoms.Characters.AddCharacter) makes it available
 for other bios and pairing searches. The editor adds characters directly.
 An existing association is kept. An API caller may supply an
@@ -17,6 +20,7 @@ If the catalog misses a work, a person can
 
 ```endpoints
 Fandoms.Catalog.Search at /fandoms/search
+Fandoms.Catalog.SearchPictures at /fandoms/pictures/search
 Fandoms.Catalog.Add at /fandoms/add
 Fandoms.Catalog.Request at /fandoms/request
 Fandoms.Characters.AddCharacter at /characters/add

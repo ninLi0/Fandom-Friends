@@ -91,6 +91,7 @@ export type FandomFriendsWire = {
           "url": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Illustrating"]["_pictures"]>>>, ["url"]>>;
         }[];
         "tags": {
+          "artwork": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["artwork"]>>;
           "favorite": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["favorite"]>>;
           "name": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["name"]>>;
           "picture": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["picture"]>>;
@@ -130,6 +131,7 @@ export type FandomFriendsWire = {
           "url": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Illustrating"]["_pictures"]>>>, ["url"]>>;
         }[];
         "tags": {
+          "artwork": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["artwork"]>>;
           "favorite": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["favorite"]>>;
           "name": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["name"]>>;
           "picture": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["picture"]>>;
@@ -192,6 +194,7 @@ export type FandomFriendsWire = {
           "url": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Illustrating"]["_pictures"]>>>, ["url"]>>;
         }[];
         "tags": {
+          "artwork": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["artwork"]>>;
           "favorite": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["favorite"]>>;
           "name": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["name"]>>;
           "picture": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["picture"]>>;
@@ -230,6 +233,7 @@ export type FandomFriendsWire = {
           "url": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Illustrating"]["_pictures"]>>>, ["url"]>>;
         }[];
         "tags": {
+          "artwork": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["artwork"]>>;
           "favorite": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["favorite"]>>;
           "name": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["name"]>>;
           "picture": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["picture"]>>;
@@ -267,6 +271,7 @@ export type FandomFriendsWire = {
           "url": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Illustrating"]["_pictures"]>>>, ["url"]>>;
         }[];
         "tags": {
+          "artwork": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["artwork"]>>;
           "favorite": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["favorite"]>>;
           "name": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["name"]>>;
           "picture": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["picture"]>>;
@@ -305,6 +310,7 @@ export type FandomFriendsWire = {
           "url": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Illustrating"]["_pictures"]>>>, ["url"]>>;
         }[];
         "tags": {
+          "artwork": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["artwork"]>>;
           "favorite": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["favorite"]>>;
           "name": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["name"]>>;
           "picture": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["picture"]>>;
@@ -388,6 +394,7 @@ export type FandomFriendsWire = {
           "url": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Illustrating"]["_pictures"]>>>, ["url"]>>;
         }[];
         "tags": {
+          "artwork": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["artwork"]>>;
           "favorite": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["favorite"]>>;
           "name": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["name"]>>;
           "picture": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["picture"]>>;
@@ -427,6 +434,7 @@ export type FandomFriendsWire = {
           "url": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Illustrating"]["_pictures"]>>>, ["url"]>>;
         }[];
         "tags": {
+          "artwork": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["artwork"]>>;
           "favorite": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["favorite"]>>;
           "name": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["name"]>>;
           "picture": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["picture"]>>;
@@ -440,6 +448,46 @@ export type FandomFriendsWire = {
       };
     };
     error: { error: AppWideError | "BIO_NOT_FOUND" | "INVALID_INPUT" | "NOT_SIGNED_IN" | "TAG_NOT_ADDED" | "TAG_NOT_FOUND" };
+  };
+  "/bios/tags/picture": {
+    input: {
+      "bio": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["setArtwork"]>[0], ["item"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Drafting"]["_owner"]>[0], ["draft"]>]>>;
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["use"]>[0], ["session"]>>;
+      "tag": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["_canonical"]>[0], ["item"]>>;
+      "title": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["FandomCataloging"]["lookUpPicture"]>[0], ["title"]>>;
+    };
+    output: {
+      "bio": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["setArtwork"]>[0], ["item"]>>;
+      "card": {
+        "boundaries": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Describing"]["_boundaries"]>>>, ["boundaries"]>>;
+        "displayName": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Describing"]["_get"]>>>, ["name"]>>;
+        "look": {
+          "font": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Templating"]["_look"]>>>, ["font"]>> | null;
+          "layout": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Templating"]["_look"]>>>, ["layout"]>> | null;
+          "palette": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Templating"]["_look"]>>>, ["palette"]>> | null;
+          "template": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Templating"]["_look"]>>>, ["template"]>> | null;
+        };
+        "note": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Describing"]["_get"]>>>, ["text"]>>;
+        "pictures": {
+          "credit": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Illustrating"]["_pictures"]>>>, ["credit"]>>;
+          "tag": Jsonify<AllOf<[AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Illustrating"]["_pictures"]>>>, ["tag"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["tag"]>]>>;
+          "url": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Illustrating"]["_pictures"]>>>, ["url"]>>;
+        }[];
+        "tags": {
+          "artwork": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["artwork"]>>;
+          "favorite": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["favorite"]>>;
+          "name": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["name"]>>;
+          "picture": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["picture"]>>;
+          "tag": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["tag"]>>;
+          "under": {
+            "direct": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Grouping"]["_above"]>>>, ["direct"]>>;
+            "name": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_get"]>>>, ["name"]>>;
+            "tag": Jsonify<AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_get"]>[0], ["tag"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Grouping"]["_above"]>>>, ["broader"]>]>>;
+          }[];
+        }[];
+      };
+    };
+    error: { error: AppWideError | "ARTWORK_TAG_UNAVAILABLE" | "BIO_NOT_FOUND" | "INVALID_INPUT" | "NOT_SIGNED_IN" | "PICTURE_NOT_FOUND" };
   };
   "/bios/tags/remove": {
     input: {
@@ -465,6 +513,7 @@ export type FandomFriendsWire = {
           "url": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Illustrating"]["_pictures"]>>>, ["url"]>>;
         }[];
         "tags": {
+          "artwork": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["artwork"]>>;
           "favorite": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["favorite"]>>;
           "name": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["name"]>>;
           "picture": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["picture"]>>;
@@ -502,6 +551,7 @@ export type FandomFriendsWire = {
           "url": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Illustrating"]["_pictures"]>>>, ["url"]>>;
         }[];
         "tags": {
+          "artwork": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["artwork"]>>;
           "favorite": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["favorite"]>>;
           "name": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["name"]>>;
           "picture": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["picture"]>>;
@@ -542,6 +592,7 @@ export type FandomFriendsWire = {
           "url": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Illustrating"]["_pictures"]>>>, ["url"]>>;
         }[];
         "tags": {
+          "artwork": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["artwork"]>>;
           "favorite": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["favorite"]>>;
           "name": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["name"]>>;
           "picture": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["picture"]>>;
@@ -616,6 +667,16 @@ export type FandomFriendsWire = {
     };
     error: { error: AppWideError | "FANDOM_NOT_FOUND" | "INVALID_INPUT" | "NOT_SIGNED_IN" };
   };
+  "/fandoms/pictures/search": {
+    input: {
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["use"]>[0], ["session"]>>;
+      "text": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["FandomCataloging"]["searchPictures"]>[0], ["text"]>>;
+    };
+    output: {
+      "pictures": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["FandomCataloging"]["searchPictures"]>>, ["pictures"]>>;
+    };
+    error: { error: AppWideError | "INVALID_INPUT" | "NOT_SIGNED_IN" };
+  };
   "/fandoms/request": {
     input: {
       "name": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["FandomCataloging"]["request"]>[0], ["name"]>>;
@@ -672,6 +733,7 @@ export type FandomFriendsWire = {
             "url": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Illustrating"]["_pictures"]>>>, ["url"]>>;
           }[];
           "tags": {
+            "artwork": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["artwork"]>>;
             "favorite": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["favorite"]>>;
             "name": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["name"]>>;
             "picture": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["picture"]>>;
@@ -704,6 +766,7 @@ export type FandomFriendsWire = {
             "url": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Illustrating"]["_pictures"]>>>, ["url"]>>;
           }[];
           "tags": {
+            "artwork": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["artwork"]>>;
             "favorite": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["favorite"]>>;
             "name": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["name"]>>;
             "picture": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["picture"]>>;
@@ -828,6 +891,7 @@ export type FandomFriendsWire = {
             "url": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Illustrating"]["_pictures"]>>>, ["url"]>>;
           }[];
           "tags": {
+            "artwork": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["artwork"]>>;
             "favorite": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["favorite"]>>;
             "name": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["name"]>>;
             "picture": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["picture"]>>;
@@ -1029,6 +1093,7 @@ export type FandomFriendsHttp = {
           "url": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Illustrating"]["_pictures"]>>>, ["url"]>>;
         }[];
         "tags": {
+          "artwork": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["artwork"]>>;
           "favorite": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["favorite"]>>;
           "name": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["name"]>>;
           "picture": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["picture"]>>;
@@ -1067,6 +1132,7 @@ export type FandomFriendsHttp = {
           "url": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Illustrating"]["_pictures"]>>>, ["url"]>>;
         }[];
         "tags": {
+          "artwork": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["artwork"]>>;
           "favorite": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["favorite"]>>;
           "name": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["name"]>>;
           "picture": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["picture"]>>;
@@ -1125,6 +1191,7 @@ export type FandomFriendsHttp = {
           "url": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Illustrating"]["_pictures"]>>>, ["url"]>>;
         }[];
         "tags": {
+          "artwork": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["artwork"]>>;
           "favorite": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["favorite"]>>;
           "name": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["name"]>>;
           "picture": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["picture"]>>;
@@ -1162,6 +1229,7 @@ export type FandomFriendsHttp = {
           "url": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Illustrating"]["_pictures"]>>>, ["url"]>>;
         }[];
         "tags": {
+          "artwork": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["artwork"]>>;
           "favorite": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["favorite"]>>;
           "name": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["name"]>>;
           "picture": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["picture"]>>;
@@ -1198,6 +1266,7 @@ export type FandomFriendsHttp = {
           "url": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Illustrating"]["_pictures"]>>>, ["url"]>>;
         }[];
         "tags": {
+          "artwork": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["artwork"]>>;
           "favorite": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["favorite"]>>;
           "name": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["name"]>>;
           "picture": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["picture"]>>;
@@ -1235,6 +1304,7 @@ export type FandomFriendsHttp = {
           "url": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Illustrating"]["_pictures"]>>>, ["url"]>>;
         }[];
         "tags": {
+          "artwork": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["artwork"]>>;
           "favorite": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["favorite"]>>;
           "name": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["name"]>>;
           "picture": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["picture"]>>;
@@ -1313,6 +1383,7 @@ export type FandomFriendsHttp = {
           "url": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Illustrating"]["_pictures"]>>>, ["url"]>>;
         }[];
         "tags": {
+          "artwork": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["artwork"]>>;
           "favorite": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["favorite"]>>;
           "name": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["name"]>>;
           "picture": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["picture"]>>;
@@ -1351,6 +1422,7 @@ export type FandomFriendsHttp = {
           "url": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Illustrating"]["_pictures"]>>>, ["url"]>>;
         }[];
         "tags": {
+          "artwork": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["artwork"]>>;
           "favorite": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["favorite"]>>;
           "name": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["name"]>>;
           "picture": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["picture"]>>;
@@ -1364,6 +1436,45 @@ export type FandomFriendsHttp = {
       };
     };
     error: { error: HttpAppWideError | "CONFLICT" | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
+  };
+  "/bios/tags/picture": {
+    input: {
+      "bio": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["setArtwork"]>[0], ["item"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Drafting"]["_owner"]>[0], ["draft"]>]>>;
+      "tag": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["_canonical"]>[0], ["item"]>>;
+      "title": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["FandomCataloging"]["lookUpPicture"]>[0], ["title"]>>;
+    };
+    output: {
+      "bio": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["setArtwork"]>[0], ["item"]>>;
+      "card": {
+        "boundaries": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Describing"]["_boundaries"]>>>, ["boundaries"]>>;
+        "displayName": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Describing"]["_get"]>>>, ["name"]>>;
+        "look": {
+          "font": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Templating"]["_look"]>>>, ["font"]>> | null;
+          "layout": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Templating"]["_look"]>>>, ["layout"]>> | null;
+          "palette": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Templating"]["_look"]>>>, ["palette"]>> | null;
+          "template": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Templating"]["_look"]>>>, ["template"]>> | null;
+        };
+        "note": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Describing"]["_get"]>>>, ["text"]>>;
+        "pictures": {
+          "credit": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Illustrating"]["_pictures"]>>>, ["credit"]>>;
+          "tag": Jsonify<AllOf<[AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Illustrating"]["_pictures"]>>>, ["tag"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["tag"]>]>>;
+          "url": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Illustrating"]["_pictures"]>>>, ["url"]>>;
+        }[];
+        "tags": {
+          "artwork": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["artwork"]>>;
+          "favorite": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["favorite"]>>;
+          "name": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["name"]>>;
+          "picture": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["picture"]>>;
+          "tag": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["tag"]>>;
+          "under": {
+            "direct": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Grouping"]["_above"]>>>, ["direct"]>>;
+            "name": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_get"]>>>, ["name"]>>;
+            "tag": Jsonify<AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_get"]>[0], ["tag"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Grouping"]["_above"]>>>, ["broader"]>]>>;
+          }[];
+        }[];
+      };
+    };
+    error: { error: HttpAppWideError | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
   };
   "/bios/tags/remove": {
     input: {
@@ -1388,6 +1499,7 @@ export type FandomFriendsHttp = {
           "url": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Illustrating"]["_pictures"]>>>, ["url"]>>;
         }[];
         "tags": {
+          "artwork": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["artwork"]>>;
           "favorite": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["favorite"]>>;
           "name": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["name"]>>;
           "picture": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["picture"]>>;
@@ -1424,6 +1536,7 @@ export type FandomFriendsHttp = {
           "url": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Illustrating"]["_pictures"]>>>, ["url"]>>;
         }[];
         "tags": {
+          "artwork": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["artwork"]>>;
           "favorite": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["favorite"]>>;
           "name": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["name"]>>;
           "picture": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["picture"]>>;
@@ -1464,6 +1577,7 @@ export type FandomFriendsHttp = {
           "url": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Illustrating"]["_pictures"]>>>, ["url"]>>;
         }[];
         "tags": {
+          "artwork": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["artwork"]>>;
           "favorite": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["favorite"]>>;
           "name": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["name"]>>;
           "picture": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["picture"]>>;
@@ -1533,6 +1647,15 @@ export type FandomFriendsHttp = {
     };
     error: { error: HttpAppWideError | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
   };
+  "/fandoms/pictures/search": {
+    input: {
+      "text": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["FandomCataloging"]["searchPictures"]>[0], ["text"]>>;
+    };
+    output: {
+      "pictures": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["FandomCataloging"]["searchPictures"]>>, ["pictures"]>>;
+    };
+    error: { error: HttpAppWideError | "INVALID_REQUEST" | "UNAUTHORIZED" };
+  };
   "/fandoms/request": {
     input: {
       "name": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["FandomCataloging"]["request"]>[0], ["name"]>>;
@@ -1584,6 +1707,7 @@ export type FandomFriendsHttp = {
             "url": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Illustrating"]["_pictures"]>>>, ["url"]>>;
           }[];
           "tags": {
+            "artwork": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["artwork"]>>;
             "favorite": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["favorite"]>>;
             "name": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["name"]>>;
             "picture": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["picture"]>>;
@@ -1616,6 +1740,7 @@ export type FandomFriendsHttp = {
             "url": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Illustrating"]["_pictures"]>>>, ["url"]>>;
           }[];
           "tags": {
+            "artwork": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["artwork"]>>;
             "favorite": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["favorite"]>>;
             "name": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["name"]>>;
             "picture": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["picture"]>>;
@@ -1732,6 +1857,7 @@ export type FandomFriendsHttp = {
             "url": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Illustrating"]["_pictures"]>>>, ["url"]>>;
           }[];
           "tags": {
+            "artwork": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["artwork"]>>;
             "favorite": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["favorite"]>>;
             "name": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["name"]>>;
             "picture": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["picture"]>>;

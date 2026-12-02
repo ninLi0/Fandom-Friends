@@ -1,30 +1,26 @@
 /**
- * The pictures on a bio card: the window at the top, and a small round picture beside each tag.
+ * The pictures in a bio card's artwork window.
  *
  * A tag's picture is either one the team chose (a link in ../seed/pictures.ts, which the browser loads from
- * AniList) or one imported with the tag from the fandom catalog (a licensed Wikimedia Commons image). This file
+ * AniList) or a licensed Wikimedia Commons image from the catalog or chosen for the bio. This file
  * only decides where they go on the card. mvp-card.ts calls these while it writes the card, so the live preview,
  * the public page, and the search results all show the same thing. A card with no pictures shows its color
  * scheme's foil art in the window instead, drawn here. The styles are in card-styles.ts.
  */
 import { isCatalogPicture } from "../catalog/picture.ts";
-import { pictureCredit, pictureOf, picturesFor } from "../seed/pictures.ts";
-import { isSourcedCharacter, isSourcedFandom, type Catalog, type CatalogPicture, type Tag } from "./mvp-types.ts";
+import { pictureCredit, pictureOf } from "../seed/pictures.ts";
+import { isSourcedCharacter, isSourcedFandom, type CatalogPicture, type Tag } from "./mvp-types.ts";
 
 /** The window holds at most this many pictures; a card with more shows the first ones. */
 const PANES = 4;
 /** The row of small portraits in the quiet layout holds at most this many. */
 const STAMPS = 5;
 
-// An imported picture may be a poster or a wide logo. An upright one fills its frame. Any other is shown whole in
-// the window, and left out of the small upright frames, where it would be too small to read. A wide logo is also
-// left off the round picture beside a tag, for the same reason.
+// An upright imported picture fills its frame. Other shapes are shown whole.
 // The editor rebuilds the preview as its fields change, so each picture's width over its height is kept here once
 // it has loaded.
 const importedRatios = new Map<string, number>();
 const isUpright = (ratio: number | undefined): boolean => ratio !== undefined && ratio <= 0.9;
-const isNotUpright = (ratio: number | undefined): boolean => ratio !== undefined && ratio > 0.9;
-const isWideLogo = (ratio: number | undefined): boolean => ratio !== undefined && ratio > 1.5;
 
 const escape = (value: string): string =>
   value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -43,25 +39,20 @@ export function catalogPictureCredit(picture: CatalogPicture): string {
   return `<a href="${escape(picture.sourceUrl)}" target="_blank" rel="noopener noreferrer">${escape(picture.credit)}</a>${licensed}`;
 }
 
-/** The names of the tags this one lies directly under. A catalog may hold them as tag identities or as names. */
-const under = (tag: Tag, catalog: Catalog): string[] =>
-  tag.parents.map((parent) => catalog.tags.find((other) => other.id === parent)?.name ?? parent);
-
-function hasCuratedArt(tag: Tag): boolean {
-  return !isSourcedFandom(tag.id) && !isSourcedCharacter(tag.id);
-}
-
-function curatedPictures(tag: Tag, catalog: Catalog) {
-  return hasCuratedArt(tag) ? picturesFor(tag.name, under(tag, catalog)) : [];
-}
+const [creditBefore, creditAfter] = pictureCredit.text.split("AniList");
+const curatedCredit = `${escape(creditBefore ?? "")}<a href="${escape(pictureCredit.page)}" target="_blank" rel="noopener noreferrer">AniList</a>${escape(creditAfter ?? "")}`;
 
 /** A tag's own picture for the window: the one imported with it, or else the one the team chose for its name. */
-interface Shown { name: string; source: string; imported: boolean }
+interface Shown { name: string; source: string; imported: boolean; credit: string }
 
 function shownPicture(tag: Tag): Shown | undefined {
-  if (tag.picture && isCatalogPicture(tag.picture)) return { name: tag.name, source: tag.picture.url, imported: true };
-  const picture = hasCuratedArt(tag) ? pictureOf(tag.name) : undefined;
-  return picture ? { name: tag.name, source: picture.image, imported: false } : undefined;
+  if (isCatalogPicture(tag.picture)) return {
+    name: tag.name, source: tag.picture.url, imported: true,
+    credit: `${escape(tag.name)} · ${catalogPictureCredit(tag.picture)}`,
+  };
+  if (isSourcedFandom(tag.id) || isSourcedCharacter(tag.id)) return undefined;
+  const picture = pictureOf(tag.name);
+  return picture ? { name: tag.name, source: picture.image, imported: false, credit: curatedCredit } : undefined;
 }
 
 const shownImage = ({ name, source, imported }: Shown): string =>
@@ -133,7 +124,7 @@ export function editionArt(palette: string, banner = false): string {
 }
 
 /**
- * The card's pictures, arranged for its layout. Each is a listed tag's own picture, series first.
+ * The card's pictures and their credits, arranged for its layout. Series pictures come first.
  * Every picture stands upright, as it was drawn: none is cut into a strip.
  *
  * - "poster": one window on top with up to four pictures.
@@ -142,77 +133,37 @@ export function editionArt(palette: string, banner = false): string {
  *
  * The color scheme's foil art lies underneath, so it shows when a card has no pictures or none of them load.
  */
-export function cardWindow(tags: readonly Tag[], palette: string, layout: "poster" | "columns" | "minimal" = "poster"): string {
-  const all = tags.flatMap((tag) => shownPicture(tag) ?? []);
-  // The two layouts with small upright frames leave out a picture already known to be a wide logo.
-  const own = layout === "poster" ? all : all.filter(({ source, imported }) => !imported || !isNotUpright(importedRatios.get(source)));
+export function renderCardPictures(tags: readonly Tag[], palette: string, layout: "poster" | "columns" | "minimal"): { window: string; credit: string } {
+  const limit = layout === "minimal" ? STAMPS : layout === "columns" ? 3 : PANES;
+  const own = tags.flatMap((tag) => shownPicture(tag) ?? []).slice(0, limit);
+  const credits = [...new Set(own.map(({ credit }) => credit))];
+  const credit = credits.length ? `<span class="fc-credit">${credits.map((text) => `<span>${text}</span>`).join("")}</span>` : "";
   const framed = (className: string, shown: readonly Shown[]): string =>
     shown.map((picture) => `<figure class="${className}">${shownImage(picture)}</figure>`).join("");
   const frame = (count: number, panes: string, banner = false): string =>
     `<div class="fc-win${count ? " has-pics" : ""}"${count ? ` data-n="${count}"` : ""}>${editionArt(palette, banner)}${count ? `<div class="fc-panes">${panes}</div>` : ""}</div>`;
   if (layout === "minimal") {
-    const stamps = framed("fc-stamp", own.slice(0, STAMPS));
+    const stamps = framed("fc-stamp", own);
     // The slim strip of foil art is hidden while the stamps are there.
-    return `${stamps ? `<div class="fc-stamps">${stamps}</div>` : ""}${frame(0, "", true)}`;
+    return { window: `${stamps ? `<div class="fc-stamps">${stamps}</div>` : ""}${frame(0, "", true)}`, credit };
   }
   if (layout === "columns") {
-    const minis = framed("fc-mini", own.slice(1, 3));
-    return `<div class="fc-side">${frame(Math.min(own.length, 1), framed("fc-pane", own.slice(0, 1)))}${minis ? `<div class="fc-minis">${minis}</div>` : ""}</div>`;
+    const minis = framed("fc-mini", own.slice(1));
+    return {
+      window: `<div class="fc-side">${frame(Math.min(own.length, 1), framed("fc-pane", own.slice(0, 1)))}${minis ? `<div class="fc-minis">${minis}</div>` : ""}</div>`,
+      credit,
+    };
   }
-  return frame(Math.min(own.length, PANES), framed("fc-pane", own.slice(0, PANES)));
+  return { window: frame(own.length, framed("fc-pane", own)), credit };
 }
 
-/** The small round pictures before a tag's name: its own, or for a pairing its two characters'. */
-export function tagPictures(tag: Tag, catalog: Catalog): string {
-  const sourced = tag.picture && !isWideLogo(importedRatios.get(tag.picture.url)) ? catalogPictureImage(tag.picture, "fc-av fc-av-imported") : "";
-  const avatars = sourced || curatedPictures(tag, catalog).map((picture) => image("fc-av", picture.image, "")).join("");
-  if (!avatars) return "";
-  // The name is written right after these, so the pictures add nothing for a screen reader.
-  return `<span class="fc-avs" aria-hidden="true">${avatars}</span>`;
-}
-
-/** Says where the pictures come from. Shown on every card that shows a picture, and on no other. */
-export function pictureCreditLine(tags: readonly Tag[], catalog: Catalog): string {
-  const credits: string[] = [];
-  if (tags.some((tag) => !isCatalogPicture(tag.picture) && curatedPictures(tag, catalog).length > 0)) {
-    const [before, after] = pictureCredit.text.split("AniList");
-    credits.push(`${escape(before ?? "")}<a href="${escape(pictureCredit.page)}" target="_blank" rel="noopener noreferrer">AniList</a>${escape(after ?? "")}`);
-  }
-  // An imported picture carries its own author and license, which its license asks to be shown.
-  for (const { name, picture } of tags) {
-    if (!picture) continue;
-    const credit = catalogPictureCredit(picture);
-    if (credit) credits.push(`${escape(name)} · ${credit}`);
-  }
-  return credits.length ? `<span class="fc-credit">${credits.map((credit) => `<span>${credit}</span>`).join("")}</span>` : "";
-}
-
-/**
- * Once an imported picture has loaded: an upright one fills its frame, and a wide one stays whole, like a logo on
- * a mat. A wide one that landed in a small upright frame is taken out, as cardWindow would have left it out.
- */
+/** Once an imported picture loads, size it for the frame. */
 function fitImportedPicture(loaded: HTMLImageElement): void {
-  const inWindow = loaded.classList.contains("fc-imported");
-  if ((!inWindow && !loaded.classList.contains("fc-av-imported")) || !loaded.naturalWidth || !loaded.naturalHeight) return;
+  if (!loaded.classList.contains("fc-imported") || !loaded.naturalWidth || !loaded.naturalHeight) return;
   const ratio = loaded.naturalWidth / loaded.naturalHeight;
   const source = loaded.getAttribute("src");
   if (source) importedRatios.set(source, ratio);
-  if (!inWindow) {
-    if (isWideLogo(ratio)) takeOffTag(loaded);
-    return;
-  }
   loaded.classList.toggle("fc-fill", isUpright(ratio));
-  if (isNotUpright(ratio) && loaded.closest(".fc-mini, .fc-stamp, .fc-side")) takeOffCard(loaded);
-}
-
-/** Takes a tag's round picture away, on a card or on a chosen-tag pill in the editor. */
-function takeOffTag(picture: HTMLImageElement): void {
-  const group = picture.parentElement;
-  picture.remove();
-  if (group && group.childElementCount === 0) {
-    group.closest(".fc-tag, .tag-chip")?.classList.remove("has-pic");
-    group.remove();
-  }
 }
 
 /** Takes one of the window's pictures off its card. The pictures that are left close ranks. */
@@ -248,20 +199,19 @@ export function hideBrokenCardPictures(root: Document = document): void {
   root.addEventListener("load", (event) => {
     if (event.target instanceof HTMLImageElement) fitImportedPicture(event.target);
   }, true);
-  root.querySelectorAll<HTMLImageElement>(".fc-pic.fc-imported, .fc-av.fc-av-imported").forEach(fitImportedPicture);
+  root.querySelectorAll<HTMLImageElement>(".fc-pic.fc-imported").forEach(fitImportedPicture);
 
   root.addEventListener(
     "error",
     (event) => {
       const failed = event.target;
       if (!(failed instanceof HTMLImageElement)) return;
-      // A picture beside a result in the editor's fandom search, which is not on a card.
+      // The editor shows picture thumbnails in catalog and Commons search results.
       if (failed.classList.contains("catalog-picture")) return failed.remove();
       const card = failed.closest(".fan-card");
-      if (failed.classList.contains("fc-av")) takeOffTag(failed);
-      else if (card && failed.classList.contains("fc-pic")) takeOffCard(failed);
-      // A card that no longer shows any picture has nothing to credit.
-      if (card && card.querySelector("img") === null) card.querySelector(".fc-credit")?.remove();
+      if (card && failed.classList.contains("fc-pic")) takeOffCard(failed);
+      // Uploaded pictures keep their own captions; they do not need the catalog artwork's credit line.
+      if (card && card.querySelector(".fc-pic") === null) card.querySelector(".fc-credit")?.remove();
     },
     true,
   );

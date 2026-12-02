@@ -1,4 +1,5 @@
-import { commonsFileTitle, commonsPictures, type CatalogPicture } from "./commons.ts";
+import { commonsFileTitle, commonsPictures, searchCommonsPictures, verifyCommonsPicture, type CatalogPicture } from "./commons.ts";
+import type { CatalogArtwork } from "./picture.ts";
 
 export type { CatalogPicture } from "./commons.ts";
 
@@ -16,6 +17,8 @@ export type FandomCandidate = {
 export interface FandomCatalog {
   search(text: string): Promise<FandomCandidate[]>;
   get(id: string): Promise<FandomCandidate | undefined>;
+  searchPictures?(text: string): Promise<CatalogArtwork[]>;
+  getPicture?(title: string): Promise<CatalogPicture | undefined>;
 }
 
 const endpoint = "https://www.wikidata.org/w/api.php";
@@ -265,5 +268,7 @@ export function createWikidataCatalog({ fetch: request = fetch, userAgent = defa
       const [found] = await candidates([id], AbortSignal.timeout(lookupTimeoutMs));
       return found;
     },
+    searchPictures: (text) => searchCommonsPictures(text, { fetch: request, userAgent }),
+    getPicture: (title) => verifyCommonsPicture(title, { fetch: request, userAgent }),
   };
 }

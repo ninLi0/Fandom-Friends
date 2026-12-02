@@ -4,6 +4,7 @@ import type { Catalog } from "../src/web/mvp-types.ts";
 import { renderCard } from "../src/web/mvp-card.ts";
 import { personalPicture } from "../src/web/personal-picture.ts";
 import { maxBioPictures } from "../src/pictures.ts";
+import { renderCardPictures } from "../src/web/card-pictures.ts";
 
 const catalog: Pick<Catalog, "tags"> = { tags: [
   { id: "pair", name: "Fern × Stark", category: "pairing", parents: [], aliases: [] },
@@ -63,17 +64,63 @@ describe("foil card integration", () => {
     }
   });
 
-  test("only favorites expose linked art, while all chosen tags remain visible", () => {
-    const fandom: Catalog = { ...fullCatalog, tags: [{ id: "frieren", name: "Frieren", category: "character", parents: [], aliases: [] }] };
-    const selected = { ...base, tagIds: ["frieren"] };
+  test("default artwork appears until a chosen fandom, character or pairing is starred", () => {
+    const fandom: Catalog = { ...fullCatalog, tags: [
+      { id: "frieren", name: "Frieren", category: "character", parents: [], aliases: [] },
+      { id: "fern", name: "Fern", category: "character", parents: [], aliases: [] },
+      { id: "art", name: "Sketch swaps", category: "interest", parents: [], aliases: [] },
+    ] };
+    const selected = { ...base, tagIds: ["frieren", "fern", "art"] };
     const plain = renderCard({ ...selected, starredTagIds: [] }, fandom);
     const favorite = renderCard({ ...selected, starredTagIds: ["frieren"] }, fandom);
     expect(plain).toContain("Frieren");
-    expect(plain).not.toContain("<img");
+    expect(plain.match(/<img/g)?.length).toBe(2);
     expect(plain).toContain('class="fc-art"');
+    expect(favorite.match(/<img/g)?.length).toBe(1);
     expect(favorite).toContain('class="fc-pic"');
-    expect(favorite).toContain('class="fc-av"');
+    expect(favorite).toContain('alt="Frieren"');
+    expect(favorite).not.toContain('alt="Fern"');
+    expect(favorite).toContain('class="fc-tag">Fern');
     expect(favorite).toContain('aria-label="Current favorite"');
+    expect(renderCard({ ...selected, starredTagIds: ["art"] }, fandom).match(/<img/g)?.length).toBe(2);
+    expect(renderCard({ ...selected, starredTagIds: ["removed-tag"] }, fandom).match(/<img/g)?.length).toBe(2);
+    expect(favorite).not.toContain('class="fc-av"');
+  });
+
+  test("per-bio Commons artwork overrides the catalog without changing other bios or personal uploads", () => {
+    const picture = (file: string, credit: string) => ({ url: `https://upload.wikimedia.org/wikipedia/commons/a/ab/${file}.png`, sourceUrl: `https://commons.wikimedia.org/wiki/File:${file}.png`, credit, license: "https://creativecommons.org/licenses/by-sa/4.0/" });
+    const tag = { id: "source:wikidata:Q42", name: "A fandom", category: "fandom" as const, parents: [], aliases: [], picture: picture("Default", "Catalog artist") };
+    const imported: Catalog = { ...fullCatalog, tags: [tag] };
+    const draft = { ...base, tagIds: [tag.id], starredTagIds: [tag.id],
+      artwork: new Map([[tag.id, { title: "File:Chosen.png", picture: picture("Chosen", "Chosen artist & friend") }]]),
+      pictures: [{ tag: tag.id, url: image, credit: "My own drawing" }], boundaries: ["No spoilers"],
+      contacts: { discord: "private-contact" }, name: "Private planning",
+    };
+    const markup = renderCard(draft, imported);
+    expect(markup).toContain("/Chosen.png");
+    expect(markup).not.toContain("/Default.png");
+    expect(markup).toContain("Chosen artist &amp; friend");
+    expect(markup).toContain('rel="noopener noreferrer">License</a>');
+    expect(markup).toContain(`src="${image}"`);
+    expect(markup).toContain("My own drawing");
+    expect(markup).toContain("No spoilers");
+    expect(markup).not.toContain("private-contact");
+    expect(markup).not.toContain("Private planning");
+    expect(renderCard({ ...base, tagIds: [tag.id], starredTagIds: [] }, imported)).toContain("/Default.png");
+    expect(tag.picture.credit).toBe("Catalog artist");
+  });
+
+  test("Commons credit lines cover only artwork actually included by each layout", () => {
+    const tags: Catalog["tags"] = Array.from({ length: 6 }, (_, index) => ({
+      id: `source:wikidata:Q${index + 1}`, name: `Work ${index}`, category: "fandom", parents: [], aliases: [],
+      picture: { url: `https://upload.wikimedia.org/wikipedia/commons/a/ab/Work${index}.png`, sourceUrl: `https://commons.wikimedia.org/wiki/File:Work${index}.png`, credit: `Artist ${index}` },
+    }));
+    for (const [layout, limit] of [["poster", 4], ["columns", 3], ["minimal", 5]] as const) {
+      const result = renderCardPictures(tags, "Ocean", layout);
+      expect(result.window.match(/<img/g)?.length).toBe(limit);
+      expect(result.credit).toContain(`Artist ${limit - 1}`);
+      expect(result.credit).not.toContain(`Artist ${limit}`);
+    }
   });
 
   test("limits personal art and hides images for removed or unstarred tags", () => {

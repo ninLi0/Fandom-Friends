@@ -37,6 +37,11 @@ export function createPictureEditor(read: () => { draft: PictureDraft; catalog: 
     rows, status,
   );
 
+  function updateReadingControls() {
+    rows.querySelectorAll<HTMLInputElement | HTMLButtonElement>("input, button")
+      .forEach(control => { control.disabled = pending > 0; });
+  }
+
   function render() {
     revision += 1;
     const { draft, catalog } = read();
@@ -49,13 +54,18 @@ export function createPictureEditor(read: () => { draft: PictureDraft; catalog: 
       const credit = h("input", { className: "input", type: "text", maxLength: 100, value: picture?.credit ?? "", ariaLabel: `Picture credit for ${tag.name}`, placeholder: "e.g. Art by me" });
       credit.addEventListener("input", () => {
         const current = read().draft;
-        if (current !== draft) return;
+        if (pending || current !== draft) return;
         const selected = current.pictures.find(row => row.tag === tag.id);
         if (selected) { selected.credit = credit.value; changed(); }
       });
       file.addEventListener("change", async () => {
         const selected = file.files?.[0];
         if (!selected) return;
+        if (pending) {
+          status.textContent = "Wait for your picture to finish loading before changing another picture.";
+          file.value = "";
+          return;
+        }
         if (!picture && draft.pictures.length >= maxBioPictures) {
           status.textContent = "This bio already has five pictures. Remove one before adding another.";
           file.value = "";
@@ -63,7 +73,7 @@ export function createPictureEditor(read: () => { draft: PictureDraft; catalog: 
         }
         const current = revision;
         pending += 1;
-        file.disabled = true;
+        updateReadingControls();
         status.textContent = "Reading your picture…";
         try {
           const url = await pictureData(selected);
@@ -74,7 +84,11 @@ export function createPictureEditor(read: () => { draft: PictureDraft; catalog: 
           status.textContent = "Picture added to your draft. Save bio to keep it.";
         } catch (error) {
           if (active && current === revision) status.textContent = error instanceof Error ? error.message : "The picture couldn’t be read.";
-        } finally { pending -= 1; file.disabled = false; file.value = ""; }
+        } finally {
+          pending -= 1;
+          file.value = "";
+          if (active) updateReadingControls();
+        }
       });
       const row = h("div", { className: "field" }, label);
       if (picture) {
@@ -82,7 +96,7 @@ export function createPictureEditor(read: () => { draft: PictureDraft; catalog: 
         Object.assign(thumbnail.style, { display: "block", maxWidth: "100%", maxHeight: "120px", objectFit: "contain", borderRadius: "8px", margin: "8px 0" });
         row.append(thumbnail, h("label", { className: "field-label" }, "Credit (optional)", credit),
           button(`Remove picture for ${tag.name}`, () => {
-            if (read().draft !== draft) return;
+            if (pending || read().draft !== draft) return;
             draft.pictures = draft.pictures.filter(row => row.tag !== tag.id);
             changed(); render(); status.textContent = "Picture removed from your draft. Save bio to keep this change.";
           }, { className: "button ghost small" }),
@@ -91,6 +105,7 @@ export function createPictureEditor(read: () => { draft: PictureDraft; catalog: 
       return row;
     }));
     if (!stars.length) fill(rows, h("p", { className: "help-text" }, "Star a tag above to add your own picture beside it."));
+    updateReadingControls();
   }
   return { element, render, isReading: () => pending > 0, dispose() { active = false; revision += 1; element.remove(); } };
 }

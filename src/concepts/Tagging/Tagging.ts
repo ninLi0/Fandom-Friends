@@ -1,4 +1,5 @@
 import type { Collection, Db, Filter } from "mongodb";
+import type { CatalogArtwork } from "../../catalog/picture.ts";
 import type { CatalogPicture } from "../../catalog/wikidata.ts";
 import { normalizeCharacterName } from "../../pairings.ts";
 import { isDuplicateKey } from "../../storage/mongo.ts";
@@ -7,6 +8,7 @@ export class InvalidTagName extends Error {}
 export class TagNotFound extends Error {}
 export class TagAlreadyAdded extends Error {}
 export class TagNotAdded extends Error {}
+export class ArtworkTagUnavailable extends Error {}
 
 export type Tag = string & { readonly __brand: "Tag" };
 
@@ -41,11 +43,14 @@ interface AddedDocument<Item> {
   favorite?: boolean;
   /** Older saved placements used this field; canonical favorite takes precedence. */
   starred?: boolean;
+  artwork?: CatalogArtwork;
 }
 
 const INVALID_NAME = "A tag name must not be blank and must be at most 64 characters.";
 const NOT_FOUND = "There is no such tag.";
 const NOT_ADDED = "The item does not have this tag.";
+const ARTWORK_TAG_UNAVAILABLE = "Choose an imported fandom or character attached to this bio.";
+const artworkTag = /^source:wikidata(?:-character)?:Q[1-9][0-9]*$/u;
 const active = { pending: { $ne: true } } as const;
 
 function validName(name: string): boolean {
@@ -275,6 +280,13 @@ export class TaggingConcept<Item extends string = string> {
     return { items };
   }
 
+  async setArtwork({ item, tag, artwork }: { item: Item; tag: Tag; artwork: CatalogArtwork }) {
+    if (!artworkTag.test(tag)) throw new ArtworkTagUnavailable(ARTWORK_TAG_UNAVAILABLE);
+    const updated = await this.added.updateOne({ item, tag } as AddedDocument<Item>, { $set: { artwork } });
+    if (updated.matchedCount === 0) throw new ArtworkTagUnavailable(ARTWORK_TAG_UNAVAILABLE);
+    return { item, tag };
+  }
+
   async _suggest({ text, limit }: { text: string; limit?: number | null }): Promise<Array<{ tag: Tag; name: string }>> {
     const escaped = escapeRegex(text);
     const matches = { $regex: escaped, $options: "i" };
@@ -311,6 +323,12 @@ export class TaggingConcept<Item extends string = string> {
     return found?.picture ? [{ picture: found.picture }] : [];
   }
 
+  async _artworkTarget({ item, tag }: { item: Item; tag: Tag }): Promise<Array<{ tag: Tag }>> {
+    if (!artworkTag.test(tag)) return [];
+    const found = await this.added.findOne({ item, tag } as AddedDocument<Item>, { projection: { _id: 1 } });
+    return found ? [{ tag }] : [];
+  }
+
   async #attachedTags(item: Item) {
     const attachments = await this.added.find({ item } as AddedDocument<Item>).toArray();
     // Reading the tags again leaves out any tag retired since it was added.
@@ -327,9 +345,15 @@ export class TaggingConcept<Item extends string = string> {
 
   async _cardTagsOf({ item }: { item: Item }) {
     const { attachments, tags } = await this.#attachedTags(item);
-    const favorites = new Set(attachments.filter(({ favorite, starred }) => (favorite ?? starred ?? false) === true).map(({ tag }) => tag));
+    const choices = new Map(attachments.map((attachment) => [attachment.tag, attachment]));
     return tags
-      .map(({ _id, name, picture }) => ({ tag: _id, name, picture: picture ?? null, favorite: favorites.has(_id) }))
+      .map(({ _id, name, picture }) => ({
+        tag: _id,
+        name,
+        picture: picture ?? null,
+        favorite: (choices.get(_id)?.favorite ?? choices.get(_id)?.starred ?? false) === true,
+        artwork: choices.get(_id)?.artwork ?? null,
+      }))
       .sort(byName);
   }
 

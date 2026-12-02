@@ -92,17 +92,14 @@ body > #status[role="status"]:not(:empty) { margin-top: 12px; padding: 10px 14px
 .tag-picker .tag-option:hover, .tag-picker .tag-option:focus-visible { background: var(--ff-tint); }
 .tag-picker .tag-category { text-transform: none; }
 
-/* Chosen tags: the card's group titles, and each tag as a white pill with its round picture, as on the card. */
+/* Chosen tags share the card's group titles and pill styling. */
 .editor-page .tag-group-label { margin-bottom: 0; color: var(--ff-muted); font-size: 13px; font-weight: 600; letter-spacing: 0; line-height: 1.4; text-transform: none; }
 .editor-page .tag-chip, .editor-page .tag-chip.character, .editor-page .tag-chip.pairing, .editor-page .tag-chip.interest { max-width: 100%; min-height: 34px; gap: 6px; padding: 2px 2px 2px 12px; border: 1px solid var(--ff-line-strong); border-radius: 999px; background: #fff; color: var(--ff-ink); font-size: 14px; font-weight: 550; line-height: 1.3; }
-.editor-page .tag-chip.has-pic { padding-left: 4px; }
-.editor-page .tag-chip .fc-avs { display: inline-flex; flex: none; }
-.editor-page .tag-chip .fc-av { display: block; width: 24px; height: 24px; max-width: none; border-radius: 50%; object-fit: cover; object-position: center 12%; background: var(--ff-tint); box-shadow: 0 0 0 1px var(--ff-line-hover); }
-.editor-page .tag-chip .fc-av + .fc-av { margin-left: -8px; box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.5px var(--ff-line-hover); }
-.editor-page .tag-chip .fc-av.fc-av-imported { object-fit: contain; object-position: center; background: #fff; }
 .editor-page .tag-chip-name { min-width: 0; overflow-wrap: anywhere; }
 .editor-page :is(.tag-favorite, .tag-remove) { flex: none; width: 28px; height: 28px; border-radius: 50%; color: var(--ff-muted); opacity: 1; font-size: 18px; }
 .editor-page :is(.tag-favorite, .tag-remove):hover { background: var(--ff-hover); color: var(--ff-ink); }
+.editor-page .tag-artwork { border-radius: 999px; background: var(--ff-tint); color: var(--ff-accent-ink); }
+.editor-page .tag-artwork:hover { background: var(--ff-hover); }
 /* A starred tag shows its pictures on the card: its star is filled and takes the accent. */
 .editor-page .tag-favorite { margin-right: -4px; font-size: 16px; }
 .editor-page .tag-favorite[aria-pressed="true"] { background: none; color: var(--ff-accent); }

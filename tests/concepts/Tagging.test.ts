@@ -37,7 +37,7 @@ describe("favorite tag placements", () => {
     ] as const) {
       await concept.add({ item, tag });
       if (Object.keys(stored).length) await placements.updateOne({ item, tag }, { $set: stored });
-      expect(await tagging()._cardTagsOf({ item })).toEqual([{ tag, name: "Frieren", picture: null, favorite: expected }]);
+      expect(await tagging()._cardTagsOf({ item })).toEqual([{ tag, name: "Frieren", picture: null, favorite: expected, artwork: null }]);
     }
 
     await concept.setFavorite({ item: "legacy", tag, favorite: false });

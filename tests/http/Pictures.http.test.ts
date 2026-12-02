@@ -16,6 +16,51 @@ async function image() {
 }
 
 describe("pictures on favorite tags", () => {
+  test("chosen Commons artwork coexists with personal uploads and boundaries, with independent cleanup", async () => {
+    const artwork = {
+      title: "File:Fan event.jpg",
+      picture: {
+        url: "https://upload.wikimedia.org/wikipedia/commons/a/ab/Fan_event.jpg",
+        sourceUrl: "https://commons.wikimedia.org/wiki/File:Fan_event.jpg",
+        credit: "Example artist · CC BY-SA 4.0",
+        license: "https://creativecommons.org/licenses/by-sa/4.0/",
+      },
+    };
+    const app = await startApp(database(), { fandomCatalog: {
+      async search() { return []; },
+      async get(id) { return id === "Q65059474" ? { id, name: "Genshin Impact", description: "Game", aliases: [] } : undefined; },
+      async getPicture(title) { return title === artwork.title ? artwork.picture : undefined; },
+    } });
+    const alice = await app.person("alice");
+    const { bio } = await done(alice("/bios/start", { name: "Two kinds of art" }));
+    const tag = (await done(alice("/fandoms/add", { id: "Q65059474" }))).tag.main;
+    await done(alice("/bios/tags/add", { bio, tag }));
+    await done(alice("/bios/tags/favorite", { bio, tag, favorite: true }));
+    await done(alice("/bios/tags/picture", { bio, tag, title: artwork.title }));
+    await done(alice("/bios/pictures/set", { bio, tag, data: await image(), credit: "My own drawing" }));
+    await done(alice("/bios/boundaries", { bio, boundaries: ["Spoilers"] }));
+    await done(alice("/sharing/claim", { handle: "alice" }));
+    await done(alice("/sharing/display", { bio }));
+
+    const before = (await done(app.visitor("/cards/view", { handle: "alice" }))).card;
+    expect(before.tags[0]).toMatchObject({ tag, favorite: true, artwork });
+    expect(before.pictures).toEqual([expect.objectContaining({ tag, credit: "My own drawing" })]);
+    expect(before.boundaries).toEqual(["Spoilers"]);
+    expect(before).not.toHaveProperty("contacts");
+
+    await done(alice("/bios/tags/favorite", { bio, tag, favorite: false }));
+    const cleared = (await done(app.visitor("/cards/view", { handle: "alice" }))).card;
+    expect(cleared.tags[0]).toMatchObject({ tag, favorite: false, artwork });
+    expect(cleared.pictures).toEqual([]);
+    expect(cleared.boundaries).toEqual(["Spoilers"]);
+    expect(await app.runtime.instances.Illustrating._pictures({ item: bio })).toEqual([]);
+
+    await done(alice("/bios/tags/remove", { bio, tag }));
+    const reattached = await done(alice("/bios/tags/add", { bio, tag }));
+    expect(reattached.card.tags[0]).toMatchObject({ tag, favorite: false, artwork: null });
+    expect(reattached.card.boundaries).toEqual(["Spoilers"]);
+  });
+
   test("a legacy star permits its saved picture and clearing the canonical favorite revokes it", async () => {
     const app = await startApp(database());
     const alice = await app.person("alice");

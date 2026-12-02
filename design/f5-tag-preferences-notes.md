@@ -11,8 +11,11 @@ these labels do not block accounts or filter recommendations.
 
 Stars belong to a tag placement in Tagging. They are independent between bios
 and disappear when the tag is removed. In the integrated foil card, starred tags
-move first within their category, carry a visible star, and show their catalog
-artwork; other selected tags remain visible as text. Personal pictures also
+move first within their category, carry a visible star, and narrow catalog
+artwork to starred fandoms, characters, and pairings. Without any such stars,
+available fandom and character artwork appears by default. Activity stars
+provide emphasis and permit personal uploads without narrowing that window.
+All selected tags remain visible as text. Personal pictures also
 require a starred tag. Shared tag identity and positive membership
 remain unchanged. Both setting a star and clearing it are idempotent.
 
@@ -41,10 +44,10 @@ idempotence, removal, and selective cleanup. HTTP tests cover authentication,
 ownership, malformed input, public visibility, retained search/recommendation
 behavior, alias handling, and bio deletion. Full-suite and browser results are
 recorded by the integrating task. The final automated integration run passed
-**553 tests, 0 failures, and 3,348 assertions across 37 files**;
+**561 tests, 0 failures, and 3,444 assertions across 38 files**;
 [full output](../tests/results-f5-integration.txt). It includes legacy-star
 precedence/normalization and picture cleanup tests. Browser QA of the combined
-card is in progress.
+card is incomplete.
 
 The following are historical results from the earlier tag increment. Focused concept checks passed **19 tests with
 105 assertions**. Bio, sharing, and preference HTTP checks passed **179 tests

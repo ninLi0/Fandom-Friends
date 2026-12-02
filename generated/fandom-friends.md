@@ -117,6 +117,9 @@ Defined in [FandomCataloging](../design/concepts/FandomCataloging.md), line 1.
   - Refuses `FANDOM_NOT_FOUND`: This fandom could not be found in the catalog.
 - `lookUpCharacter(id: String) : returns (source: String, name: String, aliases: Aliases, qualifier: String)`
   - Refuses `CHARACTER_NOT_FOUND`: This character could not be found in the catalog.
+- `searchPictures(text: String) : returns (pictures: ArtworkChoices)`
+- `lookUpPicture(title: String, target: String) : returns (target: String, artwork: Artwork)`
+  - Refuses `PICTURE_NOT_FOUND`: This Commons image is no longer available for reuse.
 - `request(name: String) : returns (requested: Flag)`
 
 #### Instances
@@ -309,6 +312,8 @@ Defined in [Tagging](../design/concepts/Tagging.md), line 1.
   - Refuses `TAG_NOT_FOUND`: There is no such tag.
   - Refuses `TAG_NOT_ADDED`: The item does not have this tag.
 - `clearItems(items: ItemList) : returns (items: ItemList)`
+- `setArtwork(item: Item, tag: Tag, artwork: Artwork) : returns (item: Item, tag: Tag)`
+  - Refuses `ARTWORK_TAG_UNAVAILABLE`: Choose an imported fandom or character attached to this bio.
 
 #### Queries
 
@@ -319,8 +324,9 @@ Defined in [Tagging](../design/concepts/Tagging.md), line 1.
 - `_characters(names: Names, curatedNames: Names) : one (matches: Characters)`
 - `_get(tag: Tag) : optional (name: String)`
 - `_picture(tag: Tag) : optional (picture: Picture)`
+- `_artworkTarget(item: Item, tag: Tag) : optional (tag: Tag)`
 - `_tagsOf(item: Item) : many (tag: Tag, name: String)`
-- `_cardTagsOf(item: Item) : many (tag: Tag, name: String, picture: Picture, favorite: Flag)`
+- `_cardTagsOf(item: Item) : many (tag: Tag, name: String, picture: Picture, favorite: Flag, artwork: Artwork | null)`
 - `_itemsWith(tag: Tag) : many (item: Item)`
 
 #### Instances
@@ -486,7 +492,7 @@ Authored path: `Discovery.Matching.LacksASearchedTag`.
 ### (tag) is blank or a fandom tag
 
 Authored path: `Fandoms.Characters.FandomTag`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 13.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 16.
 
 ```view
 (tag) is blank or a fandom tag — inputs (tag); outputs (); bindings ()
@@ -588,6 +594,18 @@ the character (tag) satisfies its expected fandom (expected) — inputs (tag, ex
     Tagging._get (tag: fandom) has (name: expected)
 ```
 
+### the imported tag (tag) stands for on (bio)
+
+Authored path: `Bios.Tagging.ArtworkTarget`.
+- Covered by [Bios](../design/compositions/Bios.md), line 65.
+
+```view
+the imported tag (tag) stands for on (bio) — inputs (bio, tag); outputs (main); bindings () — answers at most one (main)
+  where
+    Synonymizing._canonical (item: tag) has (canonical: main)
+    Tagging._artworkTarget (item: bio, tag: main)
+```
+
 ### the pairing and parents for (characters)
 
 Authored path: `Pairings.Tags.PairingParents`.
@@ -657,7 +675,7 @@ Authored path: `Bios.Keeping.Card`.
 - Covered by [Bios](../design/compositions/Bios.md), line 16.
 
 ```former
-Former "the card of (bio)" — inputs (bio); bindings (displayName, note, boundaries, pictureTag, pictureUrl, pictureCredit, tag, name, picture, favorite, broader, direct, broaderName, template, layout, font, palette); promises exactly one record — forms:
+Former "the card of (bio)" — inputs (bio); bindings (displayName, note, boundaries, pictureTag, pictureUrl, pictureCredit, tag, name, picture, favorite, artwork, broader, direct, broaderName, template, layout, font, palette); promises exactly one record — forms:
   a record of
     where Describing._get (item: bio) has (name: displayName, text: note)
     where Describing._boundaries (item: bio) has (boundaries)
@@ -676,8 +694,9 @@ Former "the card of (bio)" — inputs (bio); bindings (displayName, note, bounda
         credit: pictureCredit
         tag: pictureTag
         url: pictureUrl
-    tags: each Tagging._cardTagsOf (item: bio) has (favorite, name, picture, tag)
+    tags: each Tagging._cardTagsOf (item: bio) has (artwork, favorite, name, picture, tag)
       form a record of
+        artwork
         favorite
         name
         picture
@@ -1412,8 +1431,8 @@ then
 ### Bios.Styling.ChooseFont
 
 Authored path: `Bios.Styling.ChooseFont`.
-- Covered by [Bios](../design/compositions/Bios.md), line 80.
-- Covered by [Bios](../design/compositions/Bios.md), line 89.
+- Covered by [Bios](../design/compositions/Bios.md), line 83.
+- Covered by [Bios](../design/compositions/Bios.md), line 92.
 
 ```reaction
 when RequestBoundary.request (bio, font, path: "/bios/look/font", requestId, session)
@@ -1424,8 +1443,8 @@ then
 ### Bios.Styling.ChooseFont:not-own-bio#2
 
 Authored path: `Bios.Styling.ChooseFont`.
-- Covered by [Bios](../design/compositions/Bios.md), line 80.
-- Covered by [Bios](../design/compositions/Bios.md), line 89.
+- Covered by [Bios](../design/compositions/Bios.md), line 83.
+- Covered by [Bios](../design/compositions/Bios.md), line 92.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Styling.ChooseFont
@@ -1439,8 +1458,8 @@ then
 ### Bios.Styling.ChooseFont:own-bio#2
 
 Authored path: `Bios.Styling.ChooseFont`.
-- Covered by [Bios](../design/compositions/Bios.md), line 80.
-- Covered by [Bios](../design/compositions/Bios.md), line 89.
+- Covered by [Bios](../design/compositions/Bios.md), line 83.
+- Covered by [Bios](../design/compositions/Bios.md), line 92.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Styling.ChooseFont
@@ -1454,8 +1473,8 @@ then
 ### Bios.Styling.ChooseFont:own-bio#3
 
 Authored path: `Bios.Styling.ChooseFont`.
-- Covered by [Bios](../design/compositions/Bios.md), line 80.
-- Covered by [Bios](../design/compositions/Bios.md), line 89.
+- Covered by [Bios](../design/compositions/Bios.md), line 83.
+- Covered by [Bios](../design/compositions/Bios.md), line 92.
 
 ```reaction
 when Templating.setFont (font, item: bio), asked by Bios.Styling.ChooseFont:own-bio#2
@@ -1468,8 +1487,8 @@ then
 ### Bios.Styling.ChoosePalette
 
 Authored path: `Bios.Styling.ChoosePalette`.
-- Covered by [Bios](../design/compositions/Bios.md), line 81.
-- Covered by [Bios](../design/compositions/Bios.md), line 90.
+- Covered by [Bios](../design/compositions/Bios.md), line 84.
+- Covered by [Bios](../design/compositions/Bios.md), line 93.
 
 ```reaction
 when RequestBoundary.request (bio, palette, path: "/bios/look/palette", requestId, session)
@@ -1480,8 +1499,8 @@ then
 ### Bios.Styling.ChoosePalette:not-own-bio#2
 
 Authored path: `Bios.Styling.ChoosePalette`.
-- Covered by [Bios](../design/compositions/Bios.md), line 81.
-- Covered by [Bios](../design/compositions/Bios.md), line 90.
+- Covered by [Bios](../design/compositions/Bios.md), line 84.
+- Covered by [Bios](../design/compositions/Bios.md), line 93.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Styling.ChoosePalette
@@ -1495,8 +1514,8 @@ then
 ### Bios.Styling.ChoosePalette:own-bio#2
 
 Authored path: `Bios.Styling.ChoosePalette`.
-- Covered by [Bios](../design/compositions/Bios.md), line 81.
-- Covered by [Bios](../design/compositions/Bios.md), line 90.
+- Covered by [Bios](../design/compositions/Bios.md), line 84.
+- Covered by [Bios](../design/compositions/Bios.md), line 93.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Styling.ChoosePalette
@@ -1510,8 +1529,8 @@ then
 ### Bios.Styling.ChoosePalette:own-bio#3
 
 Authored path: `Bios.Styling.ChoosePalette`.
-- Covered by [Bios](../design/compositions/Bios.md), line 81.
-- Covered by [Bios](../design/compositions/Bios.md), line 90.
+- Covered by [Bios](../design/compositions/Bios.md), line 84.
+- Covered by [Bios](../design/compositions/Bios.md), line 93.
 
 ```reaction
 when Templating.setPalette (item: bio, palette), asked by Bios.Styling.ChoosePalette:own-bio#2
@@ -1524,8 +1543,8 @@ then
 ### Bios.Styling.ChooseTemplate
 
 Authored path: `Bios.Styling.ChooseTemplate`.
-- Covered by [Bios](../design/compositions/Bios.md), line 79.
-- Covered by [Bios](../design/compositions/Bios.md), line 88.
+- Covered by [Bios](../design/compositions/Bios.md), line 82.
+- Covered by [Bios](../design/compositions/Bios.md), line 91.
 
 ```reaction
 when RequestBoundary.request (bio, path: "/bios/look/template", requestId, session, template)
@@ -1536,8 +1555,8 @@ then
 ### Bios.Styling.ChooseTemplate:not-own-bio#2
 
 Authored path: `Bios.Styling.ChooseTemplate`.
-- Covered by [Bios](../design/compositions/Bios.md), line 79.
-- Covered by [Bios](../design/compositions/Bios.md), line 88.
+- Covered by [Bios](../design/compositions/Bios.md), line 82.
+- Covered by [Bios](../design/compositions/Bios.md), line 91.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Styling.ChooseTemplate
@@ -1551,8 +1570,8 @@ then
 ### Bios.Styling.ChooseTemplate:own-bio#2
 
 Authored path: `Bios.Styling.ChooseTemplate`.
-- Covered by [Bios](../design/compositions/Bios.md), line 79.
-- Covered by [Bios](../design/compositions/Bios.md), line 88.
+- Covered by [Bios](../design/compositions/Bios.md), line 82.
+- Covered by [Bios](../design/compositions/Bios.md), line 91.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Styling.ChooseTemplate
@@ -1566,8 +1585,8 @@ then
 ### Bios.Styling.ChooseTemplate:own-bio#3
 
 Authored path: `Bios.Styling.ChooseTemplate`.
-- Covered by [Bios](../design/compositions/Bios.md), line 79.
-- Covered by [Bios](../design/compositions/Bios.md), line 88.
+- Covered by [Bios](../design/compositions/Bios.md), line 82.
+- Covered by [Bios](../design/compositions/Bios.md), line 91.
 
 ```reaction
 when Templating.apply (item: bio, template), asked by Bios.Styling.ChooseTemplate:own-bio#2
@@ -1580,8 +1599,8 @@ then
 ### Bios.Styling.ResetLook
 
 Authored path: `Bios.Styling.ResetLook`.
-- Covered by [Bios](../design/compositions/Bios.md), line 84.
-- Covered by [Bios](../design/compositions/Bios.md), line 91.
+- Covered by [Bios](../design/compositions/Bios.md), line 87.
+- Covered by [Bios](../design/compositions/Bios.md), line 94.
 
 ```reaction
 when RequestBoundary.request (bio, path: "/bios/look/reset", requestId, session)
@@ -1592,8 +1611,8 @@ then
 ### Bios.Styling.ResetLook:not-own-bio#2
 
 Authored path: `Bios.Styling.ResetLook`.
-- Covered by [Bios](../design/compositions/Bios.md), line 84.
-- Covered by [Bios](../design/compositions/Bios.md), line 91.
+- Covered by [Bios](../design/compositions/Bios.md), line 87.
+- Covered by [Bios](../design/compositions/Bios.md), line 94.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Styling.ResetLook
@@ -1607,8 +1626,8 @@ then
 ### Bios.Styling.ResetLook:own-bio#2
 
 Authored path: `Bios.Styling.ResetLook`.
-- Covered by [Bios](../design/compositions/Bios.md), line 84.
-- Covered by [Bios](../design/compositions/Bios.md), line 91.
+- Covered by [Bios](../design/compositions/Bios.md), line 87.
+- Covered by [Bios](../design/compositions/Bios.md), line 94.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Styling.ResetLook
@@ -1622,8 +1641,8 @@ then
 ### Bios.Styling.ResetLook:own-bio#3
 
 Authored path: `Bios.Styling.ResetLook`.
-- Covered by [Bios](../design/compositions/Bios.md), line 84.
-- Covered by [Bios](../design/compositions/Bios.md), line 91.
+- Covered by [Bios](../design/compositions/Bios.md), line 87.
+- Covered by [Bios](../design/compositions/Bios.md), line 94.
 
 ```reaction
 when Templating.reset (item: bio), asked by Bios.Styling.ResetLook:own-bio#2
@@ -1637,7 +1656,7 @@ then
 
 Authored path: `Bios.Tagging.AddTag`.
 - Covered by [Bios](../design/compositions/Bios.md), line 58.
-- Covered by [Bios](../design/compositions/Bios.md), line 73.
+- Covered by [Bios](../design/compositions/Bios.md), line 75.
 
 ```reaction
 when RequestBoundary.request (bio, path: "/bios/tags/add", requestId, session, tag)
@@ -1649,7 +1668,7 @@ then
 
 Authored path: `Bios.Tagging.AddTag`.
 - Covered by [Bios](../design/compositions/Bios.md), line 58.
-- Covered by [Bios](../design/compositions/Bios.md), line 73.
+- Covered by [Bios](../design/compositions/Bios.md), line 75.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Tagging.AddTag
@@ -1664,7 +1683,7 @@ then
 
 Authored path: `Bios.Tagging.AddTag`.
 - Covered by [Bios](../design/compositions/Bios.md), line 58.
-- Covered by [Bios](../design/compositions/Bios.md), line 73.
+- Covered by [Bios](../design/compositions/Bios.md), line 75.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Tagging.AddTag
@@ -1680,7 +1699,7 @@ then
 
 Authored path: `Bios.Tagging.AddTag`.
 - Covered by [Bios](../design/compositions/Bios.md), line 58.
-- Covered by [Bios](../design/compositions/Bios.md), line 73.
+- Covered by [Bios](../design/compositions/Bios.md), line 75.
 
 ```reaction
 when Tagging.add (item: bio, tag: main), asked by Bios.Tagging.AddTag:own-bio#2
@@ -1694,7 +1713,7 @@ then
 
 Authored path: `Bios.Tagging.RemoveTag`.
 - Covered by [Bios](../design/compositions/Bios.md), line 59.
-- Covered by [Bios](../design/compositions/Bios.md), line 74.
+- Covered by [Bios](../design/compositions/Bios.md), line 76.
 
 ```reaction
 when RequestBoundary.request (bio, path: "/bios/tags/remove", requestId, session, tag)
@@ -1706,7 +1725,7 @@ then
 
 Authored path: `Bios.Tagging.RemoveTag`.
 - Covered by [Bios](../design/compositions/Bios.md), line 59.
-- Covered by [Bios](../design/compositions/Bios.md), line 74.
+- Covered by [Bios](../design/compositions/Bios.md), line 76.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Tagging.RemoveTag
@@ -1721,7 +1740,7 @@ then
 
 Authored path: `Bios.Tagging.RemoveTag`.
 - Covered by [Bios](../design/compositions/Bios.md), line 59.
-- Covered by [Bios](../design/compositions/Bios.md), line 74.
+- Covered by [Bios](../design/compositions/Bios.md), line 76.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Tagging.RemoveTag
@@ -1737,7 +1756,7 @@ then
 
 Authored path: `Bios.Tagging.RemoveTag`.
 - Covered by [Bios](../design/compositions/Bios.md), line 59.
-- Covered by [Bios](../design/compositions/Bios.md), line 74.
+- Covered by [Bios](../design/compositions/Bios.md), line 76.
 
 ```reaction
 when Tagging.remove (item: bio, tag: main), asked by Bios.Tagging.RemoveTag:own-bio#2
@@ -1751,8 +1770,8 @@ then
 
 Authored path: `Bios.Tagging.SetFavoriteTag`.
 - Covered by [Bios](../design/compositions/Bios.md), line 60.
-- Covered by [Bios](../design/compositions/Bios.md), line 66.
-- Covered by [Bios](../design/compositions/Bios.md), line 75.
+- Covered by [Bios](../design/compositions/Bios.md), line 68.
+- Covered by [Bios](../design/compositions/Bios.md), line 77.
 
 ```reaction
 when RequestBoundary.request (bio, favorite, path: "/bios/tags/favorite", requestId, session, tag)
@@ -1764,8 +1783,8 @@ then
 
 Authored path: `Bios.Tagging.SetFavoriteTag`.
 - Covered by [Bios](../design/compositions/Bios.md), line 60.
-- Covered by [Bios](../design/compositions/Bios.md), line 66.
-- Covered by [Bios](../design/compositions/Bios.md), line 75.
+- Covered by [Bios](../design/compositions/Bios.md), line 68.
+- Covered by [Bios](../design/compositions/Bios.md), line 77.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Tagging.SetFavoriteTag
@@ -1780,8 +1799,8 @@ then
 
 Authored path: `Bios.Tagging.SetFavoriteTag`.
 - Covered by [Bios](../design/compositions/Bios.md), line 60.
-- Covered by [Bios](../design/compositions/Bios.md), line 66.
-- Covered by [Bios](../design/compositions/Bios.md), line 75.
+- Covered by [Bios](../design/compositions/Bios.md), line 68.
+- Covered by [Bios](../design/compositions/Bios.md), line 77.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Tagging.SetFavoriteTag
@@ -1797,8 +1816,8 @@ then
 
 Authored path: `Bios.Tagging.SetFavoriteTag`.
 - Covered by [Bios](../design/compositions/Bios.md), line 60.
-- Covered by [Bios](../design/compositions/Bios.md), line 66.
-- Covered by [Bios](../design/compositions/Bios.md), line 75.
+- Covered by [Bios](../design/compositions/Bios.md), line 68.
+- Covered by [Bios](../design/compositions/Bios.md), line 77.
 
 ```reaction
 when Tagging.setFavorite (favorite, item: bio, tag: main), asked by Bios.Tagging.SetFavoriteTag:own-bio#2
@@ -1806,6 +1825,93 @@ where
   earlier, RequestBoundary.request (bio, favorite, path: "/bios/tags/favorite", requestId, session, tag)
 then
   RequestBoundary.respond (bio, card: former "the card of (bio)" with (bio), requestId)
+```
+
+### Bios.Tagging.SetTagPicture
+
+Authored path: `Bios.Tagging.SetTagPicture`.
+- Covered by [Bios](../design/compositions/Bios.md), line 64.
+- Covered by [Bios](../design/compositions/Bios.md), line 78.
+
+```reaction
+when RequestBoundary.request (bio, path: "/bios/tags/picture", requestId, session, tag, title)
+then
+  Sessioning.use (session)
+```
+
+### Bios.Tagging.SetTagPicture:attached-catalog-tag#2
+
+Authored path: `Bios.Tagging.SetTagPicture`.
+- Covered by [Bios](../design/compositions/Bios.md), line 64.
+- Covered by [Bios](../design/compositions/Bios.md), line 78.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Bios.Tagging.SetTagPicture
+where
+  earlier, RequestBoundary.request (bio, path: "/bios/tags/picture", requestId, session, tag, title)
+  view "(bio) is one of (user)'s saved bios" with (bio, user)
+  view "the imported tag (tag) stands for on (bio)" with (bio, tag) has (main)
+then
+  FandomCataloging.lookUpPicture (target: main, title)
+```
+
+### Bios.Tagging.SetTagPicture:attached-catalog-tag#3
+
+Authored path: `Bios.Tagging.SetTagPicture`.
+- Covered by [Bios](../design/compositions/Bios.md), line 64.
+- Covered by [Bios](../design/compositions/Bios.md), line 78.
+
+```reaction
+when FandomCataloging.lookUpPicture (target: main, title, artwork), asked by Bios.Tagging.SetTagPicture:attached-catalog-tag#2
+where
+  earlier, RequestBoundary.request (bio, path: "/bios/tags/picture", requestId, session, tag, title)
+then
+  Tagging.setArtwork (artwork, item: bio, tag: main)
+```
+
+### Bios.Tagging.SetTagPicture:attached-catalog-tag#4
+
+Authored path: `Bios.Tagging.SetTagPicture`.
+- Covered by [Bios](../design/compositions/Bios.md), line 64.
+- Covered by [Bios](../design/compositions/Bios.md), line 78.
+
+```reaction
+when Tagging.setArtwork (artwork, item: bio, tag: main), asked by Bios.Tagging.SetTagPicture:attached-catalog-tag#3
+where
+  earlier, RequestBoundary.request (bio, path: "/bios/tags/picture", requestId, session, tag, title)
+then
+  RequestBoundary.respond (bio, card: former "the card of (bio)" with (bio), requestId)
+```
+
+### Bios.Tagging.SetTagPicture:ineligible-tag#2
+
+Authored path: `Bios.Tagging.SetTagPicture`.
+- Covered by [Bios](../design/compositions/Bios.md), line 64.
+- Covered by [Bios](../design/compositions/Bios.md), line 78.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Bios.Tagging.SetTagPicture
+where
+  earlier, RequestBoundary.request (bio, path: "/bios/tags/picture", requestId, session, tag, title)
+  view "(bio) is one of (user)'s saved bios" with (bio, user)
+  no view "the imported tag (tag) stands for on (bio)" with (bio, tag)
+then
+  RequestBoundary.respond (error: "ARTWORK_TAG_UNAVAILABLE", requestId)
+```
+
+### Bios.Tagging.SetTagPicture:not-own-bio#2
+
+Authored path: `Bios.Tagging.SetTagPicture`.
+- Covered by [Bios](../design/compositions/Bios.md), line 64.
+- Covered by [Bios](../design/compositions/Bios.md), line 78.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Bios.Tagging.SetTagPicture
+where
+  earlier, RequestBoundary.request (bio, path: "/bios/tags/picture", requestId, session, tag, title)
+  no view "(bio) is one of (user)'s saved bios" with (bio, user)
+then
+  RequestBoundary.respond (error: "BIO_NOT_FOUND", requestId)
 ```
 
 ### Contacts.Set
@@ -1926,7 +2032,7 @@ then
 
 Authored path: `Fandoms.Catalog.Add`.
 - Covered by [Fandoms](../design/compositions/Fandoms.md), line 5.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 20.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 24.
 
 ```reaction
 when RequestBoundary.request (id, path: "/fandoms/add", requestId, session)
@@ -1938,7 +2044,7 @@ then
 
 Authored path: `Fandoms.Catalog.Add`.
 - Covered by [Fandoms](../design/compositions/Fandoms.md), line 5.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 20.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 24.
 
 ```reaction
 when Sessioning.use (session), asked by Fandoms.Catalog.Add
@@ -1952,7 +2058,7 @@ then
 
 Authored path: `Fandoms.Catalog.Add`.
 - Covered by [Fandoms](../design/compositions/Fandoms.md), line 5.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 20.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 24.
 
 ```reaction
 when FandomCataloging.lookUp (id, aliases, name, picture, qualifier, source), asked by Fandoms.Catalog.Add#2
@@ -1964,7 +2070,7 @@ then
 
 Authored path: `Fandoms.Catalog.Add`.
 - Covered by [Fandoms](../design/compositions/Fandoms.md), line 5.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 20.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 24.
 
 ```reaction
 when Tagging.defineSourced (aliases, name, picture, qualifier, source, result.name: savedName, result.picture: savedPicture, tag), asked by Fandoms.Catalog.Add#3
@@ -1977,8 +2083,8 @@ then
 ### Fandoms.Catalog.Request
 
 Authored path: `Fandoms.Catalog.Request`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 16.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 21.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 19.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 25.
 
 ```reaction
 when RequestBoundary.request (name, path: "/fandoms/request", requestId, session)
@@ -1989,8 +2095,8 @@ then
 ### Fandoms.Catalog.Request#2
 
 Authored path: `Fandoms.Catalog.Request`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 16.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 21.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 19.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 25.
 
 ```reaction
 when Sessioning.use (session), asked by Fandoms.Catalog.Request
@@ -2003,8 +2109,8 @@ then
 ### Fandoms.Catalog.Request#3
 
 Authored path: `Fandoms.Catalog.Request`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 16.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 21.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 19.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 25.
 
 ```reaction
 when FandomCataloging.request (name, requested), asked by Fandoms.Catalog.Request#2
@@ -2018,7 +2124,7 @@ then
 
 Authored path: `Fandoms.Catalog.Search`.
 - Covered by [Fandoms](../design/compositions/Fandoms.md), line 3.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 19.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 22.
 
 ```reaction
 when RequestBoundary.request (path: "/fandoms/search", requestId, session, text)
@@ -2030,7 +2136,7 @@ then
 
 Authored path: `Fandoms.Catalog.Search`.
 - Covered by [Fandoms](../design/compositions/Fandoms.md), line 3.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 19.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 22.
 
 ```reaction
 when Sessioning.use (session), asked by Fandoms.Catalog.Search
@@ -2044,7 +2150,7 @@ then
 
 Authored path: `Fandoms.Catalog.Search`.
 - Covered by [Fandoms](../design/compositions/Fandoms.md), line 3.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 19.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 22.
 
 ```reaction
 when FandomCataloging.search (text, candidates), asked by Fandoms.Catalog.Search#2
@@ -2054,11 +2160,51 @@ then
   RequestBoundary.respond (candidates, requestId)
 ```
 
+### Fandoms.Catalog.SearchPictures
+
+Authored path: `Fandoms.Catalog.SearchPictures`.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 10.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 23.
+
+```reaction
+when RequestBoundary.request (path: "/fandoms/pictures/search", requestId, session, text)
+then
+  Sessioning.use (session)
+```
+
+### Fandoms.Catalog.SearchPictures#2
+
+Authored path: `Fandoms.Catalog.SearchPictures`.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 10.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 23.
+
+```reaction
+when Sessioning.use (session), asked by Fandoms.Catalog.SearchPictures
+where
+  earlier, RequestBoundary.request (path: "/fandoms/pictures/search", requestId, session, text)
+then
+  FandomCataloging.searchPictures (text)
+```
+
+### Fandoms.Catalog.SearchPictures#3
+
+Authored path: `Fandoms.Catalog.SearchPictures`.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 10.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 23.
+
+```reaction
+when FandomCataloging.searchPictures (text, pictures), asked by Fandoms.Catalog.SearchPictures#2
+where
+  earlier, RequestBoundary.request (path: "/fandoms/pictures/search", requestId, session, text)
+then
+  RequestBoundary.respond (pictures, requestId)
+```
+
 ### Fandoms.Characters.AddCharacter
 
 Authored path: `Fandoms.Characters.AddCharacter`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 10.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 22.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 13.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 26.
 
 ```reaction
 when RequestBoundary.request (fandomTag, id, path: "/characters/add", requestId, session)
@@ -2069,8 +2215,8 @@ then
 ### Fandoms.Characters.AddCharacter:catalog-character#2
 
 Authored path: `Fandoms.Characters.AddCharacter`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 10.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 22.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 13.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 26.
 
 ```reaction
 when Sessioning.use (session), asked by Fandoms.Characters.AddCharacter
@@ -2084,8 +2230,8 @@ then
 ### Fandoms.Characters.AddCharacter:catalog-character#3
 
 Authored path: `Fandoms.Characters.AddCharacter`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 10.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 22.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 13.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 26.
 
 ```reaction
 when FandomCataloging.lookUpCharacter (id, aliases, name, qualifier, source), asked by Fandoms.Characters.AddCharacter:catalog-character#2
@@ -2098,8 +2244,8 @@ then
 ### Fandoms.Characters.AddCharacter:catalog-character#4
 
 Authored path: `Fandoms.Characters.AddCharacter`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 10.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 22.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 13.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 26.
 
 ```reaction
 when Tagging.defineCharacter (aliases, name, parent: fandomTag, qualifier, source, parents, tag), asked by Fandoms.Characters.AddCharacter:catalog-character#3
@@ -2110,8 +2256,8 @@ then
 ### Fandoms.Characters.AddCharacter:catalog-character#5
 
 Authored path: `Fandoms.Characters.AddCharacter`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 10.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 22.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 13.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 26.
 
 ```reaction
 when Grouping.ensureParents (item: tag, parents), asked by Fandoms.Characters.AddCharacter:catalog-character#4
@@ -2122,8 +2268,8 @@ then
 ### Fandoms.Characters.AddCharacter:catalog-character#6
 
 Authored path: `Fandoms.Characters.AddCharacter`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 10.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 22.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 13.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 26.
 
 ```reaction
 when Tagging.publishCharacter (tag, name: savedName, parent: savedParent), asked by Fandoms.Characters.AddCharacter:catalog-character#5
@@ -2136,8 +2282,8 @@ then
 ### Fandoms.Characters.AddCharacter:invalid-fandom#2
 
 Authored path: `Fandoms.Characters.AddCharacter`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 10.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 22.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 13.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 26.
 
 ```reaction
 when Sessioning.use (session), asked by Fandoms.Characters.AddCharacter
@@ -3251,6 +3397,7 @@ not listed here have no explicit input contract.
 - `/bios/start` — requires `session`, `name`
 - `/bios/tags/add` — requires `session`, `bio`, `tag`
 - `/bios/tags/favorite` — requires `session`, `bio`, `tag`, `favorite`
+- `/bios/tags/picture` — requires `session`, `bio`, `tag`, `title`
 - `/bios/tags/remove` — requires `session`, `bio`, `tag`
 - `/bios/view` — requires `session`, `bio`
 - `/cards/view` — requires `handle`
@@ -3258,6 +3405,7 @@ not listed here have no explicit input contract.
 - `/contacts/set` — requires `session`, `links`, `discord`
 - `/contacts/view` — requires `session`
 - `/fandoms/add` — requires `session`, `id`
+- `/fandoms/pictures/search` — requires `session`, `text`
 - `/fandoms/request` — requires `session`, `name`
 - `/fandoms/search` — requires `session`, `text`
 - `/match/choose` — requires `session`, `handle`, `bio`, `interested`

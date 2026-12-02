@@ -16,7 +16,7 @@ Thanksgiving is November 26, so the discovery work is due the day before. This p
 
 ## Current beta progress (Dec 2)
 
-The local beta now includes the planned matching, starred tags, picture upload, PNG/text export, and account deletion work, plus private contacts, public Do Not Interact labels, and a persistent Notifications page. The feature checkpoint `8adeebc` has been reconciled with teammate main `47aa015`, retaining its foil card and site design alongside these features. [Integration decisions](design/f5-teammate-integration-notes.md).
+The local beta now includes the planned matching, starred tags, picture upload, PNG/text export, and account deletion work, plus private contacts, public Do Not Interact labels, and a persistent Notifications page. The feature checkpoint `8adeebc` has been reconciled with teammate main `0508b98`, retaining its foil card and site design alongside these features. [Integration decisions](design/f5-teammate-integration-notes.md).
 
 | Feature | Local status | Design and validation |
 | --- | --- | --- |
@@ -29,7 +29,7 @@ The local beta now includes the planned matching, starred tags, picture upload, 
 | Account deletion | Removes account content and sessions, reserves the username, supports interrupted-deletion retry | [Account deletion](design/f5-account-deletion-notes.md) |
 | More fandoms | Starter vocabulary expanded; Wikidata lookup and character/pairing additions implemented | [Fandoms composition](design/compositions/Fandoms.md) |
 
-The [latest integration test output](tests/results-f5-integration.txt) records 553 passing tests, no failures, and 3,348 assertions across 37 files. Generation, checks, and build pass for 13 concepts with 55 advisories and no errors. Browser QA of the combined design is incomplete. Native file selection could not be automated because of the browser extension's file permission; upload validation/storage and saved picture rendering/export were checked separately. The implementation still needs deployment, a full journey check on that deployment, and the narrated F5 recording with its exact commit.
+The [latest integration test output](tests/results-f5-integration.txt) records 561 passing tests, no failures, and 3,444 assertions across 38 files. Generation, checks, and build pass for 13 concepts with 57 advisories and no errors. Browser QA of the combined design is incomplete. Native file selection could not be automated because of the browser extension's file permission; upload validation/storage and saved picture rendering/export were checked separately. The implementation still needs deployment, a full journey check on that deployment, and the narrated F5 recording with its exact commit.
 
 Matching owns choices, Undo receipts, and match-notice generations. Contacting owns account contact methods. Tagging owns favorite flags on placements, Describing owns public boundary labels, and Illustrating owns normalized uploaded pictures. These replace the earlier planned Featuring and Hiding concepts. Account deletion composes cleanup actions from the concepts that own the data. The current host serializes deletion against other requests within one process; a deployment with multiple processes needs distributed coordination.
 
