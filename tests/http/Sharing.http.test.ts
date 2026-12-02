@@ -679,7 +679,9 @@ describe("the public card", () => {
       card: {
         displayName: "",
         note: "",
-        tags: [{ tag: await app.tag("Dungeon Meshi"), name: "Dungeon Meshi", picture: null, under: [] }],
+        boundaries: [],
+        pictures: [],
+        tags: [{ tag: await app.tag("Dungeon Meshi"), name: "Dungeon Meshi", picture: null, starred: false, under: [] }],
         look: { template: await app.template("Classic"), layout: "Stacked", font: "Serif", palette: "Parchment" },
       },
     });

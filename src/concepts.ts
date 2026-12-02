@@ -1,10 +1,12 @@
 import { conceptSet } from "@mit-sdg/sync-engine/assembly";
 import { pairingChoices, pairingDetails, pairingLookupNames, pairingTagSource, searchedTagAt, searchedTags } from "./computations.ts";
 import { authenticating } from "./concepts/Authenticating/registry.ts";
+import { contacting } from "./concepts/Contacting/registry.ts";
 import { drafting } from "./concepts/Drafting/registry.ts";
 import { describing } from "./concepts/Describing/registry.ts";
 import { fandomCataloging } from "./concepts/FandomCataloging/registry.ts";
 import { grouping } from "./concepts/Grouping/registry.ts";
+import { illustrating } from "./concepts/Illustrating/registry.ts";
 import { matching } from "./concepts/Matching/registry.ts";
 import { publishing } from "./concepts/Publishing/registry.ts";
 import { sessioning } from "./concepts/Sessioning/registry.ts";
@@ -29,6 +31,8 @@ export const applicationConceptSet = conceptSet({
   Templating: templating,
   Publishing: publishing,
   Matching: matching,
+  Illustrating: illustrating,
+  Contacting: contacting,
 }, { searchedTagAt, searchedTags, pairingChoices, pairingDetails, pairingLookupNames, pairingTagSource });
 
 export const { concepts, computations } = applicationConceptSet;
@@ -46,4 +50,6 @@ export const registrations = [
   templating,
   publishing,
   matching,
+  illustrating,
+  contacting,
 ] as const;

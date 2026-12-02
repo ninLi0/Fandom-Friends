@@ -5,6 +5,9 @@ import { tags as seedTags } from "../../seed/vocabulary.ts";
 import { interestsGroup } from "../../seed/offered.ts";
 import { api, codeOf, reason, refused, type SavedBio, type Suggestion, type Template } from "../api.ts";
 import type { Page } from "../client.ts";
+import { createContactEditor } from "../contact-editor.ts";
+import { createCardExport } from "../card-export.ts";
+import { createPictureEditor } from "../picture-editor.ts";
 import { h } from "../dom.ts";
 import { categories, editorView, pairingChoiceKey, renderEditorPreview, tagSearchView, type EditorTagSearch } from "../editor-view.ts";
 import { effectiveLook, escapeHtml } from "../mvp-card.ts";
@@ -40,11 +43,18 @@ export const editorPage: Page = (context) => {
   root.innerHTML = '<div class="page editor-page loading-state" role="status"><span class="spinner" aria-hidden="true"></span>Getting things ready…</div>';
   const lifetime = new AbortController();
   context.onLeave(() => lifetime.abort());
+  const contacts = createContactEditor();
+  context.onLeave(contacts.dispose);
+  let scrollToContacts = location.hash === "#contact-details";
   let catalog: Catalog;
   const user: User = { id: "", username: context.username ?? "", handle: null };
   let bios: Bio[] = [];
   let publication: Publication | null = null;
   let draft: Draft | null = null;
+  const exports = createCardExport(() => ({ draft: draft!, catalog, preview: root.querySelector<HTMLElement>("#card-preview .bio-card") }));
+  context.onLeave(exports.dispose);
+  const pictures = createPictureEditor(() => ({ draft: draft!, catalog }), () => { dirty = true; updateEditor(); });
+  context.onLeave(pictures.dispose);
   let dirty = false;
   let busy = false;
   let editorQuery = "";
@@ -74,22 +84,27 @@ export const editorPage: Page = (context) => {
   }
 
   const hasUnsavedChanges = () => dirty || (nameInput !== undefined && nameInput.value.trim() !== draft?.name);
-  const mayDiscard = () => !hasUnsavedChanges() || window.confirm("You have unsaved changes. Leave without saving them?");
+  const pictureReady = () => {
+    if (!pictures.isReading()) return true;
+    toast("Wait for your picture to finish loading.");
+    return false;
+  };
+  const mayDiscard = () => pictureReady() && (!hasUnsavedChanges() || window.confirm("You have unsaved changes. Leave without saving them?"));
   context.beforeLeave(() => {
-    if (busy) return false;
+    if (busy || contacts.isSaving() || !pictureReady()) return false;
     nameInput?.blur();
-    return mayDiscard();
+    return !(hasUnsavedChanges() || contacts.isDirty()) || window.confirm("You have unsaved changes. Leave without saving them?");
   });
   window.addEventListener("beforeunload", (event) => {
-    if (hasUnsavedChanges() || busy) { event.preventDefault(); event.returnValue = ""; }
+    if (hasUnsavedChanges() || contacts.isDirty() || busy || contacts.isSaving() || pictures.isReading()) { event.preventDefault(); event.returnValue = ""; }
   }, { signal: lifetime.signal });
 
   function newDraft(): Draft {
-    return { id: null, name: bios.length ? "Untitled bio" : "My first bio", displayName: user.username, note: "", tagIds: [], templateId: catalog.templates[0]!.id, font: null, palette: null };
+    return { id: null, name: bios.length ? "Untitled bio" : "My first bio", displayName: user.username, note: "", tagIds: [], starredTagIds: [], boundaries: [], pictures: [], templateId: catalog.templates[0]!.id, font: null, palette: null };
   }
 
   function fromBio(bio: Bio): Draft {
-    return { id: bio.id, name: bio.name, displayName: bio.displayName, note: bio.note, tagIds: [...bio.tagIds], templateId: bio.templateId, font: bio.font, palette: bio.palette };
+    return { id: bio.id, name: bio.name, displayName: bio.displayName, note: bio.note, tagIds: [...bio.tagIds], starredTagIds: [...bio.starredTagIds], boundaries: [...bio.boundaries], pictures: bio.pictures.map(picture => ({ ...picture })), templateId: bio.templateId, font: bio.font, palette: bio.palette };
   }
 
   function fromViewed(viewed: Viewed): Bio {
@@ -97,6 +112,9 @@ export const editorPage: Page = (context) => {
     const currentTemplate = card.look.template ?? catalog.templates[0]!.id;
     const templateId = currentTemplate;
     return { id: bio, name, displayName: card.displayName, note: card.note, tagIds: card.tags.map((tag) => tag.tag),
+      starredTagIds: card.tags.filter(tag => tag.starred).map(tag => tag.tag),
+      boundaries: [...card.boundaries],
+      pictures: card.pictures.map(picture => ({ ...picture })),
       templateId, font: overrides.font, palette: overrides.palette,
       look: effectiveLook({ templateId, font: overrides.font, palette: overrides.palette }, catalog), updatedAt: "" };
   }
@@ -385,6 +403,14 @@ export const editorPage: Page = (context) => {
     } else {
       root.innerHTML = view.html;
     }
+    root.querySelector(".editor-aside")!.append(contacts.element);
+    root.querySelector("#card-preview")!.after(exports.element);
+    root.querySelector(".editor-intro")!.after(pictures.element);
+    pictures.render();
+    if (scrollToContacts) {
+      scrollToContacts = false;
+      contacts.element.scrollIntoView({ block: "start" });
+    }
     const tabs = root.querySelector<HTMLElement>(".bio-tabs");
     const active = tabs?.querySelector(".bio-tab.active");
     if (tabs && active) {
@@ -463,6 +489,7 @@ export const editorPage: Page = (context) => {
       drawTagSearch(view.search);
       searchInput().value = editorQuery;
       if (focusSearch) searchInput().focus({ preventScroll: true });
+      pictures.render();
     }
     const publish = root.querySelector<HTMLButtonElement>('[data-action="publish"]');
     if (publish) publish.textContent = publication?.item === draft.id ? "Save public changes" : "Save & display this bio";
@@ -513,7 +540,8 @@ export const editorPage: Page = (context) => {
     if (!draft) throw new Error("Choose a bio first.");
     if (!draft.name.trim() || !draft.displayName.trim()) throw new Error("Give your bio a saved name and a display name first.");
     if (draft.name.length > maxBioNameLength || draft.displayName.length > 60 || draft.note.length > 280) throw new Error("Check the length of your bio fields.");
-    const input = { ...draft, tagIds: [...draft.tagIds] };
+    if (draft.boundaries.length > 10 || draft.boundaries.some(label => label.length > 64)) throw new Error("Use up to ten Do Not Interact tags, with at most 64 characters each.");
+    const input = { ...draft, tagIds: [...draft.tagIds], starredTagIds: [...draft.starredTagIds], boundaries: [...draft.boundaries], pictures: draft.pictures.map(picture => ({ ...picture })) };
     // The alpha's Drafting concept requires unique saved names. A copy keeps a distinct private name.
     if (asNew && !pendingSaveID && bios.some((bio) => bio.name === input.name)) {
       let number = 1;
@@ -534,9 +562,24 @@ export const editorPage: Page = (context) => {
     const before = await answer(api.bios.view({ bio }));
     if (before?.name !== input.name) await answer(api.bios.rename({ bio, name: input.name }));
     await answer(api.bios.details({ bio, displayName: input.displayName, note: input.note }));
+    if (JSON.stringify(before.card.boundaries) !== JSON.stringify(input.boundaries)) await answer(api.bios.boundaries({ bio, boundaries: input.boundaries }));
     const previous = new Set(before?.card.tags.map((tag) => tag.tag) ?? []);
     for (const tag of previous) if (!input.tagIds.includes(tag)) await answer(api.bios.tags.remove({ bio, tag }));
     for (const tag of input.tagIds) if (!previous.has(tag as TagID)) await answer(api.bios.tags.add({ bio, tag: tag as TagID }));
+    const previousStars = new Set(before.card.tags.filter(tag => tag.starred).map(tag => tag.tag));
+    for (const tag of input.tagIds) {
+      const starred = input.starredTagIds.includes(tag);
+      if (starred !== previousStars.has(tag as TagID)) await answer(api.bios.tags.star({ bio, tag: tag as TagID, starred }));
+    }
+    for (const picture of before.card.pictures) {
+      if (!input.pictures.some(row => row.tag === picture.tag)) await answer(api.bios.pictures.remove({ bio, tag: picture.tag as TagID }));
+    }
+    for (const picture of input.pictures) {
+      const previousPicture = before.card.pictures.find(row => row.tag === picture.tag);
+      if (previousPicture?.url !== picture.url || previousPicture.credit !== picture.credit) {
+        await answer(api.bios.pictures.set({ bio, tag: picture.tag as TagID, data: picture.url, credit: picture.credit }));
+      }
+    }
     if (before?.card.look.template !== input.templateId) await answer(api.bios.look.template({ bio, template: input.templateId as TemplateID }));
     if (before?.overrides.font !== input.font || before?.overrides.palette !== input.palette) {
       // Only a look with its own font or palette can be reset; asking for any other is refused.
@@ -589,9 +632,20 @@ export const editorPage: Page = (context) => {
     }
     if (name === "remove-tag") {
       draft.tagIds = draft.tagIds.filter((tag) => tag !== id);
+      draft.starredTagIds = draft.starredTagIds.filter(tag => tag !== id);
+      draft.pictures = draft.pictures.filter(picture => picture.tag !== id);
       dirty = true;
       resetTagSearch();
       updateEditor(true);
+      return;
+    }
+    if (name === "star-tag" && draft.tagIds.includes(id)) {
+      draft.starredTagIds = draft.starredTagIds.includes(id)
+        ? draft.starredTagIds.filter(tag => tag !== id) : [...draft.starredTagIds, id];
+      if (!draft.starredTagIds.includes(id)) draft.pictures = draft.pictures.filter(picture => picture.tag !== id);
+      dirty = true;
+      updateEditor(true, false);
+      root.querySelector<HTMLButtonElement>(`[data-action="star-tag"][data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
       return;
     }
     if (name === "add-pairing") return addPairing(id);
@@ -631,7 +685,7 @@ export const editorPage: Page = (context) => {
   }
 
   async function run(task: () => Promise<void>, lock = true) {
-    if (busy) return;
+    if (busy || !pictureReady()) return;
     // Some browsers leave a text input focused when the user clicks a button.
     nameInput?.blur();
     busy = true;
@@ -656,6 +710,7 @@ export const editorPage: Page = (context) => {
     const control = event.target.closest<HTMLElement>("[data-action]");
     if (!control || busy || control instanceof HTMLButtonElement && control.disabled) return;
     event.preventDefault();
+    if (!pictureReady()) return;
     const name = control.dataset.action ?? "";
     if (name === "retry") { void run(loadAll); return; }
     if (name === "search-fandoms") { void searchFandoms(); return; }
@@ -730,6 +785,10 @@ export const editorPage: Page = (context) => {
     }
     if (input.dataset.field === "displayName" || input.dataset.field === "note") {
       draft[input.dataset.field] = input.value; dirty = true; updateEditor();
+    }
+    if (input.dataset.field === "boundaries") {
+      draft.boundaries = input.value.split(/\r?\n/u).map(label => label.trim()).filter(Boolean);
+      dirty = true; updateEditor();
     }
   });
 

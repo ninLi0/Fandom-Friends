@@ -1,5 +1,25 @@
 # Fandom Friends: User Journey
 
+## Current local beta journey (F5)
+
+1. In **My bios**, Alice adds Frieren, Fern, and Sketch swaps. She stars Frieren to emphasize that favorite; her other interests remain on the card. Under **Do Not Interact**, she optionally enters short boundary labels, one per line. The editor explains that this is a public statement rather than an account block or recommendation filter.
+2. Alice attaches her own sketch to a starred tag and optionally adds a credit. The preview updates immediately, while the file stays local until **Save bio**. Unstarring or removing that tag also removes its picture when she saves. **Save as new** can preserve this introduction while she tries another one.
+3. Alice uses **Copy as text** or **Download PNG** to export the current preview, including unsaved edits. Neither action saves or publishes the card. If linked artwork cannot be embedded, she can explicitly download without linked pictures; her uploaded art and credits remain. Contact methods and the private saved-bio name are not included.
+4. Alice saves the bio, claims a handle, displays it, and turns on **Open to New Friends**. Bob does the same. Both must be open before making new choices in Match.
+5. Alice optionally adds labeled HTTPS profile URLs and a Discord username under **Contact details**, then chooses **Save contact details**. These settings belong to her account and stay consistent when she changes bios. They do not appear on her public card.
+6. Alice opens **Match**. Bob's card explains their shared tags. Only her displayed bio contributes to recommendations; stars, boundary labels, private drafts, and contact methods do not change the approved tag/fandom scoring.
+7. Alice accidentally chooses **Pass**, then uses the single Undo control to restore Bob's card. She chooses **Interested** instead. The same control now offers to undo that interest. It remains available until her next successful choice or until she leaves Match.
+8. Bob chooses **Interested** on Alice. Both now see the match. An in-app arrival notice appears on the next visible automatic check, usually within 15 seconds. The top-right notification bell gains an unread count that persists across visits.
+9. Alice opens the bell for a compact preview, or chooses **View all notifications** for the full page. After Bob's notice stays fully visible for one second in the foreground, it becomes **Read**, and her unread count drops. The notice stays on the page so she can return later. Bob's read state is independent, and offscreen notices stay unread. **View match** opens Bob's matched card.
+10. Inside the original card, **You matched!** invites Alice to reach out through Bob's supplied socials. She can expand **Not sure what to say? Try an intro**, edit it, and copy it. The app explains when no contacts were added. Copying does not send a message.
+11. If Bob is still on Match and this was his latest choice, **Undo Interested** withdraws his interest. The match, both notices, and access to its contact details disappear. Alice's interest remains private; Bob can review her card again if it is still available. Choosing Interested again creates a fresh notice instead of reviving the old read state.
+12. For a retained match, closing **Open to New Friends** pauses new choices but preserves existing matches and socials. Hiding a public bio removes its card and notice from the other person's current view. Editing or clearing contact methods updates existing matches on their next check without replacing their intro drafts.
+13. When Alice wants to leave, she opens the avatar menu and chooses **Account settings**, which explains deletion, asks for her current password, and requires acknowledgement. Completion removes her bios, uploaded pictures, contact methods, matches/notices, and sessions. Her username stays reserved. An interrupted deletion can be retried using the same credentials.
+
+This describes current local behavior. See [notification/Undo notes](design/f5-notifications-notes.md), [tag preferences](design/f5-tag-preferences-notes.md), [picture/export notes](design/f5-pictures-export-notes.md), [contact notes](design/f5-contacts-notes.md), and [account-deletion notes](design/f5-account-deletion-notes.md). Native file selection remains unverified by browser automation because of the extension's file permission; server upload handling, saved rendering, and export were checked separately. The final deployed journey and narrated F5 recording remain pending.
+
+## Original bio-building journey (F3/F4)
+
 **At the alpha (Nov 23):** the app supports this journey for *Frieren* tags only, so the *Haikyu!!* and *Dungeon Meshi* steps wait for more series. Starring favorites and uploading a sketch come in the beta.
 
 Alice wants to meet people with common fandoms and interests. She registers an account on Fandom Friends and logs in to create an introduction.

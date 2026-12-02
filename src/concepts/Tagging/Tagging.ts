@@ -1,4 +1,4 @@
-import type { Collection, Db } from "mongodb";
+import type { Collection, Db, Filter } from "mongodb";
 import type { CatalogPicture } from "../../catalog/wikidata.ts";
 import { normalizeCharacterName } from "../../pairings.ts";
 import { isDuplicateKey } from "../../storage/mongo.ts";
@@ -38,6 +38,7 @@ interface SourcedDefinition {
 interface AddedDocument<Item> {
   item: Item;
   tag: Tag;
+  starred?: boolean;
 }
 
 const INVALID_NAME = "A tag name must not be blank and must be at most 64 characters.";
@@ -254,6 +255,23 @@ export class TaggingConcept<Item extends string = string> {
     return { item, tag };
   }
 
+  /** A favorite belongs to this tag placement, never to the shared tag itself. */
+  async setStarred({ item, tag, starred }: { item: Item; tag: Tag; starred: boolean }) {
+    if ((await this.tags.countDocuments({ _id: tag, ...active }, { limit: 1 })) === 0) throw new TagNotFound(NOT_FOUND);
+    const saved = await this.added.updateOne(
+      { item, tag } as AddedDocument<Item>,
+      starred ? { $set: { starred: true } } : { $unset: { starred: "" } },
+    );
+    if (saved.matchedCount === 0) throw new TagNotAdded("The item does not have this tag.");
+    return { item, tag, starred };
+  }
+
+  /** Clear selected items without retiring vocabulary used by other people. */
+  async clearItems({ items }: { items: Item[] }) {
+    await this.added.deleteMany({ item: { $in: items } } as Filter<AddedDocument<Item>>);
+    return { items };
+  }
+
   async _suggest({ text, limit }: { text: string; limit?: number | null }): Promise<Array<{ tag: Tag; name: string }>> {
     const escaped = escapeRegex(text);
     const matches = { $regex: escaped, $options: "i" };
@@ -294,7 +312,9 @@ export class TaggingConcept<Item extends string = string> {
     const rows = await this.added.find({ item } as AddedDocument<Item>).toArray();
     if (rows.length === 0) return [];
     // Reading the tags again leaves out any tag retired since it was added.
-    return this.tags.find({ _id: { $in: rows.map(({ tag }) => tag) }, ...active }).toArray();
+    const starred = new Set(rows.filter(row => row.starred === true).map(row => row.tag));
+    const tags = await this.tags.find({ _id: { $in: rows.map(({ tag }) => tag) }, ...active }).toArray();
+    return tags.map(tag => ({ ...tag, starred: starred.has(tag._id) }));
   }
 
   async _tagsOf({ item }: { item: Item }): Promise<Array<{ tag: Tag; name: string }>> {
@@ -303,7 +323,7 @@ export class TaggingConcept<Item extends string = string> {
 
   async _cardTagsOf({ item }: { item: Item }) {
     return (await this.#attachedTags(item))
-      .map(({ _id, name, picture }) => ({ tag: _id, name, picture: picture ?? null }))
+      .map(({ _id, name, picture, starred }) => ({ tag: _id, name, picture: picture ?? null, starred }))
       .sort(byName);
   }
 

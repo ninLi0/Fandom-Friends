@@ -146,6 +146,12 @@ export class PublishingConcept<User extends string = string, Item extends string
     return { user };
   }
 
+  /** Removes all of one user's publication state; suitable for forgetting a departing user. */
+  async forget({ user }: { user: User }) {
+    await this.users.deleteOne({ _id: user });
+    return { user };
+  }
+
   async _byHandle({ handle }: { handle: string }): Promise<Array<{ user: User }>> {
     // A handle that could never be claimed belongs to nobody.
     if (!validHandle(handle)) return [];

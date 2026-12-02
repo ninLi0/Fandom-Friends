@@ -23,7 +23,10 @@ function sampleCard(): HTMLElement {
   return sample;
 }
 
-export const signInPage: Page = ({ say, signedIn }) => {
+export const signInPage: Page = ({ say, signedIn, go }) => {
+  // Deletion retries remain reachable after an interrupted deletion revokes the session.
+  const deletionRetry = h("a", { href: "/account", textContent: "Finish an interrupted account deletion" });
+  deletionRetry.addEventListener("click", event => { event.preventDefault(); go("/account"); });
   const username = h("input", { id: "username", name: "username", autocomplete: "username", required: true });
   const password = h("input", { id: "password", name: "password", type: "password", autocomplete: "current-password", required: true });
   const form = h(
@@ -61,6 +64,7 @@ export const signInPage: Page = ({ say, signedIn }) => {
       h("h1", { textContent: "Fandom Friends" }),
       h("p", { className: "pitch", textContent: "Make a bio from the fandoms you love, share it as a link, and find people who love the same things." }),
       form,
+      h("p", { className: "account-recovery-link" }, deletionRetry),
     ),
     sampleCard(),
   );

@@ -3,7 +3,8 @@
 ## Purpose
 
 Give an item a public name and a short description without exposing the
-private name used to save or organize it.
+private name used to save or organize it. Keep any publicly stated boundaries
+with that item's description.
 
 ## Principle
 
@@ -12,11 +13,19 @@ An item initially has no public details. Its owner supplies the public name
 after a restart. Revising the details replaces both together and leaves
 another item's details alone. Removing the details makes both empty again.
 
+The item can also carry short boundary labels. Updating its introduction keeps
+those labels; replacing the labels keeps the introduction. Labels on another
+item are independent, and removing a description clears its labels too.
+
 ## Types
 
 ```types
 external Item
   The thing being described.
+external ItemList
+  A list of items to clear together.
+opaque Boundaries
+  A list of short public boundary labels.
 ```
 
 ## State
@@ -25,6 +34,7 @@ external Item
 a set of Items with
   a name String
   a text String
+  a boundaries Boundaries
 ```
 
 ## Actions
@@ -47,6 +57,22 @@ remove (item: Item) : returns (item: Item)
   then
     remove the item's description if present
     returns item
+
+setBoundaries (item: Item, boundaries: Boundaries) : returns (item: Item)
+  where boundaries has more than ten entries, a blank entry, an entry longer than 64 characters after trimming, or an entry containing a line break
+  then
+    refuses INVALID_BOUNDARIES "Use up to ten nonblank boundary tags of at most 64 characters each."
+  where boundaries is accepted
+  then
+    trim the labels and keep the first spelling of each label, ignoring case
+    replace the item's boundary list, preserving its name and text
+    returns item
+
+clearItems (items: ItemList) : returns (items: ItemList)
+  where true
+  then
+    remove descriptions and boundary lists for the supplied items, leaving other items unchanged
+    returns items
 ```
 
 ## Queries
@@ -55,4 +81,6 @@ remove (item: Item) : returns (item: Item)
 _get (item: Item) : one (name: String, text: String)
   answers the item's public name and description
   answers empty strings for both when the item has no description
+_boundaries (item: Item) : one (boundaries: Boundaries)
+  answers the item's boundary labels, or an empty list when none are saved
 ```

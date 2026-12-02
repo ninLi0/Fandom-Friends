@@ -1,4 +1,5 @@
 /** Scoped styles copied from the original local MVP editor. */
+import { personalPictureStyles } from "./personal-picture.ts";
 export const editorStyles = `
 /* Original editor/card declarations from 89c72bf:public/styles.css.
    Only selectors, alpha look-name aliases, and the alpha page wrapper are adapted. */
@@ -138,6 +139,9 @@ body:has(.editor-page) > #bar, body:has(.editor-page) > #status { max-width: 130
 .editor-page .tag-chip.interest { color: #316c59; background: #edf7f1; border-color: #d3e9db; }
 .editor-page .tag-remove { display: inline-grid; place-items: center; width: 20px; height: 20px; background: transparent; color: inherit; opacity: .65; border-radius: 4px; font-size: 17px; line-height: 1; }
 .editor-page .tag-remove:hover { opacity: 1; background: #ffffffa0; }
+.editor-page .tag-star { display: inline-grid; place-items: center; min-width: 28px; min-height: 28px; padding: 0; border-radius: 4px; background: transparent; color: inherit; font-size: 20px; line-height: 1; }
+.editor-page .tag-star:hover, .editor-page .tag-star[aria-pressed="true"] { background: #ffffffb0; }
+.editor-page .tag-star:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .editor-page .tag-empty, .tag-picker .tag-empty { font-size: 13px; line-height: 1.65; color: var(--muted); margin: 0; padding: 10px 0 4px; }
 .editor-page .template-options { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; margin: 20px 0 24px; }
 .editor-page .template-option { display: flex; flex-direction: column; align-items: stretch; gap: 10px; border: 1px solid var(--line); border-radius: 11px; padding: 10px; background: #fff; text-align: center; }
@@ -330,6 +334,12 @@ body:has(.editor-page) > #bar, body:has(.editor-page) > #status { max-width: 130
 .card.bio-card[data-layout="Spotlight"] .card-tag-group { font-size: inherit; }
 .card.bio-card .card-tag-list, .editor-page ul.selected-tags, .tag-picker ul.tag-suggestions { padding-left: 0; list-style: none; }
 .card.bio-card .card-tag-list { margin: 0; }
+.card.bio-card .card-tag.starred { display: inline-flex; align-items: center; gap: .35em; padding: .3em .5em; border: 1px solid var(--card-line); border-radius: .45em; font-size: 1.08em; font-weight: 700; text-decoration: none; }
+.card.bio-card .card-tag.starred::after { content: none; }
+.card.bio-card .card-star { flex: 0 0 auto; color: var(--card-accent); font-size: .9em; }
+.card.bio-card .card-boundaries { position: relative; z-index: 1; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--card-line); }
+.card.bio-card .card-boundaries ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+.card.bio-card .card-boundaries li { max-width: 100%; overflow-wrap: anywhere; padding: .2em .5em; border: 1px solid var(--card-line); border-radius: .35em; color: var(--card-deep); font-size: .9em; }
 .editor-page .selected-tags > .tag-group { width: 100%; }
 .editor-page .editing > .editor-intro { padding-top: 16px; border-top-left-radius: 0; }
 .editor-page .bio-create > .editor-intro { border-top-left-radius: 0; }
@@ -369,4 +379,4 @@ body:has(.editor-page) > #bar, body:has(.editor-page) > #status { max-width: 130
 .mvp-editor-toast { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
 @media (max-width: 540px) { .mvp-editor-toast .toast { bottom: 16px; padding: 12px 15px; font-size: 13px; } }
 @media (prefers-reduced-motion: reduce) { .mvp-editor-toast .toast { animation: none; } }
-`;
+` + personalPictureStyles;

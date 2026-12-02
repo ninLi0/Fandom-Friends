@@ -65,10 +65,22 @@ export const publicErrors: Readonly<Record<string, HttpPublicErrorCategory>> = O
   NO_HANDLE: "CONFLICT",
   STILL_PUBLISHED: "CONFLICT",
   SELF_MATCH: "INVALID_REQUEST",
+  NO_PASS: "CONFLICT",
+  NO_CHOICE: "CONFLICT",
+  INVALID_BOUNDARIES: "INVALID_REQUEST",
+  INVALID_PICTURE: "INVALID_REQUEST",
+  INVALID_PICTURE_CREDIT: "INVALID_REQUEST",
+  TOO_MANY_PICTURES: "CONFLICT",
+  PICTURE_REQUIRES_STAR: "CONFLICT",
+  NO_MATCH: "NOT_FOUND",
+  INVALID_CONTACT_LINKS: "INVALID_REQUEST",
+  INVALID_CONTACT_URL: "INVALID_REQUEST",
+  INVALID_DISCORD: "INVALID_REQUEST",
   // Answered by an endpoint itself, not by a concept
   BIO_NOT_FOUND: "NOT_FOUND",
   CARD_NOT_FOUND: "NOT_FOUND",
   MATCH_CARD_UNAVAILABLE: "NOT_FOUND",
+  MATCHING_CLOSED: "CONFLICT",
   PAIRING_NOT_FOUND: "NOT_FOUND",
   CHARACTER_FANDOM_NOT_FOUND: "NOT_FOUND",
 });
@@ -83,6 +95,8 @@ const applicationSentences: Readonly<Record<string, string>> = Object.freeze({
   BIO_NOT_FOUND: "There is no such bio among your saved bios.",
   CARD_NOT_FOUND: "Nobody is displaying a bio at that handle.",
   MATCH_CARD_UNAVAILABLE: "This card is no longer available for matching.",
+  PICTURE_REQUIRES_STAR: "Star this tag before adding a picture.",
+  MATCHING_CLOSED: "Display a bio and turn on Open to New Friends before choosing Interested or Pass.",
   PAIRING_NOT_FOUND: "Choose two different characters from the tag list.",
   CHARACTER_FANDOM_NOT_FOUND: "The selected tag must be a fandom.",
   // Drafting: a draft is a saved bio
@@ -121,11 +135,12 @@ export function refusalSentence(code: string): string | undefined {
 export const conceptRefusalCodes: readonly string[] = Object.keys(conceptSentences);
 
 /** The browser policy: the API lives under /api, and HTTP owns the session cookie. */
-export function fandomFriendsPolicy(publicOrigin: string): HttpPolicy {
+export function fandomFriendsPolicy(publicOrigin: string, requestBodyBytes?: number): HttpPolicy {
   return httpPolicy({
     publicOrigin,
     basePath: "/api",
     publicErrors,
+    ...(requestBodyBytes === undefined ? {} : { limits: { requestBodyBytes } }),
     cookies: {
       session: {
         name: "fandom-friends-session",
@@ -134,7 +149,7 @@ export function fandomFriendsPolicy(publicOrigin: string): HttpPolicy {
           { path: "/auth/register", value: "session", expires: "expiresAt" },
           { path: "/auth/sign-in", value: "session", expires: "expiresAt" },
         ],
-        clear: ["/auth/sign-out"],
+        clear: ["/auth/sign-out", "/account/delete"],
       },
     },
   });

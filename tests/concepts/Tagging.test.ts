@@ -23,6 +23,51 @@ function tagging(...identities: string[]) {
 
 const unknown = "missing" as Tag;
 
+describe("starred tag placements", () => {
+  test("stars persist per item, repeat safely, and do not change tag membership", async () => {
+    const concept = tagging();
+    const { tag } = await concept.define({ name: "Frieren" });
+    await concept.add({ item: "first", tag });
+    await concept.add({ item: "second", tag });
+    expect((await concept._cardTagsOf({ item: "first" }))[0]?.starred).toBe(false);
+    await concept.setStarred({ item: "first", tag, starred: true });
+    await concept.setStarred({ item: "first", tag, starred: true });
+    const restored = tagging();
+    expect((await restored._cardTagsOf({ item: "first" }))[0]?.starred).toBe(true);
+    expect((await restored._cardTagsOf({ item: "second" }))[0]?.starred).toBe(false);
+    expect(await restored._itemsWith({ tag })).toEqual([{ item: "first" }, { item: "second" }]);
+    await concept.setStarred({ item: "first", tag, starred: false });
+    await concept.setStarred({ item: "first", tag, starred: false });
+    expect((await concept._cardTagsOf({ item: "first" }))[0]?.starred).toBe(false);
+  });
+
+  test("only attached known tags can be starred, and removing a placement removes its star", async () => {
+    const concept = tagging();
+    const { tag } = await concept.define({ name: "Fern" });
+    expect(await refusal(() => concept.setStarred({ item: "first", tag, starred: true }))).toBeInstanceOf(TagNotAdded);
+    expect(await refusal(() => concept.setStarred({ item: "first", tag: unknown, starred: false }))).toBeInstanceOf(TagNotFound);
+    await concept.add({ item: "first", tag });
+    await concept.setStarred({ item: "first", tag, starred: true });
+    await concept.remove({ item: "first", tag });
+    await concept.add({ item: "first", tag });
+    expect((await concept._cardTagsOf({ item: "first" }))[0]?.starred).toBe(false);
+  });
+
+  test("bulk cleanup removes selected placements and stars while preserving shared tags and other items", async () => {
+    const concept = tagging();
+    const { tag } = await concept.define({ name: "Frieren" });
+    for (const item of ["first", "second", "retained"]) {
+      await concept.add({ item, tag });
+      await concept.setStarred({ item, tag, starred: true });
+    }
+    await concept.clearItems({ items: ["first", "second", "missing"] });
+    await concept.clearItems({ items: ["first"] });
+    expect(await concept._itemsWith({ tag })).toEqual([{ item: "retained" }]);
+    expect(await concept._get({ tag })).toEqual([{ name: "Frieren" }]);
+    expect((await concept._cardTagsOf({ item: "retained" }))[0]?.starred).toBe(true);
+  });
+});
+
 describe("Tagging principle", () => {
   test("a tag added to two items finds both, a repeat is refused, and removing it from one leaves the other", async () => {
     const concept = tagging("frieren");

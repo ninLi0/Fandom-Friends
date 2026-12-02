@@ -4,6 +4,7 @@
 
 Let items be found by what they are about, so that nobody has to read through
 every item to find the relevant ones.
+An item's starred tags emphasize the topics its owner currently favors.
 
 ## Principle
 
@@ -14,11 +15,17 @@ refused. Removing the tag from one item leaves the other item as it was.
 Renaming the tag changes the name every item shows and keeps it on those
 items. Retiring the tag removes it from every item.
 
+Starring a tag on one item highlights that placement alone. The same tag on
+another item stays unstarred, and lookup still returns both items. Unstarring
+preserves the tag; removing and later re-adding the tag starts unstarred.
+
 ## Types
 
 ```types
 external Item
   The thing a tag is added to.
+external ItemList
+  A list of items to clear together.
 opaque Names
   A list of tag names.
 opaque Parents
@@ -37,7 +44,9 @@ a set of Tags with
 
 a set of Items with
   a tags set of Tags
+  a starred set of Tags
 
+Rule: Every starred tag of an item is also among that item's tags.
 Rule: A sourced tag has an external identity and may have alternate names. That identity selects one tag.
 Rule: A sourced character can have an initial parent. Reads and attachment ignore the character until it is published.
 ```
@@ -125,8 +134,27 @@ remove (item: Item, tag: Tag) : returns (item: Item, tag: Tag)
     refuses TAG_NOT_ADDED "The item does not have this tag."
   where tag is among item's tags
   then
-    remove tag from item's tags
+    remove tag from item's tags and starred tags
     returns item, tag
+
+setStarred (item: Item, tag: Tag, starred: Flag) : returns (item: Item, tag: Tag, starred: Flag)
+  where tag is unknown
+  then
+    refuses TAG_NOT_FOUND "There is no such tag."
+  where tag is not among item's tags
+  then
+    refuses TAG_NOT_ADDED "The item does not have this tag."
+  where tag is among item's tags
+  then
+    include tag in item's starred tags when starred is true, and remove it otherwise
+    repeated requests preserve the requested state
+    returns item, tag, starred
+
+clearItems (items: ItemList) : returns (items: ItemList)
+  where true
+  then
+    remove tag placements and stars for the supplied items, leaving the tag vocabulary and other items unchanged
+    returns items
 ```
 
 ## Queries
@@ -156,8 +184,9 @@ _tagsOf (item: Item) : many (tag: Tag, name: String)
   answers the item's tags with their names
   answers no rows when the item has no tags
   orders rows by name ignoring case, then by name, then by tag identity
-_cardTagsOf (item: Item) : many (tag: Tag, name: String, picture: Picture)
-  answers the item's tags with their names and pictures, with the same order as the tag list
+_cardTagsOf (item: Item) : many (tag: Tag, name: String, picture: Picture, starred: Flag)
+  answers the item's tags with their names, pictures, and whether each is starred, with the same order as the tag list
+  tags without a saved star are not starred; starring does not change tag membership or lookup results
 _itemsWith (tag: Tag) : many (item: Item)
   answers the items that have the tag
   answers no rows for an unknown tag or a tag no item has

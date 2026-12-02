@@ -20,6 +20,9 @@ Defined in [Authenticating](../design/concepts/Authenticating.md), line 1.
   - Refuses `USERNAME_TAKEN`: That username is already registered.
 - `authenticate(username: String, password: String) : returns (account: Account)`
   - Refuses `INVALID_CREDENTIALS`: The username or password is incorrect.
+- `beginDeletion(username: String, password: String) : returns (account: Account)`
+  - Refuses `INVALID_CREDENTIALS`: The username or password is incorrect.
+- `finishDeletion(account: Account) : returns (account: Account)`
 
 #### Queries
 
@@ -27,7 +30,27 @@ Defined in [Authenticating](../design/concepts/Authenticating.md), line 1.
 
 #### Instances
 
-- `Authenticating` — instance of `Authenticating` — [Fandom Friends application types](../design/types.md), line 18.
+- `Authenticating` — instance of `Authenticating` — [Fandom Friends application types](../design/types.md), line 23.
+
+### Contacting
+
+Defined in [Contacting](../design/concepts/Contacting.md), line 1.
+
+#### Actions
+
+- `set(owner: Owner, links: Links, discord: String) : returns (owner: Owner)`
+  - Refuses `INVALID_CONTACT_LINKS`: Add up to five links, each with a label of 1 to 40 characters.
+  - Refuses `INVALID_CONTACT_URL`: Use a full https:// profile URL without spaces or embedded login details.
+  - Refuses `INVALID_DISCORD`: Use a Discord username of at most 64 characters, without spaces.
+
+#### Queries
+
+- `_get(owner: Owner) : one (links: Links, discord: String)`
+
+#### Instances
+
+- `Contacting` — instance of `Contacting` — [Fandom Friends application types](../design/types.md), line 63.
+  - `Owner` is `Authenticating.Account` — [Fandom Friends application types](../design/types.md), line 64.
 
 ### Describing
 
@@ -39,15 +62,20 @@ Defined in [Describing](../design/concepts/Describing.md), line 1.
   - Refuses `INVALID_DESCRIPTION_NAME`: A display name must not be blank and must be at most 60 characters.
   - Refuses `INVALID_DESCRIPTION_TEXT`: A description must be at most 280 characters.
 - `remove(item: Item) : returns (item: Item)`
+- `setBoundaries(item: Item, boundaries: Boundaries) : returns (item: Item)`
+  - Refuses `INVALID_BOUNDARIES`: Use up to ten nonblank boundary tags of at most 64 characters each.
+- `clearItems(items: ItemList) : returns (items: ItemList)`
 
 #### Queries
 
 - `_get(item: Item) : one (name: String, text: String)`
+- `_boundaries(item: Item) : one (boundaries: Boundaries)`
 
 #### Instances
 
-- `Describing` — instance of `Describing` — [Fandom Friends application types](../design/types.md), line 26.
-  - `Item` is `Drafting.Draft` — [Fandom Friends application types](../design/types.md), line 27.
+- `Describing` — instance of `Describing` — [Fandom Friends application types](../design/types.md), line 31.
+  - `Item` is `Drafting.Draft` — [Fandom Friends application types](../design/types.md), line 32.
+  - `ItemList` is `BioItems` — [Fandom Friends application types](../design/types.md), line 33.
 
 ### Drafting
 
@@ -64,17 +92,19 @@ Defined in [Drafting](../design/concepts/Drafting.md), line 1.
   - Refuses `DRAFT_NAME_TAKEN`: The owner already has a draft with this name.
 - `discard(draft: Draft) : returns (draft: Draft)`
   - Refuses `DRAFT_NOT_FOUND`: There is no such draft.
+- `forget(owner: User) : returns (owner: User)`
 
 #### Queries
 
+- `_ownedItems(owner: User) : one (items: Items)`
 - `_draftsOf(owner: User) : many (draft: Draft, name: String)`
 - `_owner(draft: Draft) : optional (owner: User)`
 - `_get(draft: Draft) : optional (owner: User, name: String)`
 
 #### Instances
 
-- `Drafting` — instance of `Drafting` — [Fandom Friends application types](../design/types.md), line 23.
-  - `User` is `Authenticating.Account` — [Fandom Friends application types](../design/types.md), line 24.
+- `Drafting` — instance of `Drafting` — [Fandom Friends application types](../design/types.md), line 28.
+  - `User` is `Authenticating.Account` — [Fandom Friends application types](../design/types.md), line 29.
 
 ### FandomCataloging
 
@@ -91,7 +121,7 @@ Defined in [FandomCataloging](../design/concepts/FandomCataloging.md), line 1.
 
 #### Instances
 
-- `FandomCataloging` — instance of `FandomCataloging` — [Fandom Friends application types](../design/types.md), line 32.
+- `FandomCataloging` — instance of `FandomCataloging` — [Fandom Friends application types](../design/types.md), line 39.
 
 ### Grouping
 
@@ -117,8 +147,33 @@ Defined in [Grouping](../design/concepts/Grouping.md), line 1.
 
 #### Instances
 
-- `Grouping` — instance of `Grouping` — [Fandom Friends application types](../design/types.md), line 37.
-  - `Item` is `Tagging.Tag` — [Fandom Friends application types](../design/types.md), line 38.
+- `Grouping` — instance of `Grouping` — [Fandom Friends application types](../design/types.md), line 44.
+  - `Item` is `Tagging.Tag` — [Fandom Friends application types](../design/types.md), line 45.
+
+### Illustrating
+
+Defined in [Illustrating](../design/concepts/Illustrating.md), line 1.
+
+#### Actions
+
+- `set(item: Item, tag: Tag, data: String, credit: String) : returns (item: Item, tag: Tag)`
+  - Refuses `INVALID_PICTURE`: Choose a PNG, JPEG, or WebP image up to 2 MB and 16 megapixels.
+  - Refuses `INVALID_PICTURE_CREDIT`: Use a picture credit of at most 100 characters on one line.
+  - Refuses `TOO_MANY_PICTURES`: Add pictures to at most five tags in one bio.
+- `remove(item: Item, tag: Tag) : returns (item: Item, tag: Tag)`
+- `clear(item: Item) : returns (item: Item)`
+- `clearItems(items: ItemList) : returns (items: ItemList)`
+
+#### Queries
+
+- `_pictures(item: Item) : many (tag: Tag, url: String, credit: String)`
+
+#### Instances
+
+- `Illustrating` — instance of `Illustrating` — [Fandom Friends application types](../design/types.md), line 58.
+  - `Item` is `Drafting.Draft` — [Fandom Friends application types](../design/types.md), line 59.
+  - `ItemList` is `BioItems` — [Fandom Friends application types](../design/types.md), line 60.
+  - `Tag` is `Tagging.Tag` — [Fandom Friends application types](../design/types.md), line 61.
 
 ### Matching
 
@@ -126,18 +181,25 @@ Defined in [Matching](../design/concepts/Matching.md), line 1.
 
 #### Actions
 
-- `choose(user: User, other: User, interested: Flag) : returns (other: User)`
+- `choose(user: User, other: User, interested: Flag) : returns (other: User, choice: Receipt)`
   - Refuses `SELF_MATCH`: You cannot choose your own card.
+- `undoChoice(user: User, choice: Receipt) : returns (other: User)`
+  - Refuses `NO_CHOICE`: That choice is no longer available to undo.
+- `markSeen(user: User, other: User, notice: Notice) : returns (other: User)`
+  - Refuses `NO_MATCH`: There is no mutual match to mark as seen.
+- `undoPass(user: User, other: User) : returns (other: User)`
+  - Refuses `NO_PASS`: There is no Pass to undo for this person.
+- `forget(user: User) : returns (user: User)`
 
 #### Queries
 
 - `_reviewed(user: User, other: User) : optional (other: User)`
-- `_matches(user: User) : many (other: User)`
+- `_matches(user: User) : many (other: User, seen: Flag, notice: Notice)`
 
 #### Instances
 
-- `Matching` — instance of `Matching` — [Fandom Friends application types](../design/types.md), line 47.
-  - `User` is `Authenticating.Account` — [Fandom Friends application types](../design/types.md), line 48.
+- `Matching` — instance of `Matching` — [Fandom Friends application types](../design/types.md), line 55.
+  - `User` is `Authenticating.Account` — [Fandom Friends application types](../design/types.md), line 56.
 
 ### Publishing
 
@@ -162,6 +224,7 @@ Defined in [Publishing](../design/concepts/Publishing.md), line 1.
 - `release(user: User) : returns (user: User)`
   - Refuses `NO_HANDLE`: You do not have a handle.
   - Refuses `STILL_PUBLISHED`: Unpublish your item before you release your handle.
+- `forget(user: User) : returns (user: User)`
 
 #### Queries
 
@@ -173,9 +236,9 @@ Defined in [Publishing](../design/concepts/Publishing.md), line 1.
 
 #### Instances
 
-- `Publishing` — instance of `Publishing` — [Fandom Friends application types](../design/types.md), line 43.
-  - `Item` is `Drafting.Draft` — [Fandom Friends application types](../design/types.md), line 45.
-  - `User` is `Authenticating.Account` — [Fandom Friends application types](../design/types.md), line 44.
+- `Publishing` — instance of `Publishing` — [Fandom Friends application types](../design/types.md), line 51.
+  - `Item` is `Drafting.Draft` — [Fandom Friends application types](../design/types.md), line 53.
+  - `User` is `Authenticating.Account` — [Fandom Friends application types](../design/types.md), line 52.
 
 ### Sessioning
 
@@ -188,11 +251,12 @@ Defined in [Sessioning](../design/concepts/Sessioning.md), line 1.
   - Refuses `NOT_SIGNED_IN`: Your session has ended. Sign in again.
 - `end(session: Session) : returns (session: Session)`
   - Refuses `NOT_SIGNED_IN`: Your session has ended. Sign in again.
+- `endAll(subject: Subject) : returns (subject: Subject)`
 
 #### Instances
 
-- `Sessioning` — instance of `Sessioning` — [Fandom Friends application types](../design/types.md), line 20.
-  - `Subject` is `Authenticating.Account` — [Fandom Friends application types](../design/types.md), line 21.
+- `Sessioning` — instance of `Sessioning` — [Fandom Friends application types](../design/types.md), line 25.
+  - `Subject` is `Authenticating.Account` — [Fandom Friends application types](../design/types.md), line 26.
 
 ### Synonymizing
 
@@ -215,8 +279,8 @@ Defined in [Synonymizing](../design/concepts/Synonymizing.md), line 1.
 
 #### Instances
 
-- `Synonymizing` — instance of `Synonymizing` — [Fandom Friends application types](../design/types.md), line 34.
-  - `Item` is `Tagging.Tag` — [Fandom Friends application types](../design/types.md), line 35.
+- `Synonymizing` — instance of `Synonymizing` — [Fandom Friends application types](../design/types.md), line 41.
+  - `Item` is `Tagging.Tag` — [Fandom Friends application types](../design/types.md), line 42.
 
 ### Tagging
 
@@ -241,6 +305,10 @@ Defined in [Tagging](../design/concepts/Tagging.md), line 1.
   - Refuses `TAG_ALREADY_ADDED`: The item already has this tag.
 - `remove(item: Item, tag: Tag) : returns (item: Item, tag: Tag)`
   - Refuses `TAG_NOT_ADDED`: The item does not have this tag.
+- `setStarred(item: Item, tag: Tag, starred: Flag) : returns (item: Item, tag: Tag, starred: Flag)`
+  - Refuses `TAG_NOT_FOUND`: There is no such tag.
+  - Refuses `TAG_NOT_ADDED`: The item does not have this tag.
+- `clearItems(items: ItemList) : returns (items: ItemList)`
 
 #### Queries
 
@@ -252,13 +320,14 @@ Defined in [Tagging](../design/concepts/Tagging.md), line 1.
 - `_get(tag: Tag) : optional (name: String)`
 - `_picture(tag: Tag) : optional (picture: Picture)`
 - `_tagsOf(item: Item) : many (tag: Tag, name: String)`
-- `_cardTagsOf(item: Item) : many (tag: Tag, name: String, picture: Picture)`
+- `_cardTagsOf(item: Item) : many (tag: Tag, name: String, picture: Picture, starred: Flag)`
 - `_itemsWith(tag: Tag) : many (item: Item)`
 
 #### Instances
 
-- `Tagging` — instance of `Tagging` — [Fandom Friends application types](../design/types.md), line 29.
-  - `Item` is `Drafting.Draft` — [Fandom Friends application types](../design/types.md), line 30.
+- `Tagging` — instance of `Tagging` — [Fandom Friends application types](../design/types.md), line 35.
+  - `Item` is `Drafting.Draft` — [Fandom Friends application types](../design/types.md), line 36.
+  - `ItemList` is `BioItems` — [Fandom Friends application types](../design/types.md), line 37.
 
 ### Templating
 
@@ -294,6 +363,7 @@ Defined in [Templating](../design/concepts/Templating.md), line 1.
   - Refuses `LOOK_NOT_CUSTOMIZED`: The item has no font or palette of its own.
 - `remove(item: Item) : returns (item: Item)`
   - Refuses `LOOK_NOT_SET`: The item has no template, font, or palette.
+- `clearItems(items: ItemList) : returns (items: ItemList)`
 
 #### Queries
 
@@ -304,8 +374,15 @@ Defined in [Templating](../design/concepts/Templating.md), line 1.
 
 #### Instances
 
-- `Templating` — instance of `Templating` — [Fandom Friends application types](../design/types.md), line 40.
-  - `Item` is `Drafting.Draft` — [Fandom Friends application types](../design/types.md), line 41.
+- `Templating` — instance of `Templating` — [Fandom Friends application types](../design/types.md), line 47.
+  - `Item` is `Drafting.Draft` — [Fandom Friends application types](../design/types.md), line 48.
+  - `ItemList` is `BioItems` — [Fandom Friends application types](../design/types.md), line 49.
+
+## Application types
+
+Concrete types:
+
+- `BioItems` — [Fandom Friends application types](../design/types.md), line 18.
 
 ## Computations
 
@@ -422,10 +499,20 @@ Authored path: `Fandoms.Characters.FandomTag`.
     no Tagging._withName (name: "Interests") has (tag)
 ```
 
+### (viewer) has a displayed bio open to new friends
+
+Authored path: `Matching.CanChoose`.
+- Covered by [Matching](../design/compositions/Matching.md), line 31.
+
+```view
+(viewer) has a displayed bio open to new friends — inputs (viewer); outputs (); bindings ()
+  where Publishing._published (publisher: viewer) has (listed: true)
+```
+
 ### a canonical tag shared by (viewer)'s published bio and (bio)
 
 Authored path: `Matching.ExactOverlap`.
-- Covered by [Matching](../design/compositions/Matching.md), line 8.
+- Covered by [Matching](../design/compositions/Matching.md), line 12.
 
 ```view
 a canonical tag shared by (viewer)'s published bio and (bio) — inputs (viewer, bio); outputs (main); bindings (source) — answers any number of (main)
@@ -435,10 +522,23 @@ a canonical tag shared by (viewer)'s published bio and (bio) — inputs (viewer,
     view "a canonical tag directly on (bio)" with (bio) has (main)
 ```
 
+### a mutual match with a published bio for (viewer)
+
+Authored path: `Matching.AvailableMatch`.
+- Covered by [Matching](../design/compositions/Matching.md), line 63.
+
+```view
+a mutual match with a published bio for (viewer) — inputs (viewer); outputs (other, bio, handle, seen, notice); bindings () — answers any number of (other, bio, handle, seen, notice)
+  where
+    Matching._matches (user: viewer) has (notice, other, seen)
+    Publishing._published (publisher: other) has (item: bio)
+    Publishing._handle (user: other) has (handle)
+```
+
 ### an inferred series shared by (viewer)'s published bio and (bio)
 
 Authored path: `Matching.SeriesOverlap`.
-- Covered by [Matching](../design/compositions/Matching.md), line 9.
+- Covered by [Matching](../design/compositions/Matching.md), line 13.
 
 ```view
 an inferred series shared by (viewer)'s published bio and (bio) — inputs (viewer, bio); outputs (main); bindings (source) — answers any number of (main)
@@ -453,7 +553,7 @@ an inferred series shared by (viewer)'s published bio and (bio) — inputs (view
 ### the available match card at (handle) for (viewer) with (bio)
 
 Authored path: `Matching.EligibleTarget`.
-- Covered by [Matching](../design/compositions/Matching.md), line 23.
+- Covered by [Matching](../design/compositions/Matching.md), line 33.
 
 ```view
 the available match card at (handle) for (viewer) with (bio) — inputs (viewer, handle, bio); outputs (other); bindings () — answers at most one (other)
@@ -536,16 +636,33 @@ Former "how (user) is sharing" — inputs (user); bindings (handle, bio, open); 
     open
 ```
 
+### the available match notices for (viewer)
+
+Authored path: `Matching.Updates`.
+- Covered by [Matching](../design/compositions/Matching.md), line 64.
+
+```former
+Former "the available match notices for (viewer)" — inputs (viewer); bindings (other, handle, seen, notice); promises exactly one record — forms:
+  each view "a mutual match with a published bio for (viewer)" with (viewer) has (handle, notice, other, seen)
+    form a record of
+      handle
+      match: other
+      notice
+      seen
+```
+
 ### the card of (bio)
 
 Authored path: `Bios.Keeping.Card`.
 - Covered by [Bios](../design/compositions/Bios.md), line 16.
 
 ```former
-Former "the card of (bio)" — inputs (bio); bindings (displayName, note, tag, name, picture, broader, direct, broaderName, template, layout, font, palette); promises exactly one record — forms:
+Former "the card of (bio)" — inputs (bio); bindings (displayName, note, boundaries, pictureTag, pictureUrl, pictureCredit, tag, name, picture, starred, broader, direct, broaderName, template, layout, font, palette); promises exactly one record — forms:
   a record of
     where Describing._get (item: bio) has (name: displayName, text: note)
+    where Describing._boundaries (item: bio) has (boundaries)
     where whether Templating._look (item: bio) has (font, layout, palette, template)
+    boundaries
     displayName
     look: a record of
       font
@@ -553,10 +670,17 @@ Former "the card of (bio)" — inputs (bio); bindings (displayName, note, tag, n
       palette
       template
     note
-    tags: each Tagging._cardTagsOf (item: bio) has (name, picture, tag)
+    pictures: each Illustrating._pictures (item: bio) has (credit: pictureCredit, tag: pictureTag, url: pictureUrl)
+      where Tagging._cardTagsOf (item: bio) has (starred: true, tag: pictureTag)
+      form a record of
+        credit: pictureCredit
+        tag: pictureTag
+        url: pictureUrl
+    tags: each Tagging._cardTagsOf (item: bio) has (name, picture, starred, tag)
       form a record of
         name
         picture
+        starred
         tag
         under: each Grouping._above (item: tag) has (broader, direct)
           where Tagging._get (tag: broader) has (name: broaderName)
@@ -564,6 +688,19 @@ Former "the card of (bio)" — inputs (bio); bindings (displayName, note, tag, n
             direct
             name: broaderName
             tag: broader
+```
+
+### the contact details of (owner)
+
+Authored path: `Contacts.ContactDetails`.
+- Covered by [Contact details](../design/compositions/Contacts.md), line 4.
+
+```former
+Former "the contact details of (owner)" — inputs (owner); bindings (links, discord); promises exactly one record — forms:
+  a record of
+    where Contacting._get (owner) has (discord, links)
+    discord
+    links
 ```
 
 ### the direct parent tags of (tag)
@@ -596,16 +733,18 @@ Former "the font and palette overrides of (bio)" — inputs (bio); bindings (fon
 ### the mutual matches with available cards for (viewer)
 
 Authored path: `Matching.Matches`.
-- Covered by [Matching](../design/compositions/Matching.md), line 27.
+- Covered by [Matching](../design/compositions/Matching.md), line 52.
 
 ```former
-Former "the mutual matches with available cards for (viewer)" — inputs (viewer); bindings (other, bio, handle); promises exactly one record — forms:
-  each Matching._matches (user: viewer) has (other)
-    where Publishing._published (publisher: other) has (item: bio, listed: true)
-    where Publishing._handle (user: other) has (handle)
+Former "the mutual matches with available cards for (viewer)" — inputs (viewer); bindings (other, bio, handle, seen, notice); promises exactly one record — forms:
+  each view "a mutual match with a published bio for (viewer)" with (viewer) has (bio, handle, notice, other, seen)
     form a record of
       card: former "the card of (bio)" with (bio)
+      contacts: former "the contact details of (owner)" with (owner: other)
       handle
+      match: other
+      notice
+      seen
 ```
 
 ### the people open to new friends matching (tags) for (viewer)
@@ -693,11 +832,173 @@ Former "the unreviewed cards for (viewer)" — inputs (viewer); bindings (other,
 
 ## Reactions
 
+### Accounts.Delete
+
+Authored path: `Accounts.Delete`.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 3.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 11.
+
+```reaction
+when RequestBoundary.request (password, path: "/account/delete", requestId, username)
+then
+  Authenticating.beginDeletion (password, username)
+```
+
+### Accounts.Delete#10
+
+Authored path: `Accounts.Delete`.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 3.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 11.
+
+```reaction
+when Illustrating.clearItems (items), asked by Accounts.Delete#9
+where
+  earlier, Authenticating.beginDeletion (password, username, account), asked by Accounts.Delete
+then
+  Drafting.forget (owner: account)
+```
+
+### Accounts.Delete#11
+
+Authored path: `Accounts.Delete`.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 3.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 11.
+
+```reaction
+when Drafting.forget (owner: account), asked by Accounts.Delete#10
+then
+  Sessioning.endAll (subject: account)
+```
+
+### Accounts.Delete#12
+
+Authored path: `Accounts.Delete`.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 3.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 11.
+
+```reaction
+when Sessioning.endAll (subject: account), asked by Accounts.Delete#11
+then
+  Authenticating.finishDeletion (account)
+```
+
+### Accounts.Delete#13
+
+Authored path: `Accounts.Delete`.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 3.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 11.
+
+```reaction
+when Authenticating.finishDeletion (account), asked by Accounts.Delete#12
+where
+  earlier, RequestBoundary.request (password, path: "/account/delete", requestId, username)
+then
+  RequestBoundary.respond (deleted: true, requestId, signedOut: true)
+```
+
+### Accounts.Delete#2
+
+Authored path: `Accounts.Delete`.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 3.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 11.
+
+```reaction
+when Authenticating.beginDeletion (password, username, account), asked by Accounts.Delete
+then
+  Sessioning.endAll (subject: account)
+```
+
+### Accounts.Delete#3
+
+Authored path: `Accounts.Delete`.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 3.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 11.
+
+```reaction
+when Sessioning.endAll (subject: account), asked by Accounts.Delete#2
+then
+  Publishing.forget (user: account)
+```
+
+### Accounts.Delete#4
+
+Authored path: `Accounts.Delete`.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 3.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 11.
+
+```reaction
+when Publishing.forget (user: account), asked by Accounts.Delete#3
+then
+  Matching.forget (user: account)
+```
+
+### Accounts.Delete#5
+
+Authored path: `Accounts.Delete`.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 3.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 11.
+
+```reaction
+when Matching.forget (user: account), asked by Accounts.Delete#4
+then
+  Contacting.set (discord: "", links: [], owner: account)
+```
+
+### Accounts.Delete#6
+
+Authored path: `Accounts.Delete`.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 3.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 11.
+
+```reaction
+when Contacting.set (discord: "", links: [], owner: account), asked by Accounts.Delete#5
+where
+  Drafting._ownedItems (owner: account) has (items)
+then
+  Describing.clearItems (items)
+```
+
+### Accounts.Delete#7
+
+Authored path: `Accounts.Delete`.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 3.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 11.
+
+```reaction
+when Describing.clearItems (items), asked by Accounts.Delete#6
+then
+  Tagging.clearItems (items)
+```
+
+### Accounts.Delete#8
+
+Authored path: `Accounts.Delete`.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 3.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 11.
+
+```reaction
+when Tagging.clearItems (items), asked by Accounts.Delete#7
+then
+  Templating.clearItems (items)
+```
+
+### Accounts.Delete#9
+
+Authored path: `Accounts.Delete`.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 3.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 11.
+
+```reaction
+when Templating.clearItems (items), asked by Accounts.Delete#8
+then
+  Illustrating.clearItems (items)
+```
+
 ### Bios.Discarding.DiscardBio
 
 Authored path: `Bios.Discarding.DiscardBio`.
-- Covered by [Bios](../design/compositions/Bios.md), line 38.
-- Covered by [Bios](../design/compositions/Bios.md), line 47.
+- Covered by [Bios](../design/compositions/Bios.md), line 46.
+- Covered by [Bios](../design/compositions/Bios.md), line 55.
 
 ```reaction
 when RequestBoundary.request (bio, path: "/bios/discard", requestId, session)
@@ -708,8 +1009,8 @@ then
 ### Bios.Discarding.DiscardBio:displayed-bio#2
 
 Authored path: `Bios.Discarding.DiscardBio`.
-- Covered by [Bios](../design/compositions/Bios.md), line 38.
-- Covered by [Bios](../design/compositions/Bios.md), line 47.
+- Covered by [Bios](../design/compositions/Bios.md), line 46.
+- Covered by [Bios](../design/compositions/Bios.md), line 55.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Discarding.DiscardBio
@@ -724,8 +1025,8 @@ then
 ### Bios.Discarding.DiscardBio:displayed-bio#3
 
 Authored path: `Bios.Discarding.DiscardBio`.
-- Covered by [Bios](../design/compositions/Bios.md), line 38.
-- Covered by [Bios](../design/compositions/Bios.md), line 47.
+- Covered by [Bios](../design/compositions/Bios.md), line 46.
+- Covered by [Bios](../design/compositions/Bios.md), line 55.
 
 ```reaction
 when Publishing.unpublish (publisher: user), asked by Bios.Discarding.DiscardBio:displayed-bio#2
@@ -738,8 +1039,8 @@ then
 ### Bios.Discarding.DiscardBio:displayed-bio#4
 
 Authored path: `Bios.Discarding.DiscardBio`.
-- Covered by [Bios](../design/compositions/Bios.md), line 38.
-- Covered by [Bios](../design/compositions/Bios.md), line 47.
+- Covered by [Bios](../design/compositions/Bios.md), line 46.
+- Covered by [Bios](../design/compositions/Bios.md), line 55.
 
 ```reaction
 when Drafting.discard (draft: bio), asked by Bios.Discarding.DiscardBio:displayed-bio#3
@@ -752,8 +1053,8 @@ then
 ### Bios.Discarding.DiscardBio:not-own-bio#2
 
 Authored path: `Bios.Discarding.DiscardBio`.
-- Covered by [Bios](../design/compositions/Bios.md), line 38.
-- Covered by [Bios](../design/compositions/Bios.md), line 47.
+- Covered by [Bios](../design/compositions/Bios.md), line 46.
+- Covered by [Bios](../design/compositions/Bios.md), line 55.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Discarding.DiscardBio
@@ -767,8 +1068,8 @@ then
 ### Bios.Discarding.DiscardBio:undisplayed-bio#2
 
 Authored path: `Bios.Discarding.DiscardBio`.
-- Covered by [Bios](../design/compositions/Bios.md), line 38.
-- Covered by [Bios](../design/compositions/Bios.md), line 47.
+- Covered by [Bios](../design/compositions/Bios.md), line 46.
+- Covered by [Bios](../design/compositions/Bios.md), line 55.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Discarding.DiscardBio
@@ -783,8 +1084,8 @@ then
 ### Bios.Discarding.DiscardBio:undisplayed-bio#3
 
 Authored path: `Bios.Discarding.DiscardBio`.
-- Covered by [Bios](../design/compositions/Bios.md), line 38.
-- Covered by [Bios](../design/compositions/Bios.md), line 47.
+- Covered by [Bios](../design/compositions/Bios.md), line 46.
+- Covered by [Bios](../design/compositions/Bios.md), line 55.
 
 ```reaction
 when Drafting.discard (draft: bio), asked by Bios.Discarding.DiscardBio:undisplayed-bio#2
@@ -797,7 +1098,7 @@ then
 ### Bios.Discarding.DiscardedBioLosesItsDetails
 
 Authored path: `Bios.Discarding.DiscardedBioLosesItsDetails`.
-- Covered by [Bios](../design/compositions/Bios.md), line 43.
+- Covered by [Bios](../design/compositions/Bios.md), line 51.
 
 ```reaction
 when Drafting.discard (draft: bio)
@@ -808,7 +1109,7 @@ then
 ### Bios.Discarding.DiscardedBioLosesItsLook
 
 Authored path: `Bios.Discarding.DiscardedBioLosesItsLook`.
-- Covered by [Bios](../design/compositions/Bios.md), line 42.
+- Covered by [Bios](../design/compositions/Bios.md), line 50.
 
 ```reaction
 when Drafting.discard (draft: bio)
@@ -821,7 +1122,7 @@ then
 ### Bios.Discarding.DiscardedBioLosesItsTags
 
 Authored path: `Bios.Discarding.DiscardedBioLosesItsTags`.
-- Covered by [Bios](../design/compositions/Bios.md), line 41.
+- Covered by [Bios](../design/compositions/Bios.md), line 49.
 
 ```reaction
 when Drafting.discard (draft: bio)
@@ -835,7 +1136,7 @@ then
 
 Authored path: `Bios.Keeping.ListBios`.
 - Covered by [Bios](../design/compositions/Bios.md), line 11.
-- Covered by [Bios](../design/compositions/Bios.md), line 31.
+- Covered by [Bios](../design/compositions/Bios.md), line 38.
 
 ```reaction
 when RequestBoundary.request (path: "/bios/list", requestId, session)
@@ -847,7 +1148,7 @@ then
 
 Authored path: `Bios.Keeping.ListBios`.
 - Covered by [Bios](../design/compositions/Bios.md), line 11.
-- Covered by [Bios](../design/compositions/Bios.md), line 31.
+- Covered by [Bios](../design/compositions/Bios.md), line 38.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Keeping.ListBios
@@ -861,7 +1162,7 @@ then
 
 Authored path: `Bios.Keeping.RenameBio`.
 - Covered by [Bios](../design/compositions/Bios.md), line 14.
-- Covered by [Bios](../design/compositions/Bios.md), line 34.
+- Covered by [Bios](../design/compositions/Bios.md), line 41.
 
 ```reaction
 when RequestBoundary.request (bio, name, path: "/bios/rename", requestId, session)
@@ -873,7 +1174,7 @@ then
 
 Authored path: `Bios.Keeping.RenameBio`.
 - Covered by [Bios](../design/compositions/Bios.md), line 14.
-- Covered by [Bios](../design/compositions/Bios.md), line 34.
+- Covered by [Bios](../design/compositions/Bios.md), line 41.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Keeping.RenameBio
@@ -888,7 +1189,7 @@ then
 
 Authored path: `Bios.Keeping.RenameBio`.
 - Covered by [Bios](../design/compositions/Bios.md), line 14.
-- Covered by [Bios](../design/compositions/Bios.md), line 34.
+- Covered by [Bios](../design/compositions/Bios.md), line 41.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Keeping.RenameBio
@@ -903,7 +1204,7 @@ then
 
 Authored path: `Bios.Keeping.RenameBio`.
 - Covered by [Bios](../design/compositions/Bios.md), line 14.
-- Covered by [Bios](../design/compositions/Bios.md), line 34.
+- Covered by [Bios](../design/compositions/Bios.md), line 41.
 
 ```reaction
 when Drafting.rename (draft: bio, name), asked by Bios.Keeping.RenameBio:own-bio#2
@@ -913,11 +1214,67 @@ then
   RequestBoundary.respond (bio, requestId)
 ```
 
+### Bios.Keeping.SetBioBoundaries
+
+Authored path: `Bios.Keeping.SetBioBoundaries`.
+- Covered by [Bios](../design/compositions/Bios.md), line 30.
+- Covered by [Bios](../design/compositions/Bios.md), line 43.
+
+```reaction
+when RequestBoundary.request (bio, boundaries, path: "/bios/boundaries", requestId, session)
+then
+  Sessioning.use (session)
+```
+
+### Bios.Keeping.SetBioBoundaries:not-own-bio#2
+
+Authored path: `Bios.Keeping.SetBioBoundaries`.
+- Covered by [Bios](../design/compositions/Bios.md), line 30.
+- Covered by [Bios](../design/compositions/Bios.md), line 43.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Bios.Keeping.SetBioBoundaries
+where
+  earlier, RequestBoundary.request (bio, boundaries, path: "/bios/boundaries", requestId, session)
+  no view "(bio) is one of (user)'s saved bios" with (bio, user)
+then
+  RequestBoundary.respond (error: "BIO_NOT_FOUND", requestId)
+```
+
+### Bios.Keeping.SetBioBoundaries:own-bio#2
+
+Authored path: `Bios.Keeping.SetBioBoundaries`.
+- Covered by [Bios](../design/compositions/Bios.md), line 30.
+- Covered by [Bios](../design/compositions/Bios.md), line 43.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Bios.Keeping.SetBioBoundaries
+where
+  earlier, RequestBoundary.request (bio, boundaries, path: "/bios/boundaries", requestId, session)
+  view "(bio) is one of (user)'s saved bios" with (bio, user)
+then
+  Describing.setBoundaries (boundaries, item: bio)
+```
+
+### Bios.Keeping.SetBioBoundaries:own-bio#3
+
+Authored path: `Bios.Keeping.SetBioBoundaries`.
+- Covered by [Bios](../design/compositions/Bios.md), line 30.
+- Covered by [Bios](../design/compositions/Bios.md), line 43.
+
+```reaction
+when Describing.setBoundaries (boundaries, item: bio), asked by Bios.Keeping.SetBioBoundaries:own-bio#2
+where
+  earlier, RequestBoundary.request (bio, boundaries, path: "/bios/boundaries", requestId, session)
+then
+  RequestBoundary.respond (bio, card: former "the card of (bio)" with (bio), requestId)
+```
+
 ### Bios.Keeping.SetBioDetails
 
 Authored path: `Bios.Keeping.SetBioDetails`.
 - Covered by [Bios](../design/compositions/Bios.md), line 25.
-- Covered by [Bios](../design/compositions/Bios.md), line 35.
+- Covered by [Bios](../design/compositions/Bios.md), line 42.
 
 ```reaction
 when RequestBoundary.request (bio, displayName, note, path: "/bios/details", requestId, session)
@@ -929,7 +1286,7 @@ then
 
 Authored path: `Bios.Keeping.SetBioDetails`.
 - Covered by [Bios](../design/compositions/Bios.md), line 25.
-- Covered by [Bios](../design/compositions/Bios.md), line 35.
+- Covered by [Bios](../design/compositions/Bios.md), line 42.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Keeping.SetBioDetails
@@ -944,7 +1301,7 @@ then
 
 Authored path: `Bios.Keeping.SetBioDetails`.
 - Covered by [Bios](../design/compositions/Bios.md), line 25.
-- Covered by [Bios](../design/compositions/Bios.md), line 35.
+- Covered by [Bios](../design/compositions/Bios.md), line 42.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Keeping.SetBioDetails
@@ -959,7 +1316,7 @@ then
 
 Authored path: `Bios.Keeping.SetBioDetails`.
 - Covered by [Bios](../design/compositions/Bios.md), line 25.
-- Covered by [Bios](../design/compositions/Bios.md), line 35.
+- Covered by [Bios](../design/compositions/Bios.md), line 42.
 
 ```reaction
 when Describing.set (item: bio, name: displayName, text: note), asked by Bios.Keeping.SetBioDetails:own-bio#2
@@ -973,7 +1330,7 @@ then
 
 Authored path: `Bios.Keeping.StartBio`.
 - Covered by [Bios](../design/compositions/Bios.md), line 13.
-- Covered by [Bios](../design/compositions/Bios.md), line 32.
+- Covered by [Bios](../design/compositions/Bios.md), line 39.
 
 ```reaction
 when RequestBoundary.request (name, path: "/bios/start", requestId, session)
@@ -985,7 +1342,7 @@ then
 
 Authored path: `Bios.Keeping.StartBio`.
 - Covered by [Bios](../design/compositions/Bios.md), line 13.
-- Covered by [Bios](../design/compositions/Bios.md), line 32.
+- Covered by [Bios](../design/compositions/Bios.md), line 39.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Keeping.StartBio
@@ -999,7 +1356,7 @@ then
 
 Authored path: `Bios.Keeping.StartBio`.
 - Covered by [Bios](../design/compositions/Bios.md), line 13.
-- Covered by [Bios](../design/compositions/Bios.md), line 32.
+- Covered by [Bios](../design/compositions/Bios.md), line 39.
 
 ```reaction
 when Drafting.start (name, owner: user, draft: bio), asked by Bios.Keeping.StartBio#2
@@ -1013,7 +1370,7 @@ then
 
 Authored path: `Bios.Keeping.ViewBio`.
 - Covered by [Bios](../design/compositions/Bios.md), line 15.
-- Covered by [Bios](../design/compositions/Bios.md), line 33.
+- Covered by [Bios](../design/compositions/Bios.md), line 40.
 
 ```reaction
 when RequestBoundary.request (bio, path: "/bios/view", requestId, session)
@@ -1025,7 +1382,7 @@ then
 
 Authored path: `Bios.Keeping.ViewBio`.
 - Covered by [Bios](../design/compositions/Bios.md), line 15.
-- Covered by [Bios](../design/compositions/Bios.md), line 33.
+- Covered by [Bios](../design/compositions/Bios.md), line 40.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Keeping.ViewBio
@@ -1040,7 +1397,7 @@ then
 
 Authored path: `Bios.Keeping.ViewBio`.
 - Covered by [Bios](../design/compositions/Bios.md), line 15.
-- Covered by [Bios](../design/compositions/Bios.md), line 33.
+- Covered by [Bios](../design/compositions/Bios.md), line 40.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Keeping.ViewBio
@@ -1055,8 +1412,8 @@ then
 ### Bios.Styling.ChooseFont
 
 Authored path: `Bios.Styling.ChooseFont`.
-- Covered by [Bios](../design/compositions/Bios.md), line 63.
-- Covered by [Bios](../design/compositions/Bios.md), line 72.
+- Covered by [Bios](../design/compositions/Bios.md), line 78.
+- Covered by [Bios](../design/compositions/Bios.md), line 87.
 
 ```reaction
 when RequestBoundary.request (bio, font, path: "/bios/look/font", requestId, session)
@@ -1067,8 +1424,8 @@ then
 ### Bios.Styling.ChooseFont:not-own-bio#2
 
 Authored path: `Bios.Styling.ChooseFont`.
-- Covered by [Bios](../design/compositions/Bios.md), line 63.
-- Covered by [Bios](../design/compositions/Bios.md), line 72.
+- Covered by [Bios](../design/compositions/Bios.md), line 78.
+- Covered by [Bios](../design/compositions/Bios.md), line 87.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Styling.ChooseFont
@@ -1082,8 +1439,8 @@ then
 ### Bios.Styling.ChooseFont:own-bio#2
 
 Authored path: `Bios.Styling.ChooseFont`.
-- Covered by [Bios](../design/compositions/Bios.md), line 63.
-- Covered by [Bios](../design/compositions/Bios.md), line 72.
+- Covered by [Bios](../design/compositions/Bios.md), line 78.
+- Covered by [Bios](../design/compositions/Bios.md), line 87.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Styling.ChooseFont
@@ -1097,8 +1454,8 @@ then
 ### Bios.Styling.ChooseFont:own-bio#3
 
 Authored path: `Bios.Styling.ChooseFont`.
-- Covered by [Bios](../design/compositions/Bios.md), line 63.
-- Covered by [Bios](../design/compositions/Bios.md), line 72.
+- Covered by [Bios](../design/compositions/Bios.md), line 78.
+- Covered by [Bios](../design/compositions/Bios.md), line 87.
 
 ```reaction
 when Templating.setFont (font, item: bio), asked by Bios.Styling.ChooseFont:own-bio#2
@@ -1111,8 +1468,8 @@ then
 ### Bios.Styling.ChoosePalette
 
 Authored path: `Bios.Styling.ChoosePalette`.
-- Covered by [Bios](../design/compositions/Bios.md), line 64.
-- Covered by [Bios](../design/compositions/Bios.md), line 73.
+- Covered by [Bios](../design/compositions/Bios.md), line 79.
+- Covered by [Bios](../design/compositions/Bios.md), line 88.
 
 ```reaction
 when RequestBoundary.request (bio, palette, path: "/bios/look/palette", requestId, session)
@@ -1123,8 +1480,8 @@ then
 ### Bios.Styling.ChoosePalette:not-own-bio#2
 
 Authored path: `Bios.Styling.ChoosePalette`.
-- Covered by [Bios](../design/compositions/Bios.md), line 64.
-- Covered by [Bios](../design/compositions/Bios.md), line 73.
+- Covered by [Bios](../design/compositions/Bios.md), line 79.
+- Covered by [Bios](../design/compositions/Bios.md), line 88.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Styling.ChoosePalette
@@ -1138,8 +1495,8 @@ then
 ### Bios.Styling.ChoosePalette:own-bio#2
 
 Authored path: `Bios.Styling.ChoosePalette`.
-- Covered by [Bios](../design/compositions/Bios.md), line 64.
-- Covered by [Bios](../design/compositions/Bios.md), line 73.
+- Covered by [Bios](../design/compositions/Bios.md), line 79.
+- Covered by [Bios](../design/compositions/Bios.md), line 88.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Styling.ChoosePalette
@@ -1153,8 +1510,8 @@ then
 ### Bios.Styling.ChoosePalette:own-bio#3
 
 Authored path: `Bios.Styling.ChoosePalette`.
-- Covered by [Bios](../design/compositions/Bios.md), line 64.
-- Covered by [Bios](../design/compositions/Bios.md), line 73.
+- Covered by [Bios](../design/compositions/Bios.md), line 79.
+- Covered by [Bios](../design/compositions/Bios.md), line 88.
 
 ```reaction
 when Templating.setPalette (item: bio, palette), asked by Bios.Styling.ChoosePalette:own-bio#2
@@ -1167,8 +1524,8 @@ then
 ### Bios.Styling.ChooseTemplate
 
 Authored path: `Bios.Styling.ChooseTemplate`.
-- Covered by [Bios](../design/compositions/Bios.md), line 62.
-- Covered by [Bios](../design/compositions/Bios.md), line 71.
+- Covered by [Bios](../design/compositions/Bios.md), line 77.
+- Covered by [Bios](../design/compositions/Bios.md), line 86.
 
 ```reaction
 when RequestBoundary.request (bio, path: "/bios/look/template", requestId, session, template)
@@ -1179,8 +1536,8 @@ then
 ### Bios.Styling.ChooseTemplate:not-own-bio#2
 
 Authored path: `Bios.Styling.ChooseTemplate`.
-- Covered by [Bios](../design/compositions/Bios.md), line 62.
-- Covered by [Bios](../design/compositions/Bios.md), line 71.
+- Covered by [Bios](../design/compositions/Bios.md), line 77.
+- Covered by [Bios](../design/compositions/Bios.md), line 86.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Styling.ChooseTemplate
@@ -1194,8 +1551,8 @@ then
 ### Bios.Styling.ChooseTemplate:own-bio#2
 
 Authored path: `Bios.Styling.ChooseTemplate`.
-- Covered by [Bios](../design/compositions/Bios.md), line 62.
-- Covered by [Bios](../design/compositions/Bios.md), line 71.
+- Covered by [Bios](../design/compositions/Bios.md), line 77.
+- Covered by [Bios](../design/compositions/Bios.md), line 86.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Styling.ChooseTemplate
@@ -1209,8 +1566,8 @@ then
 ### Bios.Styling.ChooseTemplate:own-bio#3
 
 Authored path: `Bios.Styling.ChooseTemplate`.
-- Covered by [Bios](../design/compositions/Bios.md), line 62.
-- Covered by [Bios](../design/compositions/Bios.md), line 71.
+- Covered by [Bios](../design/compositions/Bios.md), line 77.
+- Covered by [Bios](../design/compositions/Bios.md), line 86.
 
 ```reaction
 when Templating.apply (item: bio, template), asked by Bios.Styling.ChooseTemplate:own-bio#2
@@ -1223,8 +1580,8 @@ then
 ### Bios.Styling.ResetLook
 
 Authored path: `Bios.Styling.ResetLook`.
-- Covered by [Bios](../design/compositions/Bios.md), line 67.
-- Covered by [Bios](../design/compositions/Bios.md), line 74.
+- Covered by [Bios](../design/compositions/Bios.md), line 82.
+- Covered by [Bios](../design/compositions/Bios.md), line 89.
 
 ```reaction
 when RequestBoundary.request (bio, path: "/bios/look/reset", requestId, session)
@@ -1235,8 +1592,8 @@ then
 ### Bios.Styling.ResetLook:not-own-bio#2
 
 Authored path: `Bios.Styling.ResetLook`.
-- Covered by [Bios](../design/compositions/Bios.md), line 67.
-- Covered by [Bios](../design/compositions/Bios.md), line 74.
+- Covered by [Bios](../design/compositions/Bios.md), line 82.
+- Covered by [Bios](../design/compositions/Bios.md), line 89.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Styling.ResetLook
@@ -1250,8 +1607,8 @@ then
 ### Bios.Styling.ResetLook:own-bio#2
 
 Authored path: `Bios.Styling.ResetLook`.
-- Covered by [Bios](../design/compositions/Bios.md), line 67.
-- Covered by [Bios](../design/compositions/Bios.md), line 74.
+- Covered by [Bios](../design/compositions/Bios.md), line 82.
+- Covered by [Bios](../design/compositions/Bios.md), line 89.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Styling.ResetLook
@@ -1265,8 +1622,8 @@ then
 ### Bios.Styling.ResetLook:own-bio#3
 
 Authored path: `Bios.Styling.ResetLook`.
-- Covered by [Bios](../design/compositions/Bios.md), line 67.
-- Covered by [Bios](../design/compositions/Bios.md), line 74.
+- Covered by [Bios](../design/compositions/Bios.md), line 82.
+- Covered by [Bios](../design/compositions/Bios.md), line 89.
 
 ```reaction
 when Templating.reset (item: bio), asked by Bios.Styling.ResetLook:own-bio#2
@@ -1279,8 +1636,8 @@ then
 ### Bios.Tagging.AddTag
 
 Authored path: `Bios.Tagging.AddTag`.
-- Covered by [Bios](../design/compositions/Bios.md), line 50.
-- Covered by [Bios](../design/compositions/Bios.md), line 57.
+- Covered by [Bios](../design/compositions/Bios.md), line 58.
+- Covered by [Bios](../design/compositions/Bios.md), line 71.
 
 ```reaction
 when RequestBoundary.request (bio, path: "/bios/tags/add", requestId, session, tag)
@@ -1291,8 +1648,8 @@ then
 ### Bios.Tagging.AddTag:not-own-bio#2
 
 Authored path: `Bios.Tagging.AddTag`.
-- Covered by [Bios](../design/compositions/Bios.md), line 50.
-- Covered by [Bios](../design/compositions/Bios.md), line 57.
+- Covered by [Bios](../design/compositions/Bios.md), line 58.
+- Covered by [Bios](../design/compositions/Bios.md), line 71.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Tagging.AddTag
@@ -1306,8 +1663,8 @@ then
 ### Bios.Tagging.AddTag:own-bio#2
 
 Authored path: `Bios.Tagging.AddTag`.
-- Covered by [Bios](../design/compositions/Bios.md), line 50.
-- Covered by [Bios](../design/compositions/Bios.md), line 57.
+- Covered by [Bios](../design/compositions/Bios.md), line 58.
+- Covered by [Bios](../design/compositions/Bios.md), line 71.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Tagging.AddTag
@@ -1322,8 +1679,8 @@ then
 ### Bios.Tagging.AddTag:own-bio#3
 
 Authored path: `Bios.Tagging.AddTag`.
-- Covered by [Bios](../design/compositions/Bios.md), line 50.
-- Covered by [Bios](../design/compositions/Bios.md), line 57.
+- Covered by [Bios](../design/compositions/Bios.md), line 58.
+- Covered by [Bios](../design/compositions/Bios.md), line 71.
 
 ```reaction
 when Tagging.add (item: bio, tag: main), asked by Bios.Tagging.AddTag:own-bio#2
@@ -1336,8 +1693,8 @@ then
 ### Bios.Tagging.RemoveTag
 
 Authored path: `Bios.Tagging.RemoveTag`.
-- Covered by [Bios](../design/compositions/Bios.md), line 51.
-- Covered by [Bios](../design/compositions/Bios.md), line 58.
+- Covered by [Bios](../design/compositions/Bios.md), line 59.
+- Covered by [Bios](../design/compositions/Bios.md), line 72.
 
 ```reaction
 when RequestBoundary.request (bio, path: "/bios/tags/remove", requestId, session, tag)
@@ -1348,8 +1705,8 @@ then
 ### Bios.Tagging.RemoveTag:not-own-bio#2
 
 Authored path: `Bios.Tagging.RemoveTag`.
-- Covered by [Bios](../design/compositions/Bios.md), line 51.
-- Covered by [Bios](../design/compositions/Bios.md), line 58.
+- Covered by [Bios](../design/compositions/Bios.md), line 59.
+- Covered by [Bios](../design/compositions/Bios.md), line 72.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Tagging.RemoveTag
@@ -1363,8 +1720,8 @@ then
 ### Bios.Tagging.RemoveTag:own-bio#2
 
 Authored path: `Bios.Tagging.RemoveTag`.
-- Covered by [Bios](../design/compositions/Bios.md), line 51.
-- Covered by [Bios](../design/compositions/Bios.md), line 58.
+- Covered by [Bios](../design/compositions/Bios.md), line 59.
+- Covered by [Bios](../design/compositions/Bios.md), line 72.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Bios.Tagging.RemoveTag
@@ -1379,8 +1736,8 @@ then
 ### Bios.Tagging.RemoveTag:own-bio#3
 
 Authored path: `Bios.Tagging.RemoveTag`.
-- Covered by [Bios](../design/compositions/Bios.md), line 51.
-- Covered by [Bios](../design/compositions/Bios.md), line 58.
+- Covered by [Bios](../design/compositions/Bios.md), line 59.
+- Covered by [Bios](../design/compositions/Bios.md), line 72.
 
 ```reaction
 when Tagging.remove (item: bio, tag: main), asked by Bios.Tagging.RemoveTag:own-bio#2
@@ -1388,6 +1745,129 @@ where
   earlier, RequestBoundary.request (bio, path: "/bios/tags/remove", requestId, session, tag)
 then
   RequestBoundary.respond (bio, card: former "the card of (bio)" with (bio), requestId)
+```
+
+### Bios.Tagging.StarTag
+
+Authored path: `Bios.Tagging.StarTag`.
+- Covered by [Bios](../design/compositions/Bios.md), line 64.
+- Covered by [Bios](../design/compositions/Bios.md), line 73.
+
+```reaction
+when RequestBoundary.request (bio, path: "/bios/tags/star", requestId, session, starred, tag)
+then
+  Sessioning.use (session)
+```
+
+### Bios.Tagging.StarTag:not-own-bio#2
+
+Authored path: `Bios.Tagging.StarTag`.
+- Covered by [Bios](../design/compositions/Bios.md), line 64.
+- Covered by [Bios](../design/compositions/Bios.md), line 73.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Bios.Tagging.StarTag
+where
+  earlier, RequestBoundary.request (bio, path: "/bios/tags/star", requestId, session, starred, tag)
+  no view "(bio) is one of (user)'s saved bios" with (bio, user)
+then
+  RequestBoundary.respond (error: "BIO_NOT_FOUND", requestId)
+```
+
+### Bios.Tagging.StarTag:own-bio#2
+
+Authored path: `Bios.Tagging.StarTag`.
+- Covered by [Bios](../design/compositions/Bios.md), line 64.
+- Covered by [Bios](../design/compositions/Bios.md), line 73.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Bios.Tagging.StarTag
+where
+  earlier, RequestBoundary.request (bio, path: "/bios/tags/star", requestId, session, starred, tag)
+  view "(bio) is one of (user)'s saved bios" with (bio, user)
+  Synonymizing._canonical (item: tag) has (canonical: main)
+then
+  Tagging.setStarred (item: bio, starred, tag: main)
+```
+
+### Bios.Tagging.StarTag:own-bio#3
+
+Authored path: `Bios.Tagging.StarTag`.
+- Covered by [Bios](../design/compositions/Bios.md), line 64.
+- Covered by [Bios](../design/compositions/Bios.md), line 73.
+
+```reaction
+when Tagging.setStarred (item: bio, starred, tag: main), asked by Bios.Tagging.StarTag:own-bio#2
+where
+  earlier, RequestBoundary.request (bio, path: "/bios/tags/star", requestId, session, starred, tag)
+then
+  RequestBoundary.respond (bio, card: former "the card of (bio)" with (bio), requestId)
+```
+
+### Contacts.Set
+
+Authored path: `Contacts.Set`.
+- Covered by [Contact details](../design/compositions/Contacts.md), line 4.
+- Covered by [Contact details](../design/compositions/Contacts.md), line 11.
+
+```reaction
+when RequestBoundary.request (discord, links, path: "/contacts/set", requestId, session)
+then
+  Sessioning.use (session)
+```
+
+### Contacts.Set#2
+
+Authored path: `Contacts.Set`.
+- Covered by [Contact details](../design/compositions/Contacts.md), line 4.
+- Covered by [Contact details](../design/compositions/Contacts.md), line 11.
+
+```reaction
+when Sessioning.use (session, subject: owner), asked by Contacts.Set
+where
+  earlier, RequestBoundary.request (discord, links, path: "/contacts/set", requestId, session)
+then
+  Contacting.set (discord, links, owner)
+```
+
+### Contacts.Set#3
+
+Authored path: `Contacts.Set`.
+- Covered by [Contact details](../design/compositions/Contacts.md), line 4.
+- Covered by [Contact details](../design/compositions/Contacts.md), line 11.
+
+```reaction
+when Contacting.set (discord, links, owner), asked by Contacts.Set#2
+where
+  earlier, RequestBoundary.request (discord, links, path: "/contacts/set", requestId, session)
+then
+  RequestBoundary.respond (contacts: former "the contact details of (owner)" with (owner), requestId)
+```
+
+### Contacts.View
+
+Authored path: `Contacts.View`.
+- Covered by [Contact details](../design/compositions/Contacts.md), line 3.
+- Covered by [Contact details](../design/compositions/Contacts.md), line 10.
+
+```reaction
+when RequestBoundary.request (path: "/contacts/view", requestId, session)
+then
+  Sessioning.use (session)
+```
+
+### Contacts.View#2
+
+Authored path: `Contacts.View`.
+- Covered by [Contact details](../design/compositions/Contacts.md), line 3.
+- Covered by [Contact details](../design/compositions/Contacts.md), line 10.
+
+```reaction
+when Sessioning.use (session, subject: owner), asked by Contacts.View
+where
+  earlier, RequestBoundary.request (path: "/contacts/view", requestId, session)
+then
+  RequestBoundary.respond (contacts: former "the contact details of (owner)" with (owner), requestId)
 ```
 
 ### DeliverFaultToAsker
@@ -1664,11 +2144,37 @@ then
   RequestBoundary.respond (error: "CHARACTER_FANDOM_NOT_FOUND", requestId)
 ```
 
+### Matching.CheckUpdates
+
+Authored path: `Matching.CheckUpdates`.
+- Covered by [Matching](../design/compositions/Matching.md), line 25.
+- Covered by [Matching](../design/compositions/Matching.md), line 66.
+
+```reaction
+when RequestBoundary.request (path: "/match/updates", requestId, session)
+then
+  Sessioning.use (session)
+```
+
+### Matching.CheckUpdates#2
+
+Authored path: `Matching.CheckUpdates`.
+- Covered by [Matching](../design/compositions/Matching.md), line 25.
+- Covered by [Matching](../design/compositions/Matching.md), line 66.
+
+```reaction
+when Sessioning.use (session, subject: viewer), asked by Matching.CheckUpdates
+where
+  earlier, RequestBoundary.request (path: "/match/updates", requestId, session)
+then
+  RequestBoundary.respond (matches: former "the available match notices for (viewer)" with (viewer), requestId)
+```
+
 ### Matching.Choose
 
 Authored path: `Matching.Choose`.
-- Covered by [Matching](../design/compositions/Matching.md), line 18.
-- Covered by [Matching](../design/compositions/Matching.md), line 21.
+- Covered by [Matching](../design/compositions/Matching.md), line 22.
+- Covered by [Matching](../design/compositions/Matching.md), line 29.
 
 ```reaction
 when RequestBoundary.request (bio, handle, interested, path: "/match/choose", requestId, session)
@@ -1679,13 +2185,14 @@ then
 ### Matching.Choose:available#2
 
 Authored path: `Matching.Choose`.
-- Covered by [Matching](../design/compositions/Matching.md), line 18.
-- Covered by [Matching](../design/compositions/Matching.md), line 21.
+- Covered by [Matching](../design/compositions/Matching.md), line 22.
+- Covered by [Matching](../design/compositions/Matching.md), line 29.
 
 ```reaction
 when Sessioning.use (session, subject: viewer), asked by Matching.Choose
 at the flow's settlement frontier
 where
+  view "(viewer) has a displayed bio open to new friends" with (viewer)
   earlier, RequestBoundary.request (bio, handle, interested, path: "/match/choose", requestId, session)
   view "the available match card at (handle) for (viewer) with (bio)" with (bio, handle, viewer) has (other)
 then
@@ -1695,38 +2202,95 @@ then
 ### Matching.Choose:available#3
 
 Authored path: `Matching.Choose`.
-- Covered by [Matching](../design/compositions/Matching.md), line 18.
-- Covered by [Matching](../design/compositions/Matching.md), line 21.
+- Covered by [Matching](../design/compositions/Matching.md), line 22.
+- Covered by [Matching](../design/compositions/Matching.md), line 29.
 
 ```reaction
-when Matching.choose (interested, other, user: viewer), asked by Matching.Choose:available#2
+when Matching.choose (interested, other, user: viewer, choice), asked by Matching.Choose:available#2
 where
   earlier, RequestBoundary.request (bio, handle, interested, path: "/match/choose", requestId, session)
 then
-  RequestBoundary.respond (requestId, saved: true)
+  RequestBoundary.respond (choice, requestId, saved: true)
 ```
 
 ### Matching.Choose:unavailable#2
 
 Authored path: `Matching.Choose`.
-- Covered by [Matching](../design/compositions/Matching.md), line 18.
-- Covered by [Matching](../design/compositions/Matching.md), line 21.
+- Covered by [Matching](../design/compositions/Matching.md), line 22.
+- Covered by [Matching](../design/compositions/Matching.md), line 29.
 
 ```reaction
 when Sessioning.use (session, subject: viewer), asked by Matching.Choose
 at the flow's settlement frontier
 where
+  view "(viewer) has a displayed bio open to new friends" with (viewer)
   earlier, RequestBoundary.request (bio, handle, interested, path: "/match/choose", requestId, session)
   no view "the available match card at (handle) for (viewer) with (bio)" with (bio, handle, viewer)
 then
   RequestBoundary.respond (error: "MATCH_CARD_UNAVAILABLE", requestId)
 ```
 
+### Matching.Choose:viewer-not-open#2
+
+Authored path: `Matching.Choose`.
+- Covered by [Matching](../design/compositions/Matching.md), line 22.
+- Covered by [Matching](../design/compositions/Matching.md), line 29.
+
+```reaction
+when Sessioning.use (session, subject: viewer), asked by Matching.Choose
+at the flow's settlement frontier
+where
+  no view "(viewer) has a displayed bio open to new friends" with (viewer)
+  earlier, RequestBoundary.request (bio, handle, interested, path: "/match/choose", requestId, session)
+then
+  RequestBoundary.respond (error: "MATCHING_CLOSED", requestId)
+```
+
+### Matching.MarkSeen
+
+Authored path: `Matching.MarkSeen`.
+- Covered by [Matching](../design/compositions/Matching.md), line 26.
+- Covered by [Matching](../design/compositions/Matching.md), line 67.
+
+```reaction
+when RequestBoundary.request (match, notice, path: "/match/seen", requestId, session)
+then
+  Sessioning.use (session)
+```
+
+### Matching.MarkSeen#2
+
+Authored path: `Matching.MarkSeen`.
+- Covered by [Matching](../design/compositions/Matching.md), line 26.
+- Covered by [Matching](../design/compositions/Matching.md), line 67.
+
+```reaction
+when Sessioning.use (session, subject: viewer), asked by Matching.MarkSeen
+where
+  earlier, RequestBoundary.request (match, notice, path: "/match/seen", requestId, session)
+then
+  Matching.markSeen (notice, other: match, user: viewer)
+```
+
+### Matching.MarkSeen#3
+
+Authored path: `Matching.MarkSeen`.
+- Covered by [Matching](../design/compositions/Matching.md), line 26.
+- Covered by [Matching](../design/compositions/Matching.md), line 67.
+
+```reaction
+when Matching.markSeen (notice, other: match, user: viewer), asked by Matching.MarkSeen#2
+where
+  earlier, RequestBoundary.request (match, notice, path: "/match/seen", requestId, session)
+then
+  RequestBoundary.respond (requestId, saved: true)
+```
+
 ### Matching.Screen
 
 Authored path: `Matching.Screen`.
 - Covered by [Matching](../design/compositions/Matching.md), line 3.
-- Covered by [Matching](../design/compositions/Matching.md), line 17.
+- Covered by [Matching](../design/compositions/Matching.md), line 21.
 
 ```reaction
 when RequestBoundary.request (path: "/match/screen", requestId, session)
@@ -1738,7 +2302,7 @@ then
 
 Authored path: `Matching.Screen`.
 - Covered by [Matching](../design/compositions/Matching.md), line 3.
-- Covered by [Matching](../design/compositions/Matching.md), line 17.
+- Covered by [Matching](../design/compositions/Matching.md), line 21.
 
 ```reaction
 when Sessioning.use (session, subject: viewer), asked by Matching.Screen
@@ -1747,6 +2311,104 @@ where
   earlier, RequestBoundary.request (path: "/match/screen", requestId, session)
 then
   RequestBoundary.respond (candidates: former "the unreviewed cards for (viewer)" with (viewer), matches: former "the mutual matches with available cards for (viewer)" with (viewer), requestId)
+```
+
+### Matching.UndoChoice
+
+Authored path: `Matching.UndoChoice`.
+- Covered by [Matching](../design/compositions/Matching.md), line 24.
+- Covered by [Matching](../design/compositions/Matching.md), line 37.
+
+```reaction
+when RequestBoundary.request (choice, path: "/match/undo-choice", requestId, session)
+then
+  Sessioning.use (session)
+```
+
+### Matching.UndoChoice#2
+
+Authored path: `Matching.UndoChoice`.
+- Covered by [Matching](../design/compositions/Matching.md), line 24.
+- Covered by [Matching](../design/compositions/Matching.md), line 37.
+
+```reaction
+when Sessioning.use (session, subject: viewer), asked by Matching.UndoChoice
+where
+  earlier, RequestBoundary.request (choice, path: "/match/undo-choice", requestId, session)
+then
+  Matching.undoChoice (choice, user: viewer)
+```
+
+### Matching.UndoChoice#3
+
+Authored path: `Matching.UndoChoice`.
+- Covered by [Matching](../design/compositions/Matching.md), line 24.
+- Covered by [Matching](../design/compositions/Matching.md), line 37.
+
+```reaction
+when Matching.undoChoice (choice, user: viewer), asked by Matching.UndoChoice#2
+where
+  earlier, RequestBoundary.request (choice, path: "/match/undo-choice", requestId, session)
+then
+  RequestBoundary.respond (requestId, saved: true)
+```
+
+### Matching.UndoPass
+
+Authored path: `Matching.UndoPass`.
+- Covered by [Matching](../design/compositions/Matching.md), line 23.
+- Covered by [Matching](../design/compositions/Matching.md), line 45.
+
+```reaction
+when RequestBoundary.request (bio, handle, path: "/match/undo", requestId, session)
+then
+  Sessioning.use (session)
+```
+
+### Matching.UndoPass:available#2
+
+Authored path: `Matching.UndoPass`.
+- Covered by [Matching](../design/compositions/Matching.md), line 23.
+- Covered by [Matching](../design/compositions/Matching.md), line 45.
+
+```reaction
+when Sessioning.use (session, subject: viewer), asked by Matching.UndoPass
+at the flow's settlement frontier
+where
+  earlier, RequestBoundary.request (bio, handle, path: "/match/undo", requestId, session)
+  view "the available match card at (handle) for (viewer) with (bio)" with (bio, handle, viewer) has (other)
+then
+  Matching.undoPass (other, user: viewer)
+```
+
+### Matching.UndoPass:available#3
+
+Authored path: `Matching.UndoPass`.
+- Covered by [Matching](../design/compositions/Matching.md), line 23.
+- Covered by [Matching](../design/compositions/Matching.md), line 45.
+
+```reaction
+when Matching.undoPass (other, user: viewer), asked by Matching.UndoPass:available#2
+where
+  earlier, RequestBoundary.request (bio, handle, path: "/match/undo", requestId, session)
+then
+  RequestBoundary.respond (requestId, saved: true)
+```
+
+### Matching.UndoPass:unavailable#2
+
+Authored path: `Matching.UndoPass`.
+- Covered by [Matching](../design/compositions/Matching.md), line 23.
+- Covered by [Matching](../design/compositions/Matching.md), line 45.
+
+```reaction
+when Sessioning.use (session, subject: viewer), asked by Matching.UndoPass
+at the flow's settlement frontier
+where
+  earlier, RequestBoundary.request (bio, handle, path: "/match/undo", requestId, session)
+  no view "the available match card at (handle) for (viewer) with (bio)" with (bio, handle, viewer)
+then
+  RequestBoundary.respond (error: "MATCH_CARD_UNAVAILABLE", requestId)
 ```
 
 ### Pairings.Tags.Add
@@ -1884,6 +2546,194 @@ where
   earlier, RequestBoundary.request (characters, path: "/pairings/add", requestId, session)
 then
   RequestBoundary.respond (error: "PAIRING_NOT_FOUND", requestId)
+```
+
+### Pictures.DiscardedBioLosesPictures
+
+Authored path: `Pictures.DiscardedBioLosesPictures`.
+- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 30.
+
+```reaction
+when Drafting.discard (draft: bio)
+then
+  Illustrating.clear (item: bio)
+```
+
+### Pictures.LatePictureNeedsBio
+
+Authored path: `Pictures.LatePictureNeedsBio`.
+- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 31.
+
+```reaction
+when Illustrating.set (item: bio)
+where
+  no Drafting._owner (draft: bio)
+then
+  Illustrating.clear (item: bio)
+```
+
+### Pictures.LatePictureNeedsStar
+
+Authored path: `Pictures.LatePictureNeedsStar`.
+- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 32.
+
+```reaction
+when Illustrating.set (item: bio, tag)
+where
+  no Tagging._cardTagsOf (item: bio) has (starred: true, tag)
+then
+  Illustrating.remove (item: bio, tag)
+```
+
+### Pictures.Remove
+
+Authored path: `Pictures.Remove`.
+- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 11.
+- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 27.
+
+```reaction
+when RequestBoundary.request (bio, path: "/bios/pictures/remove", requestId, session, tag)
+then
+  Sessioning.use (session)
+```
+
+### Pictures.Remove:not-own-bio#2
+
+Authored path: `Pictures.Remove`.
+- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 11.
+- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 27.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Pictures.Remove
+where
+  earlier, RequestBoundary.request (bio, path: "/bios/pictures/remove", requestId, session, tag)
+  no view "(bio) is one of (user)'s saved bios" with (bio, user)
+then
+  RequestBoundary.respond (error: "BIO_NOT_FOUND", requestId)
+```
+
+### Pictures.Remove:own-bio#2
+
+Authored path: `Pictures.Remove`.
+- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 11.
+- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 27.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Pictures.Remove
+where
+  earlier, RequestBoundary.request (bio, path: "/bios/pictures/remove", requestId, session, tag)
+  view "(bio) is one of (user)'s saved bios" with (bio, user)
+then
+  Illustrating.remove (item: bio, tag)
+```
+
+### Pictures.Remove:own-bio#3
+
+Authored path: `Pictures.Remove`.
+- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 11.
+- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 27.
+
+```reaction
+when Illustrating.remove (item: bio, tag), asked by Pictures.Remove:own-bio#2
+where
+  earlier, RequestBoundary.request (bio, path: "/bios/pictures/remove", requestId, session, tag)
+then
+  RequestBoundary.respond (bio, requestId)
+```
+
+### Pictures.RemovedTagLosesPicture
+
+Authored path: `Pictures.RemovedTagLosesPicture`.
+- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 29.
+
+```reaction
+when Tagging.remove (item: bio, tag)
+then
+  Illustrating.remove (item: bio, tag)
+```
+
+### Pictures.Set
+
+Authored path: `Pictures.Set`.
+- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 4.
+- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 10.
+
+```reaction
+when RequestBoundary.request (bio, credit, data, path: "/bios/pictures/set", requestId, session, tag)
+then
+  Sessioning.use (session)
+```
+
+### Pictures.Set:not-own-bio#2
+
+Authored path: `Pictures.Set`.
+- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 4.
+- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 10.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Pictures.Set
+where
+  earlier, RequestBoundary.request (bio, credit, data, path: "/bios/pictures/set", requestId, session, tag)
+  no view "(bio) is one of (user)'s saved bios" with (bio, user)
+then
+  RequestBoundary.respond (error: "BIO_NOT_FOUND", requestId)
+```
+
+### Pictures.Set:not-starred#2
+
+Authored path: `Pictures.Set`.
+- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 4.
+- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 10.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Pictures.Set
+where
+  earlier, RequestBoundary.request (bio, credit, data, path: "/bios/pictures/set", requestId, session, tag)
+  view "(bio) is one of (user)'s saved bios" with (bio, user)
+  no Tagging._cardTagsOf (item: bio) has (starred: true, tag)
+then
+  RequestBoundary.respond (error: "PICTURE_REQUIRES_STAR", requestId)
+```
+
+### Pictures.Set:own-starred-tag#2
+
+Authored path: `Pictures.Set`.
+- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 4.
+- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 10.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Pictures.Set
+where
+  earlier, RequestBoundary.request (bio, credit, data, path: "/bios/pictures/set", requestId, session, tag)
+  view "(bio) is one of (user)'s saved bios" with (bio, user)
+  Tagging._cardTagsOf (item: bio) has (starred: true, tag)
+then
+  Illustrating.set (credit, data, item: bio, tag)
+```
+
+### Pictures.Set:own-starred-tag#3
+
+Authored path: `Pictures.Set`.
+- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 4.
+- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 10.
+
+```reaction
+when Illustrating.set (credit, data, item: bio, tag), asked by Pictures.Set:own-starred-tag#2
+where
+  earlier, RequestBoundary.request (bio, credit, data, path: "/bios/pictures/set", requestId, session, tag)
+then
+  RequestBoundary.respond (bio, requestId)
+```
+
+### Pictures.UnstarredLosesPicture
+
+Authored path: `Pictures.UnstarredLosesPicture`.
+- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 28.
+
+```reaction
+when Tagging.setStarred (item: bio, starred: false, tag)
+then
+  Illustrating.remove (item: bio, tag)
 ```
 
 ### Sessions.CurrentAccount.CurrentUser
@@ -2378,10 +3228,12 @@ object or lacks a required key. The response uses `INVALID_INPUT` and names
 the path or missing key. A declared default fills an absent key. Endpoints
 not listed here have no explicit input contract.
 
+- `/account/delete` — requires `username`, `password`
 - `/auth/current` — requires `session`
 - `/auth/register` — requires `username`, `password`
 - `/auth/sign-in` — requires `username`, `password`
 - `/auth/sign-out` — requires `session`
+- `/bios/boundaries` — requires `session`, `bio`, `boundaries`
 - `/bios/details` — requires `session`, `bio`, `displayName`, `note`
 - `/bios/discard` — requires `session`, `bio`
 - `/bios/list` — requires `session`
@@ -2389,18 +3241,27 @@ not listed here have no explicit input contract.
 - `/bios/look/palette` — requires `session`, `bio`, `palette`
 - `/bios/look/reset` — requires `session`, `bio`
 - `/bios/look/template` — requires `session`, `bio`, `template`
+- `/bios/pictures/remove` — requires `session`, `bio`, `tag`
+- `/bios/pictures/set` — requires `session`, `bio`, `tag`, `data`, `credit`
 - `/bios/rename` — requires `session`, `bio`, `name`
 - `/bios/start` — requires `session`, `name`
 - `/bios/tags/add` — requires `session`, `bio`, `tag`
 - `/bios/tags/remove` — requires `session`, `bio`, `tag`
+- `/bios/tags/star` — requires `session`, `bio`, `tag`, `starred`
 - `/bios/view` — requires `session`, `bio`
 - `/cards/view` — requires `handle`
 - `/characters/add` — requires `session`, `id`; fills `fandomTag` with null when absent
+- `/contacts/set` — requires `session`, `links`, `discord`
+- `/contacts/view` — requires `session`
 - `/fandoms/add` — requires `session`, `id`
 - `/fandoms/request` — requires `session`, `name`
 - `/fandoms/search` — requires `session`, `text`
 - `/match/choose` — requires `session`, `handle`, `bio`, `interested`
 - `/match/screen` — requires `session`
+- `/match/seen` — requires `session`, `match`, `notice`
+- `/match/undo` — requires `session`, `handle`, `bio`
+- `/match/undo-choice` — requires `session`, `choice`
+- `/match/updates` — requires `session`
 - `/pairings/add` — requires `session`, `characters`
 - `/pairings/suggest` — requires `session`, `text`
 - `/search` — requires `session`, `tags`

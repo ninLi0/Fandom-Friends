@@ -10,6 +10,7 @@ import { endpoint, receive, respond } from "@mit-sdg/sync-engine/boundary";
 import { each, form, former, no, reaction, view, when, where, whether } from "@mit-sdg/sync-engine/language";
 import { concepts } from "../concepts.ts";
 import { fonts } from "../seed/offered.ts";
+import { bioBoundariesInput, bioTagStarInput } from "./tag-preference-validators.ts";
 import {
   bioCardOutput,
   bioChoiceInput,
@@ -26,7 +27,7 @@ import {
   sessionOnlyInput,
 } from "./validators.ts";
 
-const { Describing, Drafting, Grouping, Publishing, Sessioning, Synonymizing, Tagging, Templating } = concepts;
+const { Describing, Drafting, Illustrating, Grouping, Publishing, Sessioning, Synonymizing, Tagging, Templating } = concepts;
 
 /** Holds when the bio is one of the person's saved bios. An unknown bio is nobody's. */
 export const OwnBio = view("(bio) is one of (user)'s saved bios", ({ user, bio }, _outputs, _bindings) =>
@@ -39,17 +40,23 @@ export const OwnBio = view("(bio) is one of (user)'s saved bios", ({ user, bio }
  */
 export const Card = former(
   "the card of (bio)",
-  ({ bio }, { displayName, note, tag, name, picture, broader, direct, broaderName, template, layout, font, palette }) =>
+  ({ bio }, { displayName, note, boundaries, pictureTag, pictureUrl, pictureCredit, tag, name, picture, starred, broader, direct, broaderName, template, layout, font, palette }) =>
     where(
       Describing._get({ item: bio }).is({ name: displayName, text: note }),
+      Describing._boundaries({ item: bio }).is({ boundaries }),
       whether(Templating._look({ item: bio }).is({ template, layout, font, palette })),
     ).form({
       displayName,
       note,
-      tags: each(Tagging._cardTagsOf({ item: bio }).is({ tag, name, picture })).form({
+      boundaries,
+      pictures: each(Illustrating._pictures({ item: bio }).is({ tag: pictureTag, url: pictureUrl, credit: pictureCredit }))
+        .where(Tagging._cardTagsOf({ item: bio }).is({ tag: pictureTag, starred: true }))
+        .form({ tag: pictureTag, url: pictureUrl, credit: pictureCredit }),
+      tags: each(Tagging._cardTagsOf({ item: bio }).is({ tag, name, picture, starred })).form({
         tag,
         name,
         picture,
+        starred,
         under: each(Grouping._above({ item: tag }).is({ broader, direct }))
           .where(Tagging._get({ tag: broader }).is({ name: broaderName }))
           .form({ tag: broader, name: broaderName, direct }),
@@ -140,6 +147,23 @@ const SetBioDetails = endpoint(
   },
 );
 
+const SetBioBoundaries = endpoint(
+  "/bios/boundaries",
+  ({ session, bio, boundaries, user }) =>
+    receive({ session, bio, boundaries })
+      .then(Sessioning.use({ session }).responds({ subject: user }))
+      .then(
+        where(OwnBio({ user, bio }))
+          .then(Describing.setBoundaries({ item: bio, boundaries }).responds({}))
+          .then(respond({ bio, card: Card({ bio }) }))
+          .named("own-bio"),
+        where(no(OwnBio({ user, bio })))
+          .then(respond({ error: "BIO_NOT_FOUND" }))
+          .named("not-own-bio"),
+      ),
+  { input: { required: ["session", "bio", "boundaries"] }, validators: { input: bioBoundariesInput, output: bioCardOutput } },
+);
+
 /**
  * A discarded bio must not stay public, so the displayed bio is taken down first and discarded second, and the
  * answer comes only after both. Its details, tags, and look are cleared by the reactions below.
@@ -228,6 +252,23 @@ const RemoveTag = endpoint(
   { input: { required: ["session", "bio", "tag"] }, validators: { input: bioTagInput, output: bioCardOutput } },
 );
 
+const StarTag = endpoint(
+  "/bios/tags/star",
+  ({ session, bio, tag, starred, user, main }) =>
+    receive({ session, bio, tag, starred })
+      .then(Sessioning.use({ session }).responds({ subject: user }))
+      .then(
+        where(OwnBio({ user, bio }), Synonymizing._canonical({ item: tag }).is({ canonical: main }))
+          .then(Tagging.setStarred({ item: bio, tag: main, starred }).responds({}))
+          .then(respond({ bio, card: Card({ bio }) }))
+          .named("own-bio"),
+        where(no(OwnBio({ user, bio })))
+          .then(respond({ error: "BIO_NOT_FOUND" }))
+          .named("not-own-bio"),
+      ),
+  { input: { required: ["session", "bio", "tag", "starred"] }, validators: { input: bioTagStarInput, output: bioCardOutput } },
+);
+
 const ChooseTemplate = endpoint(
   "/bios/look/template",
   ({ session, bio, template, user }) =>
@@ -307,8 +348,8 @@ const ResetLook = endpoint(
 );
 
 export const composition = {
-  Keeping: { OwnBio, Card, SavedBios, LookOverrides, ListBios, StartBio, ViewBio, RenameBio, SetBioDetails },
+  Keeping: { OwnBio, Card, SavedBios, LookOverrides, ListBios, StartBio, ViewBio, RenameBio, SetBioDetails, SetBioBoundaries },
   Discarding: { DiscardBio, DiscardedBioLosesItsTags, DiscardedBioLosesItsLook, DiscardedBioLosesItsDetails },
-  Tagging: { AddTag, RemoveTag },
+  Tagging: { AddTag, RemoveTag, StarTag },
   Styling: { ChooseTemplate, ChooseFont, ChoosePalette, ResetLook },
 };

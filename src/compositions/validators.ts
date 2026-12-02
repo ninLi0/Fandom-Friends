@@ -1,3 +1,4 @@
+import { isBioPicture } from "../pictures.ts";
 /**
  * Runtime endpoint validators shared by the composition modules.
  *
@@ -93,13 +94,14 @@ function rows(value: unknown, accepts: (row: Record<string, unknown>) => boolean
 
 /** A card: public details, tags with what each lies under, and the look in effect. */
 export function validCard(value: unknown): boolean {
-  if (!record(value) || !hasOnly(value, ["displayName", "note", "tags", "look"])) return false;
+  if (!record(value) || !hasOnly(value, ["displayName", "note", "boundaries", "pictures", "tags", "look"])) return false;
   const tagsValid = rows(
     value.tags,
     (tag) =>
-      hasOnly(tag, ["tag", "name", "picture", "under"]) &&
+      hasOnly(tag, ["tag", "name", "picture", "starred", "under"]) &&
       isString(tag.tag) &&
       isString(tag.name) &&
+      typeof tag.starred === "boolean" &&
       nullable(tag.picture, isCatalogPicture) &&
       rows(
         tag.under,
@@ -114,6 +116,8 @@ export function validCard(value: unknown): boolean {
   return (
     typeof value.displayName === "string" && value.displayName.length <= 60 &&
     typeof value.note === "string" && value.note.length <= 280 &&
+    Array.isArray(value.boundaries) && value.boundaries.length <= 10 && value.boundaries.every(label => typeof label === "string" && label.trim().length > 0 && label.length <= 64) &&
+    Array.isArray(value.pictures) && value.pictures.length <= 5 && value.pictures.every(isBioPicture) &&
     tagsValid &&
     record(look) &&
     hasOnly(look, ["template", "layout", "font", "palette"]) &&
@@ -351,6 +355,33 @@ export const choiceOutput = validator(
   "response must confirm the choice",
 );
 
+export const recordedChoiceOutput = validator(
+  (value) => hasOnly(value, ["saved", "choice"]) && value.saved === true && identity(value.choice),
+  "response must confirm the choice and supply its undo receipt",
+);
+
+export const undoChoiceInput = validator(
+  (value) => hasOnly(value, ["session", "choice"]) && fromCookie(value) && identity(value.choice),
+  "send the receipt for your last choice",
+);
+
+export const undoPassInput = validator(
+  (value) => hasOnly(value, ["session", "handle", "bio"]) && fromCookie(value) &&
+    text(value.handle, 128) && identity(value.bio),
+  "send the passed card's handle and bio identity",
+);
+
+export const matchSeenInput = validator(
+  (value) => hasOnly(value, ["session", "match", "notice"]) && fromCookie(value) && identity(value.match) && text(value.notice, 512),
+  "send the match and notification identities",
+);
+
+export const matchUpdatesOutput = validator(
+  (value) => hasOnly(value, ["matches"]) && rows(value.matches, (row) =>
+    hasOnly(row, ["match", "handle", "seen", "notice"]) && identity(row.match) && isString(row.handle) && typeof row.seen === "boolean" && text(row.notice, 512)),
+  "response must list available mutual matches and the caller's seen state",
+);
+
 export const matchScreenOutput = validator(
   (value) => hasOnly(value, ["candidates", "matches"]) &&
     rows(value.candidates, (row) =>
@@ -359,6 +390,28 @@ export const matchScreenOutput = validator(
       Array.isArray(row.exactTags) && row.exactTags.every(identity) &&
       Array.isArray(row.inferredSeries) && row.inferredSeries.every(identity)) &&
     rows(value.matches, (row) =>
-      hasOnly(row, ["handle", "card"]) && isString(row.handle) && validCard(row.card)),
+      hasOnly(row, ["match", "handle", "seen", "notice", "card", "contacts"]) && identity(row.match) && text(row.notice, 512) &&
+      isString(row.handle) && typeof row.seen === "boolean" && validCard(row.card) && validContacts(row.contacts)),
   "response must list candidate and matched cards",
+);
+
+function contactShape(value: Record<string, unknown>) {
+  return Array.isArray(value.links) && value.links.length <= 10 && value.links.every((link) =>
+    record(link) && hasOnly(link, ["label", "url"]) && typeof link.label === "string" && link.label.length <= 200 &&
+    typeof link.url === "string" && link.url.length <= 4096,
+  ) && typeof value.discord === "string" && value.discord.length <= 200;
+}
+
+function validContacts(value: unknown) {
+  return record(value) && hasOnly(value, ["links", "discord"]) && contactShape(value);
+}
+
+export const contactsInput = validator(
+  (value) => hasOnly(value, ["session", "links", "discord"]) && fromCookie(value) && contactShape(value),
+  "send labeled contact links and a Discord username or an empty string",
+);
+
+export const contactsOutput = validator(
+  (value) => hasOnly(value, ["contacts"]) && validContacts(value.contacts),
+  "response must contain the owner's contact details",
 );

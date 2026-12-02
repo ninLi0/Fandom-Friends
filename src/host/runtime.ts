@@ -6,6 +6,7 @@ import type { FandomFriendsWire } from "../../generated/wire.ts";
 import { assembleApplication, createInstances, executionLimits } from "../assembly.ts";
 import { createWikidataCatalog, type FandomCatalog } from "../catalog/wikidata.ts";
 import type { PasswordHashing } from "../concepts/Authenticating/Authenticating.ts";
+import { createRequestGate } from "./request-gate.ts";
 import { fandomFriendsPolicy, publicErrors, refusalSentence } from "./http-policy.ts";
 
 /** What is added to a refused request's answer: the refusal's code, and a sentence a page can show. */
@@ -61,7 +62,9 @@ export function createRuntime({ database, publicOrigin, clock = () => new Date()
     return result;
   }) as typeof gateway.invoke;
 
+  const gate = createRequestGate();
   const answer = createHttpHandler({ application, gateway, policy: fandomFriendsPolicy(publicOrigin) });
+  const answerPicture = createHttpHandler({ application, gateway, policy: fandomFriendsPolicy(publicOrigin, 3 * 1024 * 1024) });
 
   /**
    * Answers one API request. A refusal's body is `{ error, code, detail }`: the public category, the refusal's
@@ -69,7 +72,8 @@ export function createRuntime({ database, publicOrigin, clock = () => new Date()
    */
   async function handle(request: Request): Promise<Response> {
     const noted: Explanation = {};
-    const response = await refusals.run(noted, () => answer(request));
+    const handler = new URL(request.url).pathname === "/api/bios/pictures/set" ? answerPicture : answer;
+    const response = await refusals.run(noted, () => handler(request));
     if (response.ok || (noted.code === undefined && noted.detail === undefined)) return response;
     const body = (await response.clone().json().catch(() => null)) as unknown;
     if (body === null || typeof body !== "object" || Array.isArray(body)) return response;
@@ -82,5 +86,12 @@ export function createRuntime({ database, publicOrigin, clock = () => new Date()
     });
   }
 
-  return { application, gateway, handle, instances };
+  const guardedHandle = (request: Request) => {
+    const deleting = new URL(request.url).pathname === "/api/account/delete";
+    return gate.run(deleting, async () => {
+      if (deleting) await gateway.whenIdle();
+      return handle(request);
+    });
+  };
+  return { application, gateway, handle: guardedHandle, instances };
 }

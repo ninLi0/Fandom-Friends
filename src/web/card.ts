@@ -52,6 +52,9 @@ export function drawCard(card: Card, handle?: string): HTMLElement {
     // A bio saved before display names existed has none; other people then see its handle, not the editor's prompt.
     displayName: card.displayName || (handle ? `@${handle}` : ""), note: card.note, handle,
     tagIds: card.tags.map((tag) => tag.tag),
+    starredTagIds: card.tags.filter(tag => tag.starred).map(tag => tag.tag),
+    boundaries: card.boundaries,
+    pictures: card.pictures,
     look: { template: card.look.template ?? "", layout: card.look.layout ?? "poster", font: card.look.font ?? "Sans", palette: card.look.palette ?? "Ocean" },
   }, catalog);
   const article = wrapper.firstElementChild as HTMLElement;

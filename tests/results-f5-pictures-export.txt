@@ -1,0 +1,25 @@
+bun test v1.4.2 (744846f84)
+
+tests/CardExport.test.ts:
+(pass) bio text export > includes current introduction and selected tags in card order, with starred emphasis [0.38ms]
+(pass) bio text export > does not serialize account contacts, internal identifiers, or private draft names [0.02ms]
+(pass) bio text export > a blank introduction remains copyable without empty groups or unresolved tag IDs [0.04ms]
+(pass) bio text export > public Do Not Interact labels remain a separate section [0.02ms]
+(pass) bio text export > download filenames retain unicode names and remove filesystem control characters [0.25ms]
+
+tests/http/Pictures.http.test.ts:
+(pass) pictures on starred tags > the larger request allowance applies only to bounded picture uploads [494.95ms]
+(pass) pictures on starred tags > only the owner may upload, only to a current starred tag, and all input is bounded [225.73ms]
+(pass) pictures on starred tags > saved pictures follow bio publication and edits; no unauthenticated draft lookup exists [232.89ms]
+(pass) pictures on starred tags > unstar, tag removal, and bio deletion clear stored pictures [225.69ms]
+
+tests/concepts/Illustrating.test.ts:
+(pass) Illustrating > pictures normalize, strip metadata, persist, replace, and remain independent [47.33ms]
+(pass) Illustrating > invalid files, disguised types, excessive dimensions, and credits leave prior pictures intact [39.02ms]
+(pass) Illustrating > concurrent uploads enforce five pictures, allow replacements, and free a removed slot [31.29ms]
+(pass) Illustrating > individual and bulk deletion are idempotent and leave other items alone [17.02ms]
+
+ 13 pass
+ 0 fail
+ 95 expect() calls
+Ran 13 tests across 3 files. [1.68s]

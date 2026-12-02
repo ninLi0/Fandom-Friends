@@ -172,7 +172,7 @@ describe("keeping saved bios", () => {
 
     expect(statusAndBody(await alice("/bios/view", { bio }))).toEqual({
       status: 200,
-      body: { bio, name: "Frieren and sketch swaps", card: { displayName: "", note: "", tags: [], look: classic }, overrides: { font: null, palette: null } },
+      body: { bio, name: "Frieren and sketch swaps", card: { displayName: "", note: "", boundaries: [], pictures: [], tags: [], look: classic }, overrides: { font: null, palette: null } },
     });
   });
 
@@ -260,7 +260,7 @@ describe("tagging a bio", () => {
 
     expect(statusAndBody(added)).toEqual({
       status: 200,
-      body: { bio, card: { displayName: "", note: "", tags: [{ tag: await app.tag("Frieren"), name: "Frieren", picture: null, under: [] }], look: classic } },
+      body: { bio, card: { displayName: "", note: "", boundaries: [], pictures: [], tags: [{ tag: await app.tag("Frieren"), name: "Frieren", picture: null, starred: false, under: [] }], look: classic } },
     });
   });
 
@@ -298,6 +298,7 @@ describe("tagging a bio", () => {
       tag: await app.tag("Sketch swaps"),
       name: "Sketch swaps",
       picture: null,
+      starred: false,
       under: [{ tag: await app.tag("Interests"), name: "Interests", direct: true }],
     });
   });
@@ -387,7 +388,7 @@ describe("styling a bio", () => {
 
     const chosen = await alice("/bios/look/template", { bio, template: sideBySide.template });
 
-    expect(statusAndBody(chosen)).toEqual({ status: 200, body: { bio, card: { displayName: "", note: "", tags: [], look: sideBySide } } });
+    expect(statusAndBody(chosen)).toEqual({ status: 200, body: { bio, card: { displayName: "", note: "", boundaries: [], pictures: [], tags: [], look: sideBySide } } });
     expect((await cardOf(alice, bio)).look).toEqual(sideBySide);
   });
 
@@ -414,7 +415,7 @@ describe("styling a bio", () => {
 
     const reset = await alice("/bios/look/reset", { bio });
 
-    expect(statusAndBody(reset)).toEqual({ status: 200, body: { bio, card: { displayName: "", note: "", tags: [], look: sideBySide } } });
+    expect(statusAndBody(reset)).toEqual({ status: 200, body: { bio, card: { displayName: "", note: "", boundaries: [], pictures: [], tags: [], look: sideBySide } } });
     expect((await cardOf(alice, bio)).look).toEqual(sideBySide);
   });
 
@@ -470,7 +471,7 @@ describe("styling a bio", () => {
       const chosen = await alice("/bios/look/font", { bio, font });
       expect(statusAndBody(chosen)).toEqual({
         status: 200,
-        body: { bio, card: { displayName: "", note: "", tags: [], look: { ...classic, font } } },
+        body: { bio, card: { displayName: "", note: "", boundaries: [], pictures: [], tags: [], look: { ...classic, font } } },
       });
     }
   });
@@ -483,7 +484,7 @@ describe("styling a bio", () => {
       const chosen = await alice("/bios/look/palette", { bio, palette });
       expect(statusAndBody(chosen)).toEqual({
         status: 200,
-        body: { bio, card: { displayName: "", note: "", tags: [], look: { ...classic, palette } } },
+        body: { bio, card: { displayName: "", note: "", boundaries: [], pictures: [], tags: [], look: { ...classic, palette } } },
       });
     }
   });
@@ -565,9 +566,11 @@ const endpointsAboutOneBio: Endpoint[] = [
   { path: "/bios/view", request: ({ bio }) => ({ bio }) },
   { path: "/bios/rename", request: ({ bio }) => ({ bio, name: "Sketch swaps only" }) },
   { path: "/bios/details", request: ({ bio }) => ({ bio, displayName: "Mika", note: "Sketch swaps" }) },
+  { path: "/bios/boundaries", request: ({ bio }) => ({ bio, boundaries: ["Spoilers"] }) },
   { path: "/bios/discard", request: ({ bio }) => ({ bio }) },
   { path: "/bios/tags/add", request: ({ bio, tagNotOnBio }) => ({ bio, tag: tagNotOnBio }) },
   { path: "/bios/tags/remove", request: ({ bio, tagOnBio }) => ({ bio, tag: tagOnBio }) },
+  { path: "/bios/tags/star", request: ({ bio, tagOnBio }) => ({ bio, tag: tagOnBio, starred: true }) },
   { path: "/bios/look/template", request: ({ bio, otherTemplate }) => ({ bio, template: otherTemplate }) },
   { path: "/bios/look/font", request: ({ bio }) => ({ bio, font: "Rounded" }) },
   { path: "/bios/look/palette", request: ({ bio }) => ({ bio, palette: "Sakura" }) },
@@ -801,9 +804,11 @@ describe("the shape of a request", () => {
     "/bios/view": "bio must be a bio identity and session must come from the cookie",
     "/bios/rename": "bio must be a bio identity, name must be text, and session must come from the cookie",
     "/bios/details": "bio must be an identity, public details must be text, and session must come from the cookie",
+    "/bios/boundaries": "bio must be an identity, boundaries must be a bounded list of text, and session must come from the cookie",
     "/bios/discard": "bio must be a bio identity and session must come from the cookie",
     "/bios/tags/add": "bio and tag must be identities and session must come from the cookie",
     "/bios/tags/remove": "bio and tag must be identities and session must come from the cookie",
+    "/bios/tags/star": "bio and tag must be identities, starred must be a boolean, and session must come from the cookie",
     "/bios/look/template": "bio and template must be identities and session must come from the cookie",
     "/bios/look/font": `font must be one of ${fonts.join(", ")}`,
     "/bios/look/palette": INVALID_PALETTE_INPUT,
@@ -824,13 +829,15 @@ describe("the shape of a request", () => {
     expect(await seen()).toEqual(before);
   });
 
-  test("a bio, or any other field, that is not text is rejected and changes nothing", async () => {
+  test("fields with the wrong type are rejected and change nothing", async () => {
     const { alice, named, seen } = await aliceWithABioToChange();
     const before = await seen();
 
     for (const { path, request } of everyEndpoint) {
       for (const field of Object.keys(request(named))) {
-        for (const value of notText) {
+        const invalid = field === "starred" ? [42, "true", null, [], { $ne: "" }]
+          : field === "boundaries" ? [42, true, null, "text", [42], { $ne: "" }] : notText;
+        for (const value of invalid) {
           const answer = await alice(path, { ...request(named), [field]: value });
           const sent = { path, field, value };
           expect({ sent, ...statusAndBody(answer) }).toEqual({ sent, ...notUnderstood(reasons[path]!) });
