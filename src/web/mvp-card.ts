@@ -78,10 +78,6 @@ export function renderCard(card: Pick<PublicCard, 'displayName' | 'note' | 'tagI
   const customStyle = custom ? ` data-custom-color style="${Object.entries(custom).map(([name, value]) => `--card-${name}: ${value}`).join('; ')}"` : '';
   const arrangement = Object.hasOwn(arrangements, layout) ? arrangements[layout]! : 'poster';
   const quiet = arrangement === 'minimal';
-  const side = arrangement === 'columns';
-  // With the window on top, a short list of fandoms and one of pairings share a row.
-  const fits = (key: string) => { const names = tagsIn(key).map((tag) => tag.name); return names.length > 0 && names.length <= 2 && names.join('').length <= 12; };
-  const two = !quiet && !side && fits('fandom') && fits('pairing');
   const separator = (index: number, count: number) => quiet && index < count - 1 ? ', ' : '';
   const favoriteMarker = quiet
     ? '<span class="fc-favorite-label">Current favorite, </span>'
@@ -95,6 +91,8 @@ export function renderCard(card: Pick<PublicCard, 'displayName' | 'note' | 'tagI
   }).join('');
   const name = card.displayName || 'Your name here';
   const handle = card.handle ? String(card.handle) : '';
+  const handleLabel = handle && name !== `@${handle}` ? `<span class="fc-handle">@${e(handle)}</span>` : '';
+  const openLabel = card.listed ? `<span class="fc-open">${icon(heart)}open to new friends</span>` : '';
   // Line breaks are kept; a run of blank lines counts as one.
   const note = String(card.note ?? '').replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
   const penned = note ? `<p class="fc-note">${e(note)}</p>` : '';
@@ -103,17 +101,17 @@ export function renderCard(card: Pick<PublicCard, 'displayName' | 'note' | 'tagI
   // A ticket prints the note across its full width, under the picture and the name.
   const below = arrangement === 'ticket' ? penned : '';
   const pictures = renderCardPictures(pictured, edition, arrangement, caption);
+  const ticketBarcode = arrangement === 'ticket' && handle ? barcode(`/u/${handle}`) : '';
   const boundaries = card.boundaries?.length ? `<section class="fc-row fc-boundaries"><h3 class="fc-label">Do Not Interact</h3><ul>${card.boundaries.map((label, index, labels) =>
     `<li class="fc-tag">${e(label)}${separator(index, labels.length)}</li>`
   ).join('')}</ul></section>` : '';
   return `<article class="fan-card" data-bio-card data-layout="${e(layout)}" data-font="${e(card.look.font)}" data-palette="${e(edition)}"${customStyle} aria-label="${e(card.displayName || 'Your')} bio card"><div class="fc-face"><div class="fc-paper" data-card-content>
     ${pictures.window}
     <div class="fc-head" data-card-identity><h2 class="fc-name" style="--fc-ns:${nameSize(name)}"><span>${e(name)}</span>${icon(sparkle)}</h2>
-      ${handle && name !== `@${handle}` ? `<p class="fc-handle">@${e(handle)}</p>` : ''}
-      ${card.listed ? `<span class="fc-open">${icon(heart)}open to new friends</span>` : ''}
+      ${handleLabel || openLabel ? `<div class="fc-byline">${handleLabel}${openLabel}</div>` : ''}
       ${caption || below ? '' : penned}</div>${below}
-    <div class="fc-attrs${two ? ' fc-two' : ''}">${sections || '<p class="fc-empty">A favorite character. A niche pairing.<br>Add some tags and make yourself at home.</p>'}${boundaries}</div>
-    ${handle || pictures.credit ? `<div class="fc-foot">${handle ? `${arrangement === 'ticket' ? barcode(`/u/${handle}`) : ''}<span class="fc-url">/u/${e(handle)}</span>` : ''}${pictures.credit}</div>` : ''}
+    <div class="fc-attrs">${sections || '<p class="fc-empty">A favorite character. A niche pairing.<br>Add some tags and make yourself at home.</p>'}${boundaries}</div>
+    ${ticketBarcode || pictures.credit ? `<div class="fc-foot">${ticketBarcode}${pictures.credit}</div>` : ''}
   </div><div class="fc-foil" aria-hidden="true"></div></div></article>`;
 }
 

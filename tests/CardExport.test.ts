@@ -56,7 +56,8 @@ describe("foil card integration", () => {
       expect(markup).toContain('class="fc-head" data-card-identity');
       expect(markup).toContain('class="fc-foil"');
       expect(markup).toContain("open to new friends");
-      expect(markup).toContain("/u/maya");
+      expect(markup).toContain("@maya");
+      expect(markup).not.toContain("/u/maya");
       expect(markup).toContain("Do Not Interact");
       expect(markup).toContain("Unmarked &lt;spoilers&gt;");
       expect(markup).toContain(`src="${image}"`);
