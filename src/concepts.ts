@@ -1,16 +1,22 @@
 import { conceptSet } from "@mit-sdg/sync-engine/assembly";
 import { pairingChoices, pairingDetails, pairingLookupNames, pairingTagSource, searchedTagAt, searchedTags } from "./computations.ts";
 import { authenticating } from "./concepts/Authenticating/registry.ts";
+import { contacting } from "./concepts/Contacting/registry.ts";
 import { drafting } from "./concepts/Drafting/registry.ts";
 import { describing } from "./concepts/Describing/registry.ts";
 import { fandomCataloging } from "./concepts/FandomCataloging/registry.ts";
 import { grouping } from "./concepts/Grouping/registry.ts";
+import { illustrating } from "./concepts/Illustrating/registry.ts";
 import { matching } from "./concepts/Matching/registry.ts";
 import { publishing } from "./concepts/Publishing/registry.ts";
 import { sessioning } from "./concepts/Sessioning/registry.ts";
 import { synonymizing } from "./concepts/Synonymizing/registry.ts";
 import { tagging } from "./concepts/Tagging/registry.ts";
 import { templating } from "./concepts/Templating/registry.ts";
+import { approving } from "./concepts/Approving/registry.ts";
+import { granting } from "./concepts/Granting/registry.ts";
+import { reviewing } from "./concepts/Reviewing/registry.ts";
+import { proposalCheck, reviewVocabulary, tagReviewList } from "./moderation/vocabulary.ts";
 
 /**
  * Every concept the application uses, by instance name. To add a concept: write its specification under
@@ -29,7 +35,15 @@ export const applicationConceptSet = conceptSet({
   Templating: templating,
   Publishing: publishing,
   Matching: matching,
-}, { searchedTagAt, searchedTags, pairingChoices, pairingDetails, pairingLookupNames, pairingTagSource });
+  Illustrating: illustrating,
+  Contacting: contacting,
+  Granting: granting,
+  Approving: approving,
+  Reviewing: reviewing,
+}, {
+  searchedTagAt, searchedTags, pairingChoices, pairingDetails, pairingLookupNames, pairingTagSource,
+  tagReviewList, reviewVocabulary, proposalCheck,
+});
 
 export const { concepts, computations } = applicationConceptSet;
 
@@ -46,4 +60,9 @@ export const registrations = [
   templating,
   publishing,
   matching,
+  illustrating,
+  contacting,
+  granting,
+  approving,
+  reviewing,
 ] as const;

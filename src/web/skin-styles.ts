@@ -79,10 +79,10 @@ body > #status[role="status"]:not(:empty) { margin-top: 12px; padding: 10px 14px
 .editor-page .template-option:hover { border-color: var(--ff-line-hover); }
 .editor-page .template-option.selected { border-color: var(--ff-accent); background: #fff; box-shadow: 0 0 0 1px var(--ff-accent); }
 .editor-page .template-option.selected .template-name { color: var(--ff-accent-ink); }
-.editor-page .template-mini, .editor-page .template-mini.poster, .editor-page .template-mini.columns, .editor-page .template-mini.minimal { height: 70px; border: 0; border-radius: 8px; background: var(--ff-hover); }
-.editor-page .template-mini > span, .editor-page .template-mini.poster::before, .editor-page .template-mini.columns::before, .editor-page .template-mini.minimal::before { content: ""; position: absolute; display: block; }
-.editor-page .template-mini.poster::before, .editor-page .template-mini.columns::before, .editor-page .template-mini.minimal::before { top: 4px; left: calc(50% - 23px); width: 46px; height: 62px; border-radius: 6px; background: #fff; box-shadow: 0 0 0 1.5px var(--ff-shape); }
-.editor-page .template-mini.poster::after, .editor-page .template-mini.columns::after, .editor-page .template-mini.minimal::after { content: none; }
+.editor-page .template-mini, .editor-page .template-mini:is(.poster, .columns, .minimal, .badge, .snapshot, .ticket) { height: 70px; border: 0; border-radius: 8px; background: var(--ff-hover); }
+.editor-page .template-mini > span, .editor-page .template-mini:is(.poster, .columns, .minimal, .badge, .snapshot, .ticket)::before { content: ""; position: absolute; display: block; }
+.editor-page .template-mini:is(.poster, .columns, .minimal, .badge, .snapshot, .ticket)::before { top: 4px; left: calc(50% - 23px); width: 46px; height: 62px; border-radius: 6px; background: #fff; box-shadow: 0 0 0 1.5px var(--ff-shape); }
+.editor-page .template-mini:is(.poster, .columns, .minimal, .snapshot)::after { content: none; }
 .editor-page .template-mini > span:nth-child(1) { background: var(--ff-accent); }
 .editor-page .template-mini > span:nth-child(2) { height: 4px; border-radius: 2px; background: var(--ff-accent); }
 .editor-page .template-mini > span:nth-child(3) { height: 3px; border-radius: 2px; background: var(--ff-shape); }
@@ -98,6 +98,20 @@ body > #status[role="status"]:not(:empty) { margin-top: 12px; padding: 10px 14px
 .editor-page .template-mini.minimal > span:nth-child(1) { top: 10px; left: calc(50% - 18px); width: 6px; height: 9px; border-radius: 1.5px; box-shadow: 10px 0 0 var(--ff-accent), 20px 0 0 var(--ff-accent), 30px 0 0 var(--ff-accent); }
 .editor-page .template-mini.minimal > span:nth-child(2) { top: 25px; left: calc(50% - 18px); width: 20px; }
 .editor-page .template-mini.minimal > span:nth-child(3) { top: 35px; left: calc(50% - 18px); width: 36px; box-shadow: 0 7px 0 var(--ff-shape), 0 14px 0 var(--ff-shape), 0 21px 0 var(--ff-shape); }
+/* Con badge: a slot, a round picture, the name centered. */
+.editor-page .template-mini.badge::after { content: ""; position: absolute; top: 8px; left: calc(50% - 6px); right: auto; bottom: auto; width: 12px; height: 3px; border-radius: 2px; background: var(--ff-shape); }
+.editor-page .template-mini.badge > span:nth-child(1) { top: 15px; left: calc(50% - 10px); width: 20px; height: 20px; border-radius: 50%; }
+.editor-page .template-mini.badge > span:nth-child(2) { top: 40px; left: calc(50% - 10px); width: 20px; }
+.editor-page .template-mini.badge > span:nth-child(3) { top: 48px; left: calc(50% - 17px); width: 34px; box-shadow: 0 6px 0 var(--ff-shape); }
+/* Snapshot: a tilted photo with a wide lower margin. */
+.editor-page .template-mini.snapshot > span:nth-child(1) { top: 9px; left: calc(50% - 12px); width: 24px; height: 27px; border: 2px solid #fff; border-bottom-width: 7px; border-radius: 1px; box-shadow: 0 0 0 1px var(--ff-shape); transform: rotate(-5deg); }
+.editor-page .template-mini.snapshot > span:nth-child(2) { top: 42px; left: calc(50% - 10px); width: 20px; }
+.editor-page .template-mini.snapshot > span:nth-child(3) { top: 50px; left: calc(50% - 17px); width: 34px; box-shadow: 0 6px 0 var(--ff-shape); }
+/* Ticket stub: a printed band, a picture beside the name, a tear line. */
+.editor-page .template-mini.ticket::after { content: ""; position: absolute; top: 41px; left: calc(50% - 23px); right: auto; bottom: auto; width: 46px; height: 0; border-radius: 0; background: none; border-top: 1.5px dashed var(--ff-shape); }
+.editor-page .template-mini.ticket > span:nth-child(1) { top: 14px; left: calc(50% - 18px); width: 14px; height: 21px; border-radius: 2px; box-shadow: -5px -10px 0 0 transparent; }
+.editor-page .template-mini.ticket > span:nth-child(2) { top: 17px; left: calc(50% + 1px); width: 17px; }
+.editor-page .template-mini.ticket > span:nth-child(3) { top: 26px; left: calc(50% + 1px); width: 13px; box-shadow: -19px 22px 0 var(--ff-shape), -6px 22px 0 var(--ff-shape), 4px 22px 0 var(--ff-shape), -19px 28px 0 var(--ff-shape), -6px 28px 0 var(--ff-shape); }
 
 /* Font choices and the color button, as pills. Each font is shown in the card's own lettering for it. */
 .editor-page .choice-button { padding: 8px 14px; border-color: var(--ff-line-strong); border-radius: 999px; color: var(--ff-ink); }
@@ -119,10 +133,10 @@ body > #status[role="status"]:not(:empty) { margin-top: 12px; padding: 10px 14px
 .sign-in-page, .search-page { font-family: var(--ff-font); color: var(--ff-ink); }
 .sign-in-page h1, .search-page > h1 { letter-spacing: -.03em; }
 .sign-in-page :focus-visible, .search-page :focus-visible { outline-color: var(--ff-accent); }
-:is(.sign-in-page, .match-page) .site-button.primary { background: var(--ff-accent); box-shadow: 0 3px 0 color-mix(in srgb, var(--ff-accent) 18%, transparent); }
-:is(.sign-in-page, .match-page) .site-button.primary:hover { background: var(--ff-accent-deep); }
-:is(.sign-in-page, .match-page) .site-button.secondary, .search-page .result > a { border-color: var(--ff-line-strong); color: var(--ff-ink); }
-:is(.sign-in-page, .match-page) .site-button.secondary:hover, .search-page .result > a:hover { border-color: var(--ff-line-hover); background: var(--ff-tint); }
+:is(.sign-in-page, .match-page, .account-page) .site-button.primary { background: var(--ff-accent); box-shadow: 0 3px 0 color-mix(in srgb, var(--ff-accent) 18%, transparent); }
+:is(.sign-in-page, .match-page, .account-page) .site-button.primary:hover { background: var(--ff-accent-deep); }
+:is(.sign-in-page, .match-page, .account-page) .site-button.secondary, .search-page .result > a { border-color: var(--ff-line-strong); color: var(--ff-ink); }
+:is(.sign-in-page, .match-page, .account-page) .site-button.secondary:hover, .search-page .result > a:hover { border-color: var(--ff-line-hover); background: var(--ff-tint); }
 .sign-in-page .sign-in-panel { border-color: var(--ff-line); box-shadow: 0 5px 15px rgba(34, 30, 43, .04); }
 .sign-in-page .pitch, .sign-in-page .help, .sign-in-page .sign-in-sample > p, .search-page :is(.search-intro, .search-result-count) { color: var(--ff-muted); }
 .sign-in-page input { border-color: var(--ff-line-strong); color: var(--ff-ink); }
@@ -146,7 +160,70 @@ body > #status[role="status"]:not(:empty) { margin-top: 12px; padding: 10px 14px
 .match-page .result { max-width: 440px; }
 .match-page .result > a { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 16px; border: 1px solid var(--ff-line-strong); border-radius: 999px; background: #fff; color: var(--ff-ink); font-size: 14px; font-weight: 600; text-decoration: none; }
 
+
+/* The beta controls use the same skin as the teammate's editor and cards. */
+.match-page .match-reasons { border-left-color: var(--ff-line-strong); }
+.match-page .match-reasons :is(p, li), .match-page .match-feedback,
+.match-page :is(.match-notice, .match-availability, .match-empty) p,
+.notifications-page > p, .account-page > p { color: var(--ff-muted); }
+.match-page :is(.match-notice, .match-empty), .match-global-notice { border-color: var(--ff-line-strong); background: var(--ff-tint); color: var(--ff-ink); }
+.match-page .match-availability, .match-page .match-list { border-color: var(--ff-line); }
+.match-global-notice button { border-color: var(--ff-line-strong); color: var(--ff-accent-ink); }
+.notification-row { border-color: var(--ff-line); }
+.notification-row.is-new { border-color: var(--ff-line-strong); background: var(--ff-tint); }
+.notification-symbol { background: var(--ff-tint); color: var(--ff-accent-ink); }
+.notification-content p, .notification-badge { color: var(--ff-muted); }
+.notification-link, .is-new .notification-badge { color: var(--ff-accent-ink); }
+.account-page form:not([hidden]), .account-page input:not([type="checkbox"]) { border-color: var(--ff-line-strong); }
+.account-page input[type="checkbox"] { accent-color: var(--ff-accent); }
+.account-page input[readonly] { background: var(--ff-page); color: var(--ff-muted); }
+
 /* The public page of one handle: the card on its own, with room above and below it. */
 #view > section:has(> .fan-card) { padding: 28px 0 64px; }
 
+/* On a phone, less to scroll. The top bar takes two rows, the page headings and the editor's rows sit closer, and
+   on the match page the two answers stay in reach. A screen wider than a phone is not touched. */
+@media (max-width: 540px) {
+  /* The name and the account buttons share the first row, and the pages take the second. */
+  #bar { gap: 2px 10px; padding-block: 6px; }
+  #bar .site-nav { order: 3; flex-basis: 100%; }
+
+  .search-page { padding: 16px 16px 40px; }
+  .search-page > h1 { margin-bottom: 6px; font-size: 26px; }
+  .search-page .search-intro { margin-bottom: 12px; font-size: 14px; line-height: 1.45; }
+  .search-page .tag-picker-heading { margin-bottom: 6px; }
+  .search-page .search-result-count { margin: 10px 0 8px; }
+  .search-page .results { gap: 18px; }
+  .match-page .match-list { margin-top: 24px; }
+  .match-page .match-list .results { margin-top: 14px; }
+  /* Interested and Pass stay at the bottom of the screen while their card is on it, so a tall card needs no scrolling to answer. */
+  .match-page .match-actions { position: sticky; bottom: 0; z-index: 5; margin: 8px -16px 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--ff-line);
+    background: color-mix(in srgb, var(--ff-page) 94%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  #view > section:has(> .fan-card) { padding: 14px 0 32px; }
+
+  .page.editor-page { padding: 12px 14px 32px; }
+  .editor-page .editor-layout { gap: 18px; }
+  .editor-page .panel { padding: 16px 14px; }
+  .editor-page .editor-fields > .editor-intro { padding-top: 14px; }
+  .editor-page .panel + .panel, .editor-page .publish-panel { margin-top: 12px; }
+  .editor-page .field { gap: 6px; margin-bottom: 14px; }
+  .editor-page .textarea { min-height: 76px; }
+  .editor-page .editor-main .section-heading { margin: 16px 0 10px; }
+  .editor-page .section-heading h2 { margin-bottom: 4px; }
+  .editor-page .tag-group + .tag-group { margin-top: 10px; }
+  .editor-page .tag-group > .selected-tags { gap: 6px; margin-top: 4px; }
+  .editor-page .tag-picker { margin-top: 14px; }
+  .editor-page #editor-suggestions { max-height: 148px; }
+  .editor-page .panel-heading { margin-bottom: 10px; }
+  .editor-page .template-options { margin: 8px 0 14px; }
+  .editor-page .template-option { gap: 5px; padding: 6px; }
+  .editor-page .template-mini, .editor-page .template-mini:is(.poster, .columns, .minimal, .badge, .snapshot, .ticket) { zoom: .78; }
+  .editor-page .template-name { font-size: 13px; line-height: 1.3; }
+  .editor-page .choice-row + .field-label { margin-top: 14px; }
+  .editor-page .card-color-picker { margin: 12px 0 8px; }
+  .editor-page .save-bar { margin-top: 12px; }
+  .editor-page .preview-label { margin-bottom: 8px; }
+  .editor-page .preview-footer { margin: 10px 0 0; }
+  .editor-page .toggle-row { margin-top: 14px; padding-top: 14px; }
+}
 `;

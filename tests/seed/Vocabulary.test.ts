@@ -320,11 +320,14 @@ describe("loading a vocabulary into the concepts", () => {
     const looks = saved.map(({ name, layout, font, palette, default: isDefault }) => ({ name, layout, font, palette, isDefault }));
     expect(looks).toEqual([
       { name: "Classic", layout: "Stacked", font: "Serif", palette: "Parchment", isDefault: true },
+      { name: "Con badge", layout: "badge", font: "Sans", palette: "Sakura", isDefault: false },
       { name: "Convention poster", layout: "poster", font: "Sans", palette: "Ocean", isDefault: false },
       { name: "Favorites first", layout: "Spotlight", font: "Rounded", palette: "Sakura", isDefault: false },
       { name: "Quiet notes", layout: "minimal", font: "Mono", palette: "Forest", isDefault: false },
       { name: "Side by side", layout: "Two columns", font: "Sans", palette: "Midnight", isDefault: false },
       { name: "Side by side (MVP)", layout: "columns", font: "Serif", palette: "Sunset", isDefault: false },
+      { name: "Snapshot", layout: "snapshot", font: "Serif", palette: "Parchment", isDefault: false },
+      { name: "Ticket stub", layout: "ticket", font: "Mono", palette: "Midnight", isDefault: false },
     ]);
 
     const bio = "a-bio-with-nothing-chosen" as Draft;

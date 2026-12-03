@@ -21,6 +21,8 @@ is redone. Resetting returns the item to its template's font and palette.
 ```types
 external Item
   The thing a look is chosen for.
+external ItemList
+  A list of item identities whose chosen looks should be cleared together.
 ```
 
 ## State
@@ -155,6 +157,14 @@ remove (item: Item) : returns (item: Item)
   then
     remove item's template, its own font, and its own palette
     returns item
+
+clearItems (items: ItemList) : returns (items: ItemList)
+  where true
+  then
+    remove every supplied item's chosen template, font, and palette
+    leave shared templates and the default unchanged
+    ignore items that have no chosen look
+    returns items
 ```
 
 ## Queries

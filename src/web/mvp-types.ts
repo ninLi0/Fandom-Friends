@@ -1,6 +1,7 @@
 /** Frontend view types retained from local MVP commit 89c72bf. */
 import type { CommonsPictureResult } from "../catalog/commons.ts";
 import type { CatalogPicture } from "../catalog/wikidata.ts";
+import type { BioPicture } from "../pictures.ts";
 
 export type { CatalogPicture } from "../catalog/wikidata.ts";
 
@@ -28,14 +29,14 @@ export interface Catalog { tags: Tag[]; templates: Template[]; fonts: string[]; 
 export interface User { id: string; username: string; handle: string | null }
 export interface Look { template: string; layout: string; font: string; palette: string }
 export interface Bio {
-  id: string; name: string; displayName: string; note: string; tagIds: string[]; favoriteTagIds: string[];
   artwork: ReadonlyMap<string, CommonsPictureResult>;
+  id: string; name: string; displayName: string; note: string; tagIds: string[]; starredTagIds: string[]; boundaries: string[]; pictures: BioPicture[];
   templateId: string; font: string | null; palette: string | null; look: Look; updatedAt: string;
 }
 export interface Draft {
-  id: string | null; name: string; displayName: string; note: string; tagIds: string[]; favoriteTagIds: string[];
   artwork: Map<string, CommonsPictureResult>;
+  id: string | null; name: string; displayName: string; note: string; tagIds: string[]; starredTagIds: string[]; boundaries: string[]; pictures: BioPicture[];
   templateId: string; font: string | null; palette: string | null;
 }
 export interface Publication { item: string; listed: boolean }
-export interface PublicCard { handle: string; displayName: string; note: string; tagIds: string[]; favoriteTagIds: string[]; look: Look; listed: boolean }
+export interface PublicCard { handle: string; displayName: string; note: string; tagIds: string[]; starredTagIds?: string[]; boundaries?: string[]; pictures?: BioPicture[]; look: Look; listed: boolean }

@@ -1,4 +1,4 @@
-// From MIT SDG's ConceptBox (MIT License), unchanged. See THIRD_PARTY_NOTICES.md.
+// Adapted from MIT SDG's ConceptBox (MIT License), with endAll for subject-wide revocation. See THIRD_PARTY_NOTICES.md.
 import type { Collection, Db } from "mongodb";
 
 export class NotSignedIn extends Error {}
@@ -60,6 +60,12 @@ export class SessioningConcept<Subject extends string> {
     const ended = await this.sessions.findOneAndDelete(live(session, this.clock()));
     if (ended === null) throw new NotSignedIn("Your session has ended. Sign in again.");
     return { session };
+  }
+
+  /** Ends every session for one subject, including expired sessions; safe to repeat. */
+  async endAll({ subject }: { subject: Subject }) {
+    await this.sessions.deleteMany({ subject } as Partial<SessionDocument<Subject>>);
+    return { subject };
   }
 }
 

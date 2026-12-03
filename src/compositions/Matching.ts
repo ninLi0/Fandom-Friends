@@ -2,11 +2,17 @@ import { endpoint, receive, respond } from "@mit-sdg/sync-engine/boundary";
 import { each, former, no, view, where } from "@mit-sdg/sync-engine/language";
 import { concepts } from "../concepts.ts";
 import { Card } from "./Bios.ts";
+import { ContactDetails } from "./Contacts.ts";
 import { CountsAsHaving, ExactTag } from "./Discovery.ts";
 import { FandomTag } from "./Fandoms.ts";
-import { choiceInput, choiceOutput, matchScreenOutput, sessionOnlyInput } from "./validators.ts";
+import { choiceInput, choiceOutput, recordedChoiceOutput, undoChoiceInput, matchScreenOutput, matchSeenInput, matchUpdatesOutput, sessionOnlyInput, undoPassInput } from "./validators.ts";
 
 const { Matching, Publishing, Sessioning } = concepts;
+
+const CanChoose = view(
+  "(viewer) has a displayed bio open to new friends",
+  ({ viewer }) => where(Publishing._published({ publisher: viewer }).is({ listed: true })),
+).holds();
 
 const EligibleTarget = view(
   "the available match card at (handle) for (viewer) with (bio)",
@@ -58,15 +64,45 @@ const Candidates = former(
       }),
 );
 
+const AvailableMatch = view(
+  "a mutual match with a published bio for (viewer)",
+  ({ viewer }, { other, bio, handle, seen, notice }) =>
+    where(
+      Matching._matches({ user: viewer }).is({ other, seen, notice }),
+      Publishing._published({ publisher: other }).is({ item: bio }),
+      Publishing._handle({ user: other }).is({ handle }),
+    ),
+);
+
 const Matches = former(
   "the mutual matches with available cards for (viewer)",
-  ({ viewer }, { other, bio, handle }) =>
-    each(Matching._matches({ user: viewer }).is({ other }))
-      .where(
-        Publishing._published({ publisher: other }).is({ item: bio, listed: true }),
-        Publishing._handle({ user: other }).is({ handle }),
-      )
-      .form({ handle, card: Card({ bio }) }),
+  ({ viewer }, { other, bio, handle, seen, notice }) =>
+    each(AvailableMatch({ viewer }).is({ other, bio, handle, seen, notice }))
+      .form({ match: other, handle, seen, notice, card: Card({ bio }), contacts: ContactDetails({ owner: other }) }),
+);
+
+const Updates = former(
+  "the available match notices for (viewer)",
+  ({ viewer }, { other, handle, seen, notice }) =>
+    each(AvailableMatch({ viewer }).is({ other, handle, seen, notice }))
+      .form({ match: other, handle, seen, notice }),
+);
+
+const CheckUpdates = endpoint(
+  "/match/updates",
+  ({ session, viewer }) => receive({ session })
+    .then(Sessioning.use({ session }).responds({ subject: viewer }))
+    .then(respond({ matches: Updates({ viewer }) })),
+  { input: { required: ["session"] }, validators: { input: sessionOnlyInput, output: matchUpdatesOutput } },
+);
+
+const MarkSeen = endpoint(
+  "/match/seen",
+  ({ session, viewer, match, notice }) => receive({ session, match, notice })
+    .then(Sessioning.use({ session }).responds({ subject: viewer }))
+    .then(Matching.markSeen({ user: viewer, other: match, notice }).responds({}))
+    .then(respond({ saved: true })),
+  { input: { required: ["session", "match", "notice"] }, validators: { input: matchSeenInput, output: choiceOutput } },
 );
 
 const Screen = endpoint(
@@ -81,20 +117,50 @@ const Screen = endpoint(
 
 const Choose = endpoint(
   "/match/choose",
-  ({ session, viewer, handle, bio, interested, other }) =>
+  ({ session, viewer, handle, bio, interested, other, choice }) =>
     receive({ session, handle, bio, interested })
       .then(Sessioning.use({ session }).responds({ subject: viewer }))
       .afterFlowSettles()
       .then(
+        where(CanChoose({ viewer }), EligibleTarget({ viewer, handle, bio }).is({ other }))
+          .then(Matching.choose({ user: viewer, other, interested }).responds({ choice }))
+          .then(respond({ saved: true, choice }))
+          .named("available"),
+        where(CanChoose({ viewer }), no(EligibleTarget({ viewer, handle, bio })))
+          .then(respond({ error: "MATCH_CARD_UNAVAILABLE" }))
+          .named("unavailable"),
+        where(no(CanChoose({ viewer })))
+          .then(respond({ error: "MATCHING_CLOSED" }))
+          .named("viewer-not-open"),
+      ),
+  { input: { required: ["session", "handle", "bio", "interested"] }, validators: { input: choiceInput, output: recordedChoiceOutput } },
+);
+
+const UndoPass = endpoint(
+  "/match/undo",
+  ({ session, viewer, handle, bio, other }) =>
+    receive({ session, handle, bio })
+      .then(Sessioning.use({ session }).responds({ subject: viewer }))
+      .afterFlowSettles()
+      .then(
         where(EligibleTarget({ viewer, handle, bio }).is({ other }))
-          .then(Matching.choose({ user: viewer, other, interested }).responds({}))
+          .then(Matching.undoPass({ user: viewer, other }).responds({}))
           .then(respond({ saved: true }))
           .named("available"),
         where(no(EligibleTarget({ viewer, handle, bio })))
           .then(respond({ error: "MATCH_CARD_UNAVAILABLE" }))
           .named("unavailable"),
       ),
-  { input: { required: ["session", "handle", "bio", "interested"] }, validators: { input: choiceInput, output: choiceOutput } },
+  { input: { required: ["session", "handle", "bio"] }, validators: { input: undoPassInput, output: choiceOutput } },
 );
 
-export const composition = { Screen, Choose, Candidates, Matches, EligibleTarget, ExactOverlap, SeriesOverlap };
+const UndoChoice = endpoint(
+  "/match/undo-choice",
+  ({ session, viewer, choice }) => receive({ session, choice })
+    .then(Sessioning.use({ session }).responds({ subject: viewer }))
+    .then(Matching.undoChoice({ user: viewer, choice }).responds({}))
+    .then(respond({ saved: true })),
+  { input: { required: ["session", "choice"] }, validators: { input: undoChoiceInput, output: choiceOutput } },
+);
+
+export const composition = { UndoChoice, Screen, Choose, UndoPass, CheckUpdates, MarkSeen, Candidates, Matches, Updates, AvailableMatch, CanChoose, EligibleTarget, ExactOverlap, SeriesOverlap };

@@ -113,6 +113,13 @@ release (user: User) : returns (user: User)
   then
     remove user's handle
     returns user
+
+forget (user: User) : returns (user: User)
+  where true
+  then
+    remove user's handle, publication, and listing if present
+    do nothing when user has no publication state
+    returns user
 ```
 
 ## Queries

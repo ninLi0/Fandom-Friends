@@ -498,6 +498,8 @@ describe("what a result shows", () => {
     expect(withBroaderTagsInNameOrder(body.people[0].card)).toEqual({
       displayName: "",
       note: "",
+      boundaries: [],
+      pictures: [],
       tags: [
         { tag: await app.tag("Dungeon Meshi"), name: "Dungeon Meshi", picture: null, favorite: false, artwork: null, under: [] },
         {
@@ -565,7 +567,7 @@ describe("what a result shows", () => {
     expect(Object.keys(body.people[0]).sort()).toEqual(["card", "handle", "listedOn"]);
     expect(body.people[0].handle).toBe("moon-rabbit");
     expect(body.people[0].listedOn).toBe("2026-11-23T12:07:00.000Z");
-    expect(Object.keys(body.people[0].card).sort()).toEqual(["displayName", "look", "note", "tags"]);
+    expect(Object.keys(body.people[0].card).sort()).toEqual(["boundaries", "displayName", "look", "note", "pictures", "tags"]);
 
     const text = JSON.stringify(body).toLowerCase();
     expect(text).not.toContain("quietowl");
@@ -804,6 +806,72 @@ describe("mutual matching", () => {
     return viewer.call("/match/choose", { handle: target.handle, bio: target.bio, interested });
   }
 
+  test("new choices require the caller's displayed bio to be open to new friends", async () => {
+    const app = await startApp(database());
+    const target = await openToNewFriends(app, "target");
+    const newcomer = await app.person("newcomer");
+    const privateBio = await saveBio(app, newcomer, "Private introduction", []);
+    const closed = await displayingBio(app, "closed");
+    const hidden = await openToNewFriends(app, "hidden");
+    await done(hidden.call("/sharing/hide"));
+
+    for (const caller of [newcomer, closed.call, hidden.call]) {
+      for (const interested of [true, false]) {
+        const answer = await caller("/match/choose", { handle: target.handle, bio: target.bio, interested });
+        expect(answer.status).toBe(409);
+        expect(answer.body.code).toBe("MATCHING_CLOSED");
+        expect(JSON.stringify(answer.body)).toContain("Open to New Friends");
+      }
+    }
+    expect(await database().collection("matching.pairs").countDocuments()).toBe(0);
+
+    // Meeting the prerequisite enables a choice; refused Passes have not consumed the card.
+    await done(newcomer("/sharing/claim", { handle: "newcomer-page" }));
+    await done(newcomer("/sharing/display", { bio: privateBio }));
+    await done(newcomer("/sharing/open"));
+    expect((await done(newcomer("/match/screen"))).candidates.map(({ handle }: Person) => handle)).toEqual([target.handle]);
+    await done(newcomer("/match/choose", { handle: target.handle, bio: target.bio, interested: false }));
+    expect((await done(newcomer("/match/screen"))).candidates).toEqual([]);
+  });
+
+  test("closing after loading a card blocks a stale choice, and reopening resumes matching", async () => {
+    const app = await startApp(database());
+    const alice = await openToNewFriends(app, "alice");
+    const bob = await openToNewFriends(app, "bob");
+    await done(choose(bob, alice, true));
+    const before = await done(alice.call("/match/screen"));
+    expect(before.candidates.map(({ handle }: Person) => handle)).toEqual([bob.handle]);
+    await done(alice.call("/sharing/close"));
+    for (const interested of [true, false]) {
+      const answer = await choose(alice, bob, interested);
+      expect(answer.status).toBe(409);
+      expect(answer.body.code).toBe("MATCHING_CLOSED");
+    }
+    expect(await done(alice.call("/match/screen"))).toEqual(before);
+    expect((await done(bob.call("/match/screen"))).matches).toEqual([]);
+    await done(alice.call("/sharing/open"));
+    await done(choose(alice, bob, true));
+    expect((await done(alice.call("/match/screen"))).matches.map(({ handle }: Person) => handle)).toEqual([bob.handle]);
+    expect((await done(bob.call("/match/screen"))).matches.map(({ handle }: Person) => handle)).toEqual([alice.handle]);
+  });
+
+  test("a closed caller retains existing matches, contact details, and new-match acknowledgement", async () => {
+    const app = await startApp(database());
+    const alice = await openToNewFriends(app, "alice");
+    const bob = await openToNewFriends(app, "bob");
+    await done(bob.call("/contacts/set", { links: [{ label: "Art", url: "https://example.com/art" }], discord: "" }));
+    await done(choose(alice, bob, true));
+    await done(choose(bob, alice, true));
+    const before = await done(alice.call("/match/screen"));
+    expect(before.matches[0].contacts.links).toEqual([{ label: "Art", url: "https://example.com/art" }]);
+    const notices = await done(alice.call("/match/updates"));
+    await done(alice.call("/sharing/close"));
+    expect(await done(alice.call("/match/screen"))).toEqual(before);
+    expect(await done(alice.call("/match/updates"))).toEqual(notices);
+    await done(alice.call("/match/seen", { match: notices.matches[0].match, notice: notices.matches[0].notice }));
+    expect((await done(alice.call("/match/updates"))).matches).toEqual([{ ...notices.matches[0], seen: true }]);
+  });
+
   test("one-sided interest stays private and both accounts see exactly one mutual match", async () => {
     const app = await startApp(database());
     const alice = await openToNewFriends(app, "alice", ["Fern"]);
@@ -815,7 +883,7 @@ describe("mutual matching", () => {
     expect(aliceBefore.matches).toEqual([]);
     expect(bobBefore.matches).toEqual([]);
 
-    expect(await done(choose(alice, bob, true))).toEqual({ saved: true });
+    expect(await done(choose(alice, bob, true))).toEqual({ saved: true, choice: expect.any(String) });
     expect(await done(alice.call("/match/screen"))).toEqual({ candidates: [], matches: [] });
     expect(await done(bob.call("/match/screen"))).toEqual(bobBefore);
 
@@ -823,18 +891,23 @@ describe("mutual matching", () => {
       choose(bob, alice, true), choose(bob, alice, true), choose(alice, bob, true),
     ]);
     expect(repeated.map(({ status, body }) => [status, body])).toEqual([
-      [200, { saved: true }], [200, { saved: true }], [200, { saved: true }],
+      [200, { saved: true, choice: expect.any(String) }], [200, { saved: true, choice: expect.any(String) }], [200, { saved: true, choice: expect.any(String) }],
     ]);
 
-    const alicePublic = await done(app.visitor("/cards/view", { handle: alice.handle }));
-    const bobPublic = await done(app.visitor("/cards/view", { handle: bob.handle }));
+    const contacts = { links: [], discord: "" };
+    const alicePublic = { ...await done(app.visitor("/cards/view", { handle: alice.handle })), contacts, match: expect.any(String), notice: expect.any(String), seen: false };
+    const bobPublic = { ...await done(app.visitor("/cards/view", { handle: bob.handle })), contacts, match: expect.any(String), notice: expect.any(String), seen: false };
     expect(await done(alice.call("/match/screen"))).toEqual({ candidates: [], matches: [bobPublic] });
     expect(await done(bob.call("/match/screen"))).toEqual({ candidates: [], matches: [alicePublic] });
     expect(await database().collection("matching.pairs").countDocuments()).toBe(1);
 
     await done(bob.call("/sharing/close"));
-    expect(await done(alice.call("/match/screen"))).toEqual({ candidates: [], matches: [] });
+    expect(await done(alice.call("/match/screen"))).toEqual({ candidates: [], matches: [bobPublic] });
     await done(bob.call("/sharing/open"));
+    expect(await done(alice.call("/match/screen"))).toEqual({ candidates: [], matches: [bobPublic] });
+    await done(bob.call("/sharing/hide"));
+    expect(await done(alice.call("/match/screen"))).toEqual({ candidates: [], matches: [] });
+    await done(bob.call("/sharing/display", { bio: bob.bio }));
     expect(await done(alice.call("/match/screen"))).toEqual({ candidates: [], matches: [bobPublic] });
   });
 
@@ -871,7 +944,7 @@ describe("mutual matching", () => {
   test("ranks by published bio overlap and keeps listing order for ties and zero scores", async () => {
     let now = at("12:00");
     const app = await startApp(database(), { clock: () => now });
-    const viewer = await displayingBio(app, "viewer", ["Fern/Stark", "Frieren", "Sketch swaps"]);
+    const viewer = await openToNewFriends(app, "viewer", ["Fern/Stark", "Frieren", "Sketch swaps"]);
     await saveBio(app, viewer.call, "Private draft", ["Dungeon Meshi"]);
     const strongest = await openToNewFriends(app, "strongest", ["Fern × Stark"]);
     const exact = await openToNewFriends(app, "exact", ["Sousou no Frieren"]);
@@ -912,5 +985,48 @@ describe("mutual matching", () => {
     expect((await done(alice.call("/match/screen"))).matches.map(({ handle }: Person) => handle)).toEqual([bob.handle]);
     expect((await done(bob.call("/match/screen"))).matches.map(({ handle }: Person) => handle)).toEqual([alice.handle]);
     expect(await database().collection("matching.pairs").countDocuments()).toBe(1);
+  });
+
+  test("undo restores a passed candidate without exposing or removing the other person's interest", async () => {
+    const app = await startApp(database());
+    const alice = await openToNewFriends(app, "alice", ["Frieren"]);
+    const bob = await openToNewFriends(app, "bob", ["Frieren"]);
+    const target = { handle: bob.handle, bio: bob.bio };
+    await done(choose(bob, alice, true));
+    await done(choose(alice, bob, false));
+    expect((await app.visitor("/match/undo", target)).status).toBe(401);
+    const carol = await app.person("carol");
+    expect((await carol("/match/undo", target)).body.code).toBe("NO_PASS");
+    expect(await done(alice.call("/match/undo", target))).toEqual({ saved: true });
+    const screen = await done(alice.call("/match/screen"));
+    expect(screen.candidates.map(({ handle }: Person) => handle)).toEqual([bob.handle]);
+    expect(screen.matches).toEqual([]);
+    expect((await alice.call("/match/undo", target)).body.code).toBe("NO_PASS");
+    await done(choose(alice, bob, true));
+    expect((await done(alice.call("/match/screen"))).matches.map(({ handle }: Person) => handle)).toEqual([bob.handle]);
+    expect((await alice.call("/match/undo", target)).body.code).toBe("NO_PASS");
+    expect((await done(bob.call("/match/screen"))).matches.map(({ handle }: Person) => handle)).toEqual([alice.handle]);
+  });
+
+  test("stale cards cannot redirect choices or undo when a handle or displayed bio changes", async () => {
+    const app = await startApp(database());
+    const alice = await openToNewFriends(app, "alice");
+    const bob = await openToNewFriends(app, "bob");
+    await done(choose(alice, bob, false));
+    const replacement = await saveBio(app, bob.call, "New introduction", []);
+    await done(bob.call("/sharing/display", { bio: replacement }));
+    const stale = { handle: bob.handle, bio: bob.bio };
+    expect((await alice.call("/match/undo", stale)).body.code).toBe("MATCH_CARD_UNAVAILABLE");
+    expect((await choose(alice, bob, true)).body.code).toBe("MATCH_CARD_UNAVAILABLE");
+    await done(bob.call("/sharing/hide"));
+    await done(bob.call("/sharing/release"));
+    const carol = await app.person("carol");
+    const carolBio = await saveBio(app, carol, "Carol's bio", []);
+    await done(carol("/sharing/claim", { handle: bob.handle }));
+    await done(carol("/sharing/display", { bio: carolBio }));
+    await done(carol("/sharing/open"));
+    expect((await alice.call("/match/undo", stale)).body.code).toBe("MATCH_CARD_UNAVAILABLE");
+    expect((await choose(alice, bob, true)).body.code).toBe("MATCH_CARD_UNAVAILABLE");
+    expect((await done(alice.call("/match/screen"))).candidates.map(({ bio }: Person) => bio)).toEqual([carolBio]);
   });
 });

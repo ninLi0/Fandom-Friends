@@ -10,6 +10,7 @@ import { endpoint, receive, respond } from "@mit-sdg/sync-engine/boundary";
 import { each, form, former, no, reaction, view, when, where, whether } from "@mit-sdg/sync-engine/language";
 import { concepts } from "../concepts.ts";
 import { fonts } from "../seed/offered.ts";
+import { bioBoundariesInput } from "./tag-preference-validators.ts";
 import {
   bioCardOutput,
   bioChoiceInput,
@@ -28,7 +29,7 @@ import {
   sessionOnlyInput,
 } from "./validators.ts";
 
-const { Describing, Drafting, FandomCataloging, Grouping, Publishing, Sessioning, Synonymizing, Tagging, Templating } = concepts;
+const { Describing, Drafting, FandomCataloging, Illustrating, Grouping, Publishing, Sessioning, Synonymizing, Tagging, Templating } = concepts;
 
 /** Holds when the bio is one of the person's saved bios. An unknown bio is nobody's. */
 export const OwnBio = view("(bio) is one of (user)'s saved bios", ({ user, bio }, _outputs, _bindings) =>
@@ -41,13 +42,18 @@ export const OwnBio = view("(bio) is one of (user)'s saved bios", ({ user, bio }
  */
 export const Card = former(
   "the card of (bio)",
-  ({ bio }, { displayName, note, tag, name, picture, favorite, artwork, broader, direct, broaderName, template, layout, font, palette }) =>
+  ({ bio }, { displayName, note, boundaries, pictureTag, pictureUrl, pictureCredit, tag, name, picture, favorite, artwork, broader, direct, broaderName, template, layout, font, palette }) =>
     where(
       Describing._get({ item: bio }).is({ name: displayName, text: note }),
+      Describing._boundaries({ item: bio }).is({ boundaries }),
       whether(Templating._look({ item: bio }).is({ template, layout, font, palette })),
     ).form({
       displayName,
       note,
+      boundaries,
+      pictures: each(Illustrating._pictures({ item: bio }).is({ tag: pictureTag, url: pictureUrl, credit: pictureCredit }))
+        .where(Tagging._cardTagsOf({ item: bio }).is({ tag: pictureTag, favorite: true }))
+        .form({ tag: pictureTag, url: pictureUrl, credit: pictureCredit }),
       tags: each(Tagging._cardTagsOf({ item: bio }).is({ tag, name, picture, favorite, artwork })).form({
         tag,
         name,
@@ -142,6 +148,23 @@ const SetBioDetails = endpoint(
     input: { required: ["session", "bio", "displayName", "note"] },
     validators: { input: bioDetailsInput, output: bioCardOutput },
   },
+);
+
+const SetBioBoundaries = endpoint(
+  "/bios/boundaries",
+  ({ session, bio, boundaries, user }) =>
+    receive({ session, bio, boundaries })
+      .then(Sessioning.use({ session }).responds({ subject: user }))
+      .then(
+        where(OwnBio({ user, bio }))
+          .then(Describing.setBoundaries({ item: bio, boundaries }).responds({}))
+          .then(respond({ bio, card: Card({ bio }) }))
+          .named("own-bio"),
+        where(no(OwnBio({ user, bio })))
+          .then(respond({ error: "BIO_NOT_FOUND" }))
+          .named("not-own-bio"),
+      ),
+  { input: { required: ["session", "bio", "boundaries"] }, validators: { input: bioBoundariesInput, output: bioCardOutput } },
 );
 
 /**
@@ -353,7 +376,7 @@ const ResetLook = endpoint(
 );
 
 export const composition = {
-  Keeping: { OwnBio, Card, SavedBios, LookOverrides, ListBios, StartBio, ViewBio, RenameBio, SetBioDetails },
+  Keeping: { OwnBio, Card, SavedBios, LookOverrides, ListBios, StartBio, ViewBio, RenameBio, SetBioDetails, SetBioBoundaries },
   Discarding: { DiscardBio, DiscardedBioLosesItsTags, DiscardedBioLosesItsLook, DiscardedBioLosesItsDetails },
   Tagging: { AddTag, RemoveTag, SetFavoriteTag, ArtworkTarget, SetTagPicture },
   Styling: { ChooseTemplate, ChooseFont, ChoosePalette, ResetLook },

@@ -60,7 +60,10 @@ export class GroupingConcept<Item extends string = string> {
     return this.indexes;
   }
 
-  /** Reads every placement. There are a few hundred at most, so walking them in memory is simpler than a graph query. */
+  /**
+   * Reads every placement, for the writes and the queries that need the whole graph. With the prefilled characters
+   * there are a couple of thousand, so `_above`, which runs for every tag on every card, walks upward instead.
+   */
   async #placements(): Promise<Placements<Item>> {
     const parentsOf = new Map<Item, Item[]>();
     const childrenOf = new Map<Item, Item[]>();
@@ -120,6 +123,65 @@ export class GroupingConcept<Item extends string = string> {
     return { item, parent };
   }
 
+  /** Makes parent the item's only parent. The new placement is saved before the old ones go. */
+  async move({ item, parent }: { item: Item; parent: Item }) {
+    if (item === parent) throw new GroupSameItem("An item cannot be placed under itself.");
+    await this.#ready();
+    const before = await this.#placements();
+    const parents = before.parentsOf.get(item) ?? [];
+    if (parents.length === 1 && parents[0] === parent) throw new GroupAlreadyPlaced(ALREADY_PLACED);
+    if (reach(parent, before.parentsOf).has(item)) throw new GroupCycle(CYCLE);
+    if (!parents.includes(parent)) {
+      let savedId;
+      try {
+        savedId = (await this.placed.insertOne({ item, parent } as PlacedDocument<Item>)).insertedId;
+      } catch (error) {
+        if (!isDuplicateKey(error)) throw error;
+      }
+      // As in `place`: a placement saved meanwhile may close a cycle with this one.
+      const after = await this.#placements();
+      if (reach(parent, after.parentsOf).has(item)) {
+        if (savedId !== undefined) await this.placed.deleteOne({ _id: savedId });
+        throw new GroupCycle(CYCLE);
+      }
+    }
+    await this.placed.deleteMany({ item, parent: { $ne: parent } } as never);
+    return { item, parent };
+  }
+
+  /**
+   * Moves what lies directly under `from` to lie directly under `to`, as when two items become one. An item that
+   * lies above `to`, and `to` itself, stay where they are, because moving them would close a cycle.
+   */
+  async transfer({ from, to }: { from: Item; to: Item }) {
+    if (from === to) throw new GroupSameItem("An item cannot be placed under itself.");
+    await this.#ready();
+    const { parentsOf, childrenOf } = await this.#placements();
+    const aboveTo = reach(to, parentsOf);
+    for (const child of childrenOf.get(from) ?? []) {
+      if (child === to || aboveTo.has(child)) continue;
+      try {
+        await this.placed.updateOne({ item: child, parent: from } as PlacedDocument<Item>, { $set: { parent: to } as never });
+      } catch (error) {
+        // The child already lies directly under `to`, so only its placement under `from` goes.
+        if (!isDuplicateKey(error)) throw error;
+        await this.placed.deleteOne({ item: child, parent: from } as PlacedDocument<Item>);
+      }
+    }
+    return { from, to };
+  }
+
+  /** Removes every placement that names the item, above or below it. */
+  async forget({ item }: { item: Item }) {
+    await this.placed.deleteMany({ $or: [{ item }, { parent: item }] } as never);
+    return { item };
+  }
+
+  async _placements(_: Record<string, never>): Promise<{ placements: Array<{ item: Item; parent: Item }> }> {
+    const rows = await this.placed.find().sort({ item: 1, parent: 1 }).toArray();
+    return { placements: rows.map(({ item, parent }) => ({ item, parent })) };
+  }
+
   async _under({ item }: { item: Item }): Promise<Array<{ member: Item; direct: boolean }>> {
     const { childrenOf } = await this.#placements();
     return [...reach(item, childrenOf)]
@@ -127,10 +189,28 @@ export class GroupingConcept<Item extends string = string> {
       .sort((left, right) => compareText(left.member, right.member));
   }
 
+  /**
+   * The same answer as `reach` over every placement, read one level at a time with the `{ item, parent }` index.
+   * Each item is visited once, so the walk ends even if the stored placements hold a cycle.
+   */
   async _above({ item }: { item: Item }): Promise<Array<{ broader: Item; direct: boolean }>> {
-    const { parentsOf } = await this.#placements();
-    return [...reach(item, parentsOf)]
-      .map(([broader, direct]) => ({ broader, direct }))
+    const reached = new Map<Item, boolean>();
+    const seen = new Set<Item>([item]);
+    let direct: Set<Item> | undefined;
+    for (let frontier = [item]; frontier.length > 0;) {
+      const rows = await this.placed.find({ item: { $in: frontier } } as never, { projection: { _id: 0, parent: 1 } }).toArray();
+      const parents = rows.map(({ parent }) => parent);
+      direct ??= new Set(parents);
+      frontier = [];
+      for (const parent of parents) {
+        if (seen.has(parent)) continue;
+        seen.add(parent);
+        reached.set(parent, direct.has(parent));
+        frontier.push(parent);
+      }
+    }
+    return [...reached]
+      .map(([broader, isDirect]) => ({ broader, direct: isDirect }))
       .sort((left, right) => compareText(left.broader, right.broader));
   }
 

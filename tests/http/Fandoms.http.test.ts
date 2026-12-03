@@ -107,9 +107,13 @@ test("existing character associations survive direct import, even when names mat
   expect(added.body.tag.main).not.toBe(fandomTag);
   expect(added.body.tag.main).toBe(reserved.tag);
   expect((await bob("/characters/add", { id: harry.id })).body).toEqual(added.body);
-  expect((await bob("/characters/add", { id: harry.id, fandomTag: await app.tag("Frieren") })).body).toEqual(added.body);
   expect((await app.visitor("/tags/details", { tag: added.body.tag.main })).body)
     .toEqual({ picture: null, parents: [{ tag: fandomTag, name: "Harry Potter" }] });
+  // Adding it through another fandom keeps the first association, places it under that fandom too, and answers with it.
+  const frieren = await app.tag("Frieren");
+  expect((await bob("/characters/add", { id: harry.id, fandomTag: frieren })).body).toEqual({ ...added.body, fandomTag: frieren });
+  const parents = (await app.visitor("/tags/details", { tag: added.body.tag.main })).body.parents as { tag: string; name: string }[];
+  expect(parents.map(({ name }) => name).sort()).toEqual(["Frieren", "Harry Potter"]);
   expect((await bob("/tags/suggest", { text: "Harry James Potter", limit: 10 })).body.tags[0].main).toBe(added.body.tag.main);
 });
 
@@ -264,6 +268,79 @@ test("verified Commons pictures stay on one bio's imported tag attachments", asy
   expect(added.body.card.tags).toContainEqual(expect.objectContaining({ tag: work, artwork: null, favorite: false }));
 });
 
+const aniListArtwork = {
+  title: "AniList:character/176754",
+  picture: {
+    url: "https://s4.anilist.co/file/anilistcdn/character/large/b176754-PCnpqIOkjhFk.png",
+    sourceUrl: "https://anilist.co/character/176754",
+    credit: "AniList",
+  },
+};
+
+test("picture search takes a source: AniList when asked, Wikimedia Commons by default", async () => {
+  const searches: [string, string | undefined][] = [];
+  let aniListDown = false;
+  const app = await startApp(database(), {
+    fandomCatalog: {
+      ...fandomCatalog,
+      async searchPictures(text, source) {
+        searches.push([text, source]);
+        if (source !== "anilist") return [commonsArtwork];
+        if (aniListDown) throw new Error("AniList could not be searched (HTTP 429).");
+        return [{ ...aniListArtwork, label: "Frieren" }, { ...aniListArtwork, label: "x".repeat(201) }];
+      },
+    },
+  });
+  const path = "/fandoms/pictures/search";
+  expect((await app.visitor(path, { text: "Frieren", source: "anilist" })).status).toBe(401);
+  const alice = await app.person("alice");
+  expect((await alice(path, { text: "Frieren", source: "anilist" })).body).toEqual({ pictures: [{ ...aniListArtwork, label: "Frieren" }] });
+  expect((await alice(path, { text: "Frieren", source: "commons" })).body).toEqual({ pictures: [commonsArtwork] });
+  expect((await alice(path, { text: "Frieren" })).body).toEqual({ pictures: [commonsArtwork] });
+  for (const source of ["myanimelist", "AniList", "", null, 1]) {
+    expect((await alice(path, { text: "Frieren", source })).status).toBe(400);
+  }
+  expect(searches).toEqual([["Frieren", "anilist"], ["Frieren", "commons"], ["Frieren", "commons"]]);
+
+  aniListDown = true;
+  const failed = await alice(path, { text: "Frieren", source: "anilist" });
+  expect(failed.status).toBeGreaterThanOrEqual(500);
+});
+
+test("an AniList picture is fetched again by its id before it is saved to a bio's tag", async () => {
+  const lookups: string[] = [];
+  const app = await startApp(database(), {
+    fandomCatalog: {
+      ...fandomCatalog,
+      async getPicture(title) {
+        lookups.push(title);
+        if (title === aniListArtwork.title) return aniListArtwork.picture;
+        // An answer for another entry than the title names is not accepted.
+        if (title === "AniList:anime/154587") return aniListArtwork.picture;
+        return undefined;
+      },
+    },
+  });
+  const alice = await app.person("alice");
+  const { bio } = (await alice("/bios/start", { name: "My bio" })).body;
+  const tag = (await alice("/fandoms/add", { id: fandom.id })).body.tag.main;
+  expect((await alice("/bios/tags/add", { bio, tag })).status).toBe(200);
+  const path = "/bios/tags/picture";
+  const choice = { bio, tag, title: aniListArtwork.title };
+
+  for (const title of ["AniList:anime/x", "AniList:staff/1", "https://s4.anilist.co/file/anilistcdn/character/large/b1-x.png"]) {
+    expect((await alice(path, { ...choice, title })).status).toBe(400);
+  }
+  expect((await alice(path, { ...choice, picture: aniListArtwork.picture })).status).toBe(400);
+  expect((await alice(path, { ...choice, title: "AniList:anime/154587" })).body.code).toBe("PICTURE_NOT_FOUND");
+  expect((await alice(path, { ...choice, title: "AniList:character/1" })).body.code).toBe("PICTURE_NOT_FOUND");
+  const saved = await alice(path, choice);
+  expect(saved.status).toBe(200);
+  expect(saved.body.card.tags).toContainEqual(expect.objectContaining({ tag, artwork: aniListArtwork }));
+  expect(lookups).toEqual(["AniList:anime/154587", "AniList:character/1", aniListArtwork.title]);
+  expect((await alice("/bios/view", { bio })).body.card.tags).toContainEqual(expect.objectContaining({ tag, artwork: aniListArtwork }));
+});
+
 test("fandom actions require sign-in and missing fandom requests are deduplicated", async () => {
   const app = await startApp(database(), { fandomCatalog });
   for (const [path, payload] of [
@@ -307,4 +384,42 @@ test("different catalog works with the same title get distinguishable shared tag
   const displayNames = body.tags.map(({ mainName }: { mainName: string }) => mainName).sort();
   expect(displayNames[0]).toBe("Avatar");
   expect(displayNames[1]).toMatch(/^Avatar \(\d{4} (?:film|video game)\)$/u);
+});
+
+test("adding the same character through a second fandom leaves one tag under both fandoms", async () => {
+  const lotr: FandomCandidate = { id: "Q15228", name: "The Lord of the Rings", description: "novel by J. R. R. Tolkien", aliases: [] };
+  const hobbit: FandomCandidate = { id: "Q74287", name: "The Hobbit", description: "novel by J. R. R. Tolkien", aliases: [] };
+  const gandalf: FandomCandidate = { id: "Q177499", name: "Gandalf", kind: "character", description: "fictional wizard", aliases: ["Mithrandir"] };
+  const app = await startApp(database(), {
+    fandomCatalog: {
+      async search() { return [lotr, hobbit, gandalf]; },
+      async get(id) { return [lotr, hobbit, gandalf].find((item) => item.id === id); },
+    },
+  });
+  const alice = await app.person("alice");
+  const bob = await app.person("bob");
+  const lotrTag = (await alice("/fandoms/add", { id: lotr.id })).body.tag.main;
+  const hobbitTag = (await bob("/fandoms/add", { id: hobbit.id })).body.tag.main;
+  const first = await alice("/characters/add", { id: gandalf.id, fandomTag: lotrTag });
+  const second = await bob("/characters/add", { id: gandalf.id, fandomTag: hobbitTag });
+  expect(first.status).toBe(200);
+  expect(second.status).toBe(200);
+  const tag = first.body.tag.main;
+  expect(second.body.tag.main).toBe(tag);
+  expect([first.body.fandomTag, second.body.fandomTag]).toEqual([lotrTag, hobbitTag]);
+  expect((await bob("/tags/suggest", { text: "Gandalf", limit: 10 })).body.tags.map(({ main }: { main: string }) => main)).toEqual([tag]);
+  const parents = (await app.visitor("/tags/details", { tag })).body.parents as { tag: string; name: string }[];
+  expect(parents.map(({ tag: parent }) => parent).sort()).toEqual([lotrTag, hobbitTag].sort());
+
+  // A displayed bio with only the character is found by either fandom.
+  const { bio } = (await alice("/bios/start", { name: "Wizards" })).body;
+  expect((await alice("/bios/tags/add", { bio, tag })).status).toBe(200);
+  expect((await alice("/sharing/claim", { handle: "grey-pilgrim" })).status).toBe(200);
+  expect((await alice("/sharing/display", { bio })).status).toBe(200);
+  expect((await alice("/sharing/open")).status).toBe(200);
+  for (const fandom of [lotrTag, hobbitTag]) {
+    const found = await bob("/search", { tags: [fandom] });
+    expect(found.status).toBe(200);
+    expect(found.body.people.map(({ handle }: { handle: string }) => handle)).toEqual(["grey-pilgrim"]);
+  }
 });

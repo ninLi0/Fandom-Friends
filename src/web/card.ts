@@ -2,12 +2,31 @@
 import { interestsGroup } from "../seed/offered.ts";
 import type { Card, CardTag } from "./api.ts";
 import { renderCard } from "./mvp-card.ts";
-import { isSourcedCharacter, isSourcedFandom, type Catalog } from "./mvp-types.ts";
+import { isSourcedCharacter, isSourcedFandom, isSourcedPairing, type Catalog } from "./mvp-types.ts";
 
 export interface CardTagGroup {
   key: "fandom" | "character" | "pairing" | "interest";
   title: string;
   tags: CardTag[];
+}
+
+/**
+ * A tag's group, the same rule as `kind()` in src/moderation/vocabulary.ts. An imported tag's source says what it is.
+ * Otherwise a tag under Interests is an interest, a tag under nothing is a fandom, and a tag under two or more tags is
+ * a pairing only when they are not all fandoms; a character under several fandoms stays a character. A direct parent
+ * is not a fandom when it is an imported character or pairing, or when something lies above it, which shows as a
+ * broader tag that is not direct.
+ */
+export function cardTagGroup(tag: Pick<CardTag, "tag" | "under">): CardTagGroup["key"] {
+  if (isSourcedCharacter(tag.tag)) return "character";
+  if (isSourcedPairing(tag.tag)) return "pairing";
+  if (isSourcedFandom(tag.tag)) return "fandom";
+  if (tag.under.some((parent) => parent.name === interestsGroup)) return "interest";
+  const direct = tag.under.filter((parent) => parent.direct);
+  if (direct.length === 0) return "fandom";
+  const underCharacters = tag.under.some((parent) => !parent.direct) ||
+    direct.some((parent) => isSourcedCharacter(parent.tag) || isSourcedPairing(parent.tag));
+  return direct.length > 1 && underCharacters ? "pairing" : "character";
 }
 
 /** Classify the alpha's tag hierarchy without keeping a second catalog in the browser. */
@@ -21,22 +40,14 @@ export function groupCardTags(tags: readonly CardTag[]): CardTagGroup[] {
 
   for (const tag of tags) {
     // This root organizes interests; it is not itself a fan's interest.
-    const isImportedCharacter = isSourcedCharacter(tag.tag);
-    if (tag.name === interestsGroup && !isSourcedFandom(tag.tag) && !isImportedCharacter) continue;
-    const category = isImportedCharacter ? "character" : tag.under.some((parent) => parent.name === interestsGroup)
-      ? "interest"
-      : tag.under.length === 0
-        ? "fandom"
-        : tag.under.filter((parent) => parent.direct).length > 1
-          ? "pairing"
-          : "character";
-    groups.find((group) => group.key === category)!.tags.push(tag);
+    if (tag.name === interestsGroup && !isSourcedFandom(tag.tag) && !isSourcedCharacter(tag.tag)) continue;
+    groups.find((group) => group.key === cardTagGroup(tag))!.tags.push(tag);
   }
 
   return groups.filter((group) => group.tags.length > 0);
 }
 
-/** Render the same original card markup in the editor, public page, and search. */
+/** Render the same foil card in the editor, public page, and search. */
 export function drawCard(card: Card, handle?: string, options: { open?: boolean } = {}): HTMLElement {
   const groups = groupCardTags(card.tags);
   const catalog: Catalog = {
@@ -50,10 +61,12 @@ export function drawCard(card: Card, handle?: string, options: { open?: boolean 
   wrapper.innerHTML = renderCard({
     // A bio saved before display names existed has none; other people then see its handle, not the editor's prompt.
     displayName: card.displayName || (handle ? `@${handle}` : ""), note: card.note, handle,
-    // Only a page that knows the person is open to new friends says so; the public page does not know.
+    // Only discovery knows this person is open to new friends; a public bio does not.
     listed: options.open === true,
     tagIds: card.tags.map((tag) => tag.tag),
-    favoriteTagIds: card.tags.filter(({ favorite }) => favorite).map(({ tag }) => tag),
+    starredTagIds: card.tags.filter(tag => tag.favorite).map(tag => tag.tag),
+    boundaries: card.boundaries,
+    pictures: card.pictures,
     look: { template: card.look.template ?? "", layout: card.look.layout ?? "poster", font: card.look.font ?? "Sans", palette: card.look.palette ?? "Ocean" },
   }, catalog);
   return wrapper.firstElementChild as HTMLElement;

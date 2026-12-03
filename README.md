@@ -2,7 +2,32 @@
 
 6.1040 Fall 2026 team project.
 
-Fandom Friends helps people in online fandoms introduce themselves with a bio card built from tags and find fans who share their specific interests. Connecting only when both sides are interested is planned for the beta.
+Fandom Friends helps people in online fandoms introduce themselves with a bio card built from tags and find fans who share their specific interests. The Match page recommends profiles and reveals a match only when both people choose Interested.
+
+## The beta (F5)
+
+- **Updated designs:** [Concept design](concept-design.md), [Design summary](design-summary.md) and [User journey](user-journey.md), updated for the beta.
+- **Updated development plan:** [Development plan](development-plan.md), with progress since the alpha, what remains before F7, and how the plan changed.
+- **Concept tests:** run `bun run test` after the setup under [Run it](#run-it). [Latest output](tests/results-f5-submission.txt): 729 pass, 0 fail across 57 files.
+- **Deployed app:** https://fandom-friends.mit-sdg.dev
+- **Screen recording:** https://youtu.be/ouHqA7RGzqY, narrated.
+
+## F5 beta implementation (Dec 2)
+
+- **Matching and notifications.** Recommendations explain shared tags and fandoms. Both people must have a displayed bio open to new friends before making new choices. One Undo control handles the latest Pass or Interested until the next choice or leaving Match. Undoing Interested removes any mutual match, its notifications, and access to contact details; the card can be reviewed again if still available.
+- **A Notifications page.** Its unread count persists across visits. Notices become read after one second of foreground visibility and remain available to revisit until the match ends. The foil bio card keeps its integrated “You matched!” section, all supplied socials, and an optional intro to copy.
+- **Private contact details.** Each account can save up to five labeled HTTPS profile URLs and an optional Discord username. Only the owner and current mutual matches can read these methods.
+- **Starred tags and Do Not Interact.** Stars emphasize favorites. Fandom and character artwork appears by default; starring fandoms, characters, or pairings narrows the artwork window to those favorites. All selected tags remain visible as text. Stars do not change recommendation scores. An optional, separate public boundary list accepts ten short labels; it does not filter recommendations or block people.
+- **Pictures and export.** A bio can hold up to five uploaded pictures attached to starred tags. Each starred tag has an Image button for uploading a picture; an imported fandom or character can instead take art from AniList or Wikimedia Commons. Download PNG and Copy as text export the current preview, including unsaved edits. If linked artwork cannot be embedded, an explicit PNG fallback omits linked pictures while retaining uploaded art and credits.
+- **Account deletion.** The Account page removes saved bios, pictures, contact methods, matches, and sessions after fresh password confirmation. The username remains reserved to prevent identity reuse.
+- **Prefilled fandoms.** 149 popular fandoms and 1,784 main characters from Wikidata load in the background when the server starts. A character in several fandoms is one tag, listed under each.
+- **Typo-tolerant tag search.** The tag search still finds a tag when the typed name has a small typo.
+- **Moderators.** At `/moderate`, a moderator can rename a tag, add or remove its other names, change what it lies under, merge, retire, and see fandom requests. An optional review with Claude reads only the tag list (names, other names, kinds, parents, sources, and qualifiers) and proposes fixes. Nothing changes until a moderator accepts a suggestion.
+- **Six card layouts.** Con badge, Snapshot, and Ticket stub join the first three layouts. Pages are shorter on a phone.
+
+Closing discovery preserves existing matches. Hiding a public bio removes its matched card and notice from the current view. Read [notification and Undo decisions](design/f5-notifications-notes.md), [contact decisions](design/f5-contacts-notes.md), [tag preferences](design/f5-tag-preferences-notes.md), [pictures and export](design/f5-pictures-export-notes.md), [account deletion](design/f5-account-deletion-notes.md), and [moderation and prefilled fandoms](design/f5-moderation-notes.md) for implementation and validation details.
+
+Run `bun run check`, `bun run test`, and `bun run build` after setup. [Latest test output](tests/results-f5-submission.txt): **729 tests pass and 0 fail across 57 files**. `bun run check` passes for 16 concepts with 76 advisories.
 
 ## The alpha (F4)
 
@@ -23,13 +48,15 @@ bun run dev
 
 Open http://localhost:3000. `bun run test` runs the tests. [DEVELOPING.md](DEVELOPING.md) has the details.
 
+`MODERATORS` and `ANTHROPIC_API_KEY` are optional; see [moderators and the tag review](DEVELOPING.md#moderators-and-the-tag-review).
+
 ## Project documents
 
 - [F2: Problem framing and ethical analysis](problem-framing.md)
 - [F3: Problem framing](problem-framing-f3.md)
-- [F3: User journey](user-journey.md)
-- [F3 and F4: Concept design](concept-design.md), updated for the alpha. The exact specifications are in [design/concepts](design/concepts) and the reactions in [design/compositions](design/compositions).
-- [F3 and F4: Development plan](development-plan.md), with progress at the alpha
+- [F3–F5: User journey](user-journey.md), with the beta journey
+- [F3–F5: Concept design](concept-design.md), with current beta behavior and historical alpha notes. The exact specifications are in [design/concepts](design/concepts) and the reactions in [design/compositions](design/compositions).
+- [F3–F5: Development plan](development-plan.md), with beta progress
 - [F3: Visual design study](fandom-friends-design-study.pptx)
-- [F3 and F4: Design summary](design-summary.md), with the alpha's scope settled
+- [F3–F5: Design summary](design-summary.md), with current beta behavior
 - [Team](team.md): Eric Ni, Samantha Shih, Heyang Ni, Katherine Liu

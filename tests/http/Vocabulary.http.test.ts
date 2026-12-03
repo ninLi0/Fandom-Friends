@@ -269,6 +269,23 @@ describe("tag suggestions", () => {
     expect(await suggested(app, "fern")).toEqual(["A Fern zine", "Fern", "Fern club", "The fern"]);
   });
 
+  test("a limit adds close names after the others, each with the main tag it stands for", async () => {
+    const app = await startApp(database(), { tags: starterTags });
+
+    const typo = await app.visitor("/tags/suggest", { text: "freiren", limit: 24 });
+    expect(typo.status).toBe(200);
+    expect(typo.body.tags.map(({ name, mainName }: Suggestion) => [name, mainName])).toEqual([
+      ["Frieren", "Frieren"],
+      ["Frieren (character)", "Frieren (character)"],
+      ["Frieren: Beyond Journey's End", "Frieren"],
+      ["Sousou no Frieren", "Frieren"],
+    ]);
+    const accent = await app.visitor("/tags/suggest", { text: "ubel", limit: 24 });
+    expect(accent.body.tags.map(({ name, mainName }: Suggestion) => [name, mainName])).toEqual([["Ubel", "Übel"], ["Übel", "Übel"]]);
+    // Without a limit, only names containing the text are answered.
+    expect(await suggested(app, "freiren")).toEqual([]);
+  });
+
   test("a bounded search rejects a limit outside one to 50 or a non-integer limit", async () => {
     const app = await startApp(database());
 
@@ -418,11 +435,14 @@ describe("the starter vocabulary the server loads", () => {
     expect(status).toBe(200);
     expect(body.templates.map((template: { name: string; default: boolean }) => [template.name, template.default])).toEqual([
       ["Classic", true],
+      ["Con badge", false],
       ["Convention poster", false],
       ["Favorites first", false],
       ["Quiet notes", false],
       ["Side by side", false],
       ["Side by side (MVP)", false],
+      ["Snapshot", false],
+      ["Ticket stub", false],
     ]);
   });
 });

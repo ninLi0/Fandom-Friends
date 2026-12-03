@@ -1,5 +1,6 @@
 import { commonsFileTitle, commonsPictures, searchCommonsPictures, verifyCommonsPicture, type CatalogPicture } from "./commons.ts";
-import type { CatalogArtwork } from "./picture.ts";
+import { searchAniListPictures, verifyAniListPicture } from "./anilist.ts";
+import { isAniListTitle, type PictureChoice, type PictureSource } from "./picture.ts";
 
 export type { CatalogPicture } from "./commons.ts";
 
@@ -17,7 +18,8 @@ export type FandomCandidate = {
 export interface FandomCatalog {
   search(text: string): Promise<FandomCandidate[]>;
   get(id: string): Promise<FandomCandidate | undefined>;
-  searchPictures?(text: string): Promise<CatalogArtwork[]>;
+  /** Searches one picture source; Wikimedia Commons when none is named. */
+  searchPictures?(text: string, source?: PictureSource): Promise<PictureChoice[]>;
   getPicture?(title: string): Promise<CatalogPicture | undefined>;
 }
 
@@ -268,7 +270,11 @@ export function createWikidataCatalog({ fetch: request = fetch, userAgent = defa
       const [found] = await candidates([id], AbortSignal.timeout(lookupTimeoutMs));
       return found;
     },
-    searchPictures: (text) => searchCommonsPictures(text, { fetch: request, userAgent }),
-    getPicture: (title) => verifyCommonsPicture(title, { fetch: request, userAgent }),
+    searchPictures: (text, source = "commons") => source === "anilist"
+      ? searchAniListPictures(text, { fetch: request, userAgent })
+      : searchCommonsPictures(text, { fetch: request, userAgent }),
+    getPicture: (title) => isAniListTitle(title)
+      ? verifyAniListPicture(title, { fetch: request, userAgent })
+      : verifyCommonsPicture(title, { fetch: request, userAgent }),
   };
 }

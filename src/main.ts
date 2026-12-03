@@ -2,7 +2,10 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { createRuntime } from "./host/runtime.ts";
 import { seedVocabulary } from "./seed/apply.ts";
+import { prefillInBackground } from "./seed/prefill.ts";
 import { serveSite } from "./host/site.ts";
+import { claudeReviewerFromEnvironment } from "./moderation/claude.ts";
+import { applyModerators, moderatorNames } from "./moderation/moderators.ts";
 import { connectMongo, withLock } from "./storage/mongo.ts";
 
 // The class platform sets HOST and PORT. The app owner sets PUBLIC_ORIGIN to the app's https address.
@@ -39,7 +42,7 @@ const pages = process.env.NODE_ENV === "production" ? async () => built : buildP
 const { client, db } = await connectMongo();
 
 try {
-  const runtime = createRuntime({ database: db, publicOrigin });
+  const runtime = createRuntime({ database: db, publicOrigin, tagReviewer: claudeReviewerFromEnvironment(process.env) });
   // The tag list and templates in src/seed/vocabulary.ts are loaded on every start. Only what is missing is added.
   // The lock makes two servers that start together load one after the other, so neither adds a tag twice.
   const added = await withLock(db, "vocabulary", () => seedVocabulary(runtime.instances));
@@ -47,8 +50,14 @@ try {
     `Vocabulary: added ${added.tagsDefined} tags, ${added.namesLinked} other names, ` +
       `${added.placementsMade} placements, ${added.templatesDefined} templates.`,
   );
+  // MODERATORS names the moderators, separated by commas. It is applied on every start; see src/moderation/moderators.ts.
+  const { names, skipped } = moderatorNames(process.env.MODERATORS);
+  if (skipped.length > 0) console.warn(`MODERATORS: skipped ${skipped.join(", ")}, which cannot be usernames.`);
+  await withLock(db, "moderators", () => applyModerators(runtime.instances, names));
+  console.log(`Moderators: ${names.length === 0 ? "none" : names.join(", ")}. Tag review with Claude is ${process.env.ANTHROPIC_API_KEY?.trim() ? "on" : "off (no ANTHROPIC_API_KEY)"}.`);
   const server = Bun.serve({ port, hostname, fetch: serveSite({ api: runtime.handle, pages }) });
   console.log(`Fandom Friends is ready at ${publicOrigin}`);
+  void prefillInBackground(db, runtime.instances); // Popular fandoms and characters, src/seed/prefill.ts.
   let closing = false;
   const close = async () => {
     if (closing) return;

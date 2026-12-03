@@ -1,0 +1,24 @@
+{
+  "status": 200,
+  "body": {
+    "data": {
+      "Character": {
+        "id": 176754,
+        "siteUrl": "https://anilist.co/character/176754",
+        "name": {
+          "full": "Frieren"
+        },
+        "image": {
+          "large": "https://s4.anilist.co/file/anilistcdn/character/large/b176754-PCnpqIOkjhFk.png"
+        },
+        "media": {
+          "nodes": [
+            {
+              "isAdult": false
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -5,6 +5,5 @@ dist/
 .env.*
 !.env.example
 
-# Local helper files from coding agents.
 .claude/
 .sync-engine/work/

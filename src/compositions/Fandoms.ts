@@ -1,6 +1,6 @@
 import { endpoint, receive, respond } from "@mit-sdg/sync-engine/boundary";
 import { is, no, view, where } from "@mit-sdg/sync-engine/language";
-import { isCatalogArtwork, isCatalogPicture } from "../catalog/picture.ts";
+import { isCommonsPicture, isPictureChoice, isPictureSource } from "../catalog/picture.ts";
 import { concepts } from "../concepts.ts";
 import { interestsGroup } from "../seed/offered.ts";
 import { fromCookie, hasOnly, record, text, validator } from "./validators.ts";
@@ -34,21 +34,21 @@ const searchOutput = validator(
       hasOnly(candidate, ["id", "name", "description", "kind", "picture", "fandomName"]) && wikidataId(candidate.id) &&
       typeof candidate.name === "string" && typeof candidate.description === "string" &&
       (candidate.kind === "fandom" || candidate.kind === "character") &&
-      (candidate.picture === null || isCatalogPicture(candidate.picture)) &&
+      (candidate.picture === null || isCommonsPicture(candidate.picture)) &&
       (candidate.fandomName === null || text(candidate.fandomName, 200))),
   "response must contain a list of fandom or character choices",
 );
 
 const pictureSearchInput = validator(
-  (value) => hasOnly(value, ["session", "text"]) && fromCookie(value) &&
-    text(value.text, 200) && value.text.trim().length > 0,
-  "enter an image search of up to 200 characters",
+  (value) => hasOnly(value, ["session", "text", "source"]) && fromCookie(value) &&
+    text(value.text, 200) && value.text.trim().length > 0 && isPictureSource(value.source),
+  "enter an image search of up to 200 characters and a source of anilist or commons",
 );
 
 const pictureSearchOutput = validator(
   (value) => hasOnly(value, ["pictures"]) && Array.isArray(value.pictures) &&
-    value.pictures.length <= 12 && value.pictures.every(isCatalogArtwork),
-  "response must contain available Wikimedia Commons pictures and their credits",
+    value.pictures.length <= 12 && value.pictures.every(isPictureChoice),
+  "response must contain available AniList or Wikimedia Commons pictures and their credits",
 );
 
 function sharedTag(value: unknown): boolean {
@@ -59,7 +59,7 @@ function sharedTag(value: unknown): boolean {
 
 const addOutput = validator(
   (value) => hasOnly(value, ["tag", "picture"]) && sharedTag(value.tag) &&
-    (value.picture === null || isCatalogPicture(value.picture)),
+    (value.picture === null || isCommonsPicture(value.picture)),
   "response must contain the shared fandom tag and its picture if available",
 );
 
@@ -86,12 +86,15 @@ const Search = endpoint(
 
 const SearchPictures = endpoint(
   "/fandoms/pictures/search",
-  ({ session, text, pictures }) =>
-    receive({ session, text })
+  ({ session, text, source, pictures }) =>
+    receive({ session, text, source })
       .then(Sessioning.use({ session }).responds({}))
-      .then(FandomCataloging.searchPictures({ text }).responds({ pictures }))
+      .then(FandomCataloging.searchPictures({ text, source }).responds({ pictures }))
       .then(respond({ pictures })),
-  { input: { required: ["session", "text"] }, validators: { input: pictureSearchInput, output: pictureSearchOutput } },
+  {
+    input: { required: ["session", "text"], defaults: { source: "commons" } },
+    validators: { input: pictureSearchInput, output: pictureSearchOutput },
+  },
 );
 
 const Add = endpoint(
@@ -121,16 +124,16 @@ export const FandomTag = view(
 
 const AddCharacter = endpoint(
   "/characters/add",
-  ({ session, id, fandomTag, source, name, aliases, qualifier, tag, parents, savedName, savedParent }) =>
+  ({ session, id, fandomTag, source, name, aliases, qualifier, tag, parents, chosenParent, savedName }) =>
     receive({ session, id, fandomTag })
       .then(Sessioning.use({ session }).responds({}))
       .then(
         where(FandomTag({ tag: fandomTag }))
           .then(FandomCataloging.lookUpCharacter({ id }).responds({ source, name, aliases, qualifier }))
-          .then(Tagging.defineCharacter({ source, name, aliases, qualifier, parent: fandomTag }).responds({ tag, parents }))
+          .then(Tagging.defineCharacter({ source, name, aliases, qualifier, parent: fandomTag }).responds({ tag, parents, parent: chosenParent }))
           .then(Grouping.ensureParents({ item: tag, parents }).responds({}))
-          .then(Tagging.publishCharacter({ tag }).responds({ name: savedName, parent: savedParent }))
-          .then(respond({ tag: { tag, name: savedName, main: tag, mainName: savedName }, fandomTag: savedParent }))
+          .then(Tagging.publishCharacter({ tag }).responds({ name: savedName }))
+          .then(respond({ tag: { tag, name: savedName, main: tag, mainName: savedName }, fandomTag: chosenParent }))
           .named("catalog-character"),
         where(no(FandomTag({ tag: fandomTag })))
           .then(respond({ error: "CHARACTER_FANDOM_NOT_FOUND" }))

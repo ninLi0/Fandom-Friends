@@ -350,3 +350,71 @@ describe("Grouping storage", () => {
     }
   });
 });
+
+describe("Grouping _above, walked level by level", () => {
+  /** The whole-graph answer `_above` gave before it walked upward with indexed queries. */
+  async function aboveFromEveryPlacement(concept: GroupingConcept<string>, start: string) {
+    const parentsOf = new Map<string, string[]>();
+    for (const { item, parent } of (await concept._placements({})).placements) parentsOf.set(item, [...(parentsOf.get(item) ?? []), parent]);
+    const direct = new Set(parentsOf.get(start) ?? []);
+    const reached = new Map<string, boolean>();
+    const waiting = [...direct];
+    for (let current = waiting.pop(); current !== undefined; current = waiting.pop()) {
+      if (current === start || reached.has(current)) continue;
+      reached.set(current, direct.has(current));
+      waiting.push(...(parentsOf.get(current) ?? []));
+    }
+    return [...reached].map(([broader, isDirect]) => ({ broader, direct: isDirect })).sort((left, right) => left.broader < right.broader ? -1 : 1);
+  }
+
+  test("gives the same broader items, direct flags, and order as walking every placement", async () => {
+    const concept = grouping();
+    await placeAll(concept,
+      ["Fern", "Frieren"],
+      ["Stark", "Frieren"],
+      ["Fern/Stark", "Fern"],
+      ["Fern/Stark", "Stark"],
+      ["Frieren", "Anime"],
+      ["Fern/Stark/Frieren", "Fern/Stark"],
+      ["Fern/Stark/Frieren", "Frieren"],
+      ["Gandalf", "The Lord of the Rings"],
+      ["Gandalf", "The Hobbit"],
+    );
+    // No parent.
+    expect(await concept._above({ item: "Anime" })).toEqual([]);
+    expect(await concept._above({ item: "Nobody" })).toEqual([]);
+    // One parent, with a grandparent.
+    expect(await concept._above({ item: "Fern" })).toEqual([{ broader: "Anime", direct: false }, { broader: "Frieren", direct: true }]);
+    // Two parents.
+    expect(await concept._above({ item: "Gandalf" })).toEqual([
+      { broader: "The Hobbit", direct: true },
+      { broader: "The Lord of the Rings", direct: true },
+    ]);
+    // A grandparent reached by two paths appears once.
+    expect(await concept._above({ item: "Fern/Stark" })).toEqual([
+      { broader: "Anime", direct: false },
+      { broader: "Fern", direct: true },
+      { broader: "Frieren", direct: false },
+      { broader: "Stark", direct: true },
+    ]);
+    // Frieren is a direct parent and is also reached through Fern/Stark: it stays direct.
+    expect(await concept._above({ item: "Fern/Stark/Frieren" })).toEqual([
+      { broader: "Anime", direct: false },
+      { broader: "Fern", direct: false },
+      { broader: "Fern/Stark", direct: true },
+      { broader: "Frieren", direct: true },
+      { broader: "Stark", direct: false },
+    ]);
+    for (const item of ["Anime", "Frieren", "Fern", "Stark", "Fern/Stark", "Fern/Stark/Frieren", "Gandalf", "The Hobbit", "Nobody"]) {
+      expect(await concept._above({ item })).toEqual(await aboveFromEveryPlacement(concept, item));
+    }
+  });
+
+  test("ends on a stored cycle and leaves the item itself out", async () => {
+    const concept = grouping();
+    // A cycle can only be stored if a server stops between the two writes of `place`, so it is written directly.
+    await database().collection("grouping.placed").insertMany([{ item: "A", parent: "B" }, { item: "B", parent: "C" }, { item: "C", parent: "A" }]);
+    expect(await concept._above({ item: "A" })).toEqual([{ broader: "B", direct: true }, { broader: "C", direct: false }]);
+    expect(await concept._above({ item: "A" })).toEqual(await aboveFromEveryPlacement(concept, "A"));
+  });
+});

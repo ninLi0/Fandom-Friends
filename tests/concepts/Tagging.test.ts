@@ -23,6 +23,81 @@ function tagging(...identities: string[]) {
 
 const unknown = "missing" as Tag;
 
+describe("favorite tag placements", () => {
+  test("legacy stars survive reads, canonical favorites take precedence, and writes remove legacy state", async () => {
+    const concept = tagging();
+    const { tag } = await concept.define({ name: "Frieren" });
+    const placements = database().collection("tagging.added");
+    for (const [item, stored, expected] of [
+      ["legacy", { starred: true }, true],
+      ["legacy-off", { starred: false }, false],
+      ["canonical-off", { favorite: false, starred: true }, false],
+      ["canonical-on", { favorite: true, starred: false }, true],
+      ["unmarked", {}, false],
+    ] as const) {
+      await concept.add({ item, tag });
+      if (Object.keys(stored).length) await placements.updateOne({ item, tag }, { $set: stored });
+      expect(await tagging()._cardTagsOf({ item })).toEqual([{ tag, name: "Frieren", picture: null, favorite: expected, artwork: null }]);
+    }
+
+    await concept.setFavorite({ item: "legacy", tag, favorite: false });
+    const cleared = await placements.findOne({ item: "legacy", tag });
+    expect(cleared).not.toHaveProperty("starred");
+    expect(cleared).not.toHaveProperty("favorite");
+    expect((await tagging()._cardTagsOf({ item: "legacy" }))[0]?.favorite).toBe(false);
+
+    await concept.setFavorite({ item: "canonical-off", tag, favorite: true });
+    const normalized = await placements.findOne({ item: "canonical-off", tag });
+    expect(normalized).not.toHaveProperty("starred");
+    expect(normalized).toMatchObject({ favorite: true });
+    expect((await tagging()._cardTagsOf({ item: "canonical-off" }))[0]?.favorite).toBe(true);
+    expect(await concept._itemsWith({ tag })).toHaveLength(5);
+  });
+
+  test("stars persist per item, repeat safely, and do not change tag membership", async () => {
+    const concept = tagging();
+    const { tag } = await concept.define({ name: "Frieren" });
+    await concept.add({ item: "first", tag });
+    await concept.add({ item: "second", tag });
+    expect((await concept._cardTagsOf({ item: "first" }))[0]?.favorite).toBe(false);
+    await concept.setFavorite({ item: "first", tag, favorite: true });
+    await concept.setFavorite({ item: "first", tag, favorite: true });
+    const restored = tagging();
+    expect((await restored._cardTagsOf({ item: "first" }))[0]?.favorite).toBe(true);
+    expect((await restored._cardTagsOf({ item: "second" }))[0]?.favorite).toBe(false);
+    expect(await restored._itemsWith({ tag })).toEqual([{ item: "first" }, { item: "second" }]);
+    await concept.setFavorite({ item: "first", tag, favorite: false });
+    await concept.setFavorite({ item: "first", tag, favorite: false });
+    expect((await concept._cardTagsOf({ item: "first" }))[0]?.favorite).toBe(false);
+  });
+
+  test("only attached known tags can be favorite, and removing a placement removes its star", async () => {
+    const concept = tagging();
+    const { tag } = await concept.define({ name: "Fern" });
+    expect(await refusal(() => concept.setFavorite({ item: "first", tag, favorite: true }))).toBeInstanceOf(TagNotAdded);
+    expect(await refusal(() => concept.setFavorite({ item: "first", tag: unknown, favorite: false }))).toBeInstanceOf(TagNotFound);
+    await concept.add({ item: "first", tag });
+    await concept.setFavorite({ item: "first", tag, favorite: true });
+    await concept.remove({ item: "first", tag });
+    await concept.add({ item: "first", tag });
+    expect((await concept._cardTagsOf({ item: "first" }))[0]?.favorite).toBe(false);
+  });
+
+  test("bulk cleanup removes selected placements and stars while preserving shared tags and other items", async () => {
+    const concept = tagging();
+    const { tag } = await concept.define({ name: "Frieren" });
+    for (const item of ["first", "second", "retained"]) {
+      await concept.add({ item, tag });
+      await concept.setFavorite({ item, tag, favorite: true });
+    }
+    await concept.clearItems({ items: ["first", "second", "missing"] });
+    await concept.clearItems({ items: ["first"] });
+    expect(await concept._itemsWith({ tag })).toEqual([{ item: "retained" }]);
+    expect(await concept._get({ tag })).toEqual([{ name: "Frieren" }]);
+    expect((await concept._cardTagsOf({ item: "retained" }))[0]?.favorite).toBe(true);
+  });
+});
+
 describe("Tagging principle", () => {
   test("a tag added to two items finds both, a repeat is refused, and removing it from one leaves the other", async () => {
     const concept = tagging("frieren");
@@ -168,5 +243,27 @@ describe("Tagging storage", () => {
     const posts = new TaggingConcept<string>(database(), "PostTagging");
     await bios.define({ name: "Frieren" });
     expect(await posts._suggest({ text: "" })).toEqual([]);
+  });
+});
+
+describe("catalog characters", () => {
+  test("defining an existing character with another parent returns its first parent, then the new one", async () => {
+    const concept = tagging();
+    const lotr = "source:wikidata:Q15228" as Tag;
+    const hobbit = "source:wikidata:Q74287" as Tag;
+    const gandalf = { source: "wikidata-character:Q177499", name: "Gandalf", aliases: ["Mithrandir"], qualifier: "character" };
+    const first = await concept.defineCharacter({ ...gandalf, parent: lotr });
+    expect(first.parents).toEqual([lotr]);
+    expect(first.parent).toBe(lotr);
+    // `parent` names the fandom the character was defined through this time, or the first one when none was given.
+    expect(await concept.defineCharacter({ ...gandalf, parent: hobbit })).toEqual({ tag: first.tag, parents: [lotr, hobbit], parent: hobbit });
+    expect(await concept.defineCharacter({ ...gandalf, parent: lotr })).toEqual({ tag: first.tag, parents: [lotr], parent: lotr });
+    expect(await concept.defineCharacter({ ...gandalf, parent: null })).toEqual({ tag: first.tag, parents: [lotr], parent: lotr });
+    // The stored first parent is unchanged, so publishing still names it.
+    expect((await concept.publishCharacter({ tag: first.tag })).parent).toBe(lotr);
+
+    const bilbo = { source: "wikidata-character:Q185737", name: "Bilbo Baggins", aliases: [], qualifier: "character" };
+    expect(await concept.defineCharacter({ ...bilbo })).toMatchObject({ parents: [], parent: null });
+    expect((await concept.defineCharacter({ ...bilbo, parent: hobbit })).parents).toEqual([hobbit]);
   });
 });

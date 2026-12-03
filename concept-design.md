@@ -1,8 +1,85 @@
 # Concept design: Fandom Friends
 
-These are the seven concepts of the alpha. All seven are built, together with the two reused for sign-in.
+The current executable specifications live in [design/concepts](design/concepts),
+with composition explanations in [design/compositions](design/compositions).
+The sections below the beta update retain the seven-concept F4 design as a
+historical reference; those pseudocode summaries do not replace the current
+specifications checked against the code.
 
-This page explains each concept in the same form as F3. The exact specification of each one is in `design/concepts/`, where the framework checks it against the code. What each group of reactions does is in `design/compositions/`.
+## Current beta design (Dec 2)
+
+[Matching](design/concepts/Matching.md) owns private choices, exact-choice Undo
+receipts, mutual pairs, notice identities, and independent seen state for each
+participant. [Matching reactions](design/compositions/Matching.md) supply session
+authorization, both people's publication/open prerequisites, overlap-based
+recommendations, and the public cards. One browser Undo control handles the latest
+Pass or Interested until the next choice or leaving the page. Withdrawing
+Interested removes the mutual match and its notice while preserving the other
+person's choice. A later mutual choice produces a fresh notice, protected from
+old Undo receipts and acknowledgements. The Notifications page retains read
+notices for current matches and owns the persistent unread count.
+
+[Contacting](design/concepts/Contacting.md) stores optional labeled URLs and a
+Discord username for an external Owner. It does not depend on accounts, bios,
+or Matching. [Contacts reactions](design/compositions/Contacts.md) bind Owner to
+the signed-in account; Matching reactions reveal another account's methods only
+after mutual interest. These fields stay outside the public Card former.
+
+[Tagging](design/concepts/Tagging.md) now stores a star on an individual bio/tag
+placement. Removing that placement removes its star; stars do not alter search
+membership or recommendation scores. [Describing](design/concepts/Describing.md)
+keeps an optional public boundary list independently of the introduction. The
+Do Not Interact section is descriptive, with no filtering or blocking effect.
+The composition applies the same bio ownership check to both editing actions.
+
+[Illustrating](design/concepts/Illustrating.md) stores bounded, normalized images
+and credits per item/tag. [Pictures reactions](design/compositions/Pictures.md)
+check ownership and the starred-tag prerequisite and remove pictures on unstar,
+tag removal, bio deletion, or account deletion. Images are stored in MongoDB for
+this beta. Browser PNG/text export reads the current public preview, including
+unsaved edits, and adds no persistence concept or publication action.
+
+[Account deletion](design/compositions/Accounts.md) composes independent cleanup
+actions: sessions, publication, matching, contacts, owned bio details/boundaries,
+placements/stars, looks, pictures, and drafts. Authenticating reserves the deleted
+username and removes its password verifier after cleanup completes. Retry presents
+the same credentials again while interrupted deletion is pending. The host excludes
+concurrent edits during deletion within one process; multiple host processes
+require distributed coordination.
+
+[Granting](design/concepts/Granting.md) records who holds a role. Each start
+grants the moderator role to the usernames in `MODERATORS` and revokes it from
+anyone not listed. [Moderation reactions](design/compositions/Moderation.md)
+confirm the role before anything is read or changed. Account deletion removes
+every role the account holds.
+
+[Approving](design/concepts/Approving.md) keeps proposed changes until a person
+accepts or dismisses them. Proposing a pending change again stores nothing new,
+and a decided proposal cannot be decided again. Moderation reactions make an
+accepted tag change through the same actions as a change made by hand.
+
+[Reviewing](design/concepts/Reviewing.md) records review runs and what each
+found, without changing anything itself. One review runs at a time, and starting
+one is refused when no reviewer is set up. The Claude reviewer receives only tag
+names, other names, kinds, parents, sources, and qualifiers. A finding that
+names known tags, still changes something, and was not suggested before becomes
+a pending proposal in Approving.
+
+The catalog extension remains specified in
+[FandomCataloging](design/concepts/FandomCataloging.md). The current implementation
+uses Tagging, Illustrating, and Matching instead of the earlier working names
+Featuring and Hiding. See [notification notes](design/f5-notifications-notes.md),
+[tag notes](design/f5-tag-preferences-notes.md),
+[picture/export notes](design/f5-pictures-export-notes.md),
+[account-deletion notes](design/f5-account-deletion-notes.md), and
+[moderation notes](design/f5-moderation-notes.md) for reviewed choices
+and validation. [Latest test output](tests/results-f5-submission.txt) records the
+full test run.
+
+## Alpha concepts (F4 reference)
+
+These seven concepts were built for the alpha, together with two reused for
+sign-in. The following table and numbered descriptions record that design.
 
 | Concept | Purpose |
 |---|---|
@@ -14,7 +91,7 @@ This page explains each concept in the same form as F3. The exact specification 
 | `Publishing` | Let a person choose which one of their items is public, and how far it travels |
 | `Describing` | Let something carry a public name and a short description, apart from the private name it is saved under |
 
-## Reused concepts
+## Reused concepts (F4 reference)
 
 Sign-in reuses two concepts and is not specified here: `Authenticating`, which keeps usernames and passwords and comes from the sync engine's message-board example, and `Sessioning`, which comes from Concept Box. Requests reach the app through the framework's own request boundary, so there is no `Requesting` concept.
 
@@ -375,7 +452,7 @@ queries
 - A bio saved before this concept existed has no public details. Other people then see its handle in place of a name.
 - The description is free text of up to 280 characters. Nothing filters what a person writes there yet; reporting a card is later work.
 
-## Essential reactions
+## Essential reactions (F4 reference)
 
 A reaction says what the app does when something happens. `Request.addTag` means a signed-in person pressed "add tag" on a page, and `respond` sends the result back to the page. The team's own actions, such as defining a tag or a template, have no reaction: the team's list is loaded when the app starts.
 
@@ -450,7 +527,7 @@ and Describing.remove (bio)
 
 Note: a discarded bio is taken down before it is discarded, so it is never public after the answer arrives. Nothing of it is left behind.
 
-## Changes since F3
+## Alpha changes since F3 (historical)
 
 - **Drafting is back.** The F3 reactions checked that "bio is one of user's saved bios", but no concept kept a person's saved bios. Drafting keeps them.
 - **Sign-in.** We use the framework's request boundary instead of a `Requesting` concept, and `Authenticating` from the framework's example instead of Concept Box's `UserAuthentication`.

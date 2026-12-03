@@ -27,10 +27,13 @@ export const publicErrors: Readonly<Record<string, HttpPublicErrorCategory>> = O
   TAG_ALREADY_ADDED: "CONFLICT",
   TAG_NOT_ADDED: "CONFLICT",
   ARTWORK_TAG_UNAVAILABLE: "NOT_FOUND",
+  TAG_NAME_TAKEN: "CONFLICT",
+  ALIAS_NOT_FOUND: "NOT_FOUND",
   // FandomCataloging
   FANDOM_NOT_FOUND: "NOT_FOUND",
   CHARACTER_NOT_FOUND: "NOT_FOUND",
   PICTURE_NOT_FOUND: "NOT_FOUND",
+  REQUEST_NOT_FOUND: "NOT_FOUND",
   // Synonymizing
   SYNONYM_OF_ITSELF: "INVALID_REQUEST",
   SYNONYM_ALREADY_LINKED: "CONFLICT",
@@ -67,12 +70,39 @@ export const publicErrors: Readonly<Record<string, HttpPublicErrorCategory>> = O
   NO_HANDLE: "CONFLICT",
   STILL_PUBLISHED: "CONFLICT",
   SELF_MATCH: "INVALID_REQUEST",
+  NO_PASS: "CONFLICT",
+  NO_CHOICE: "CONFLICT",
+  INVALID_BOUNDARIES: "INVALID_REQUEST",
+  INVALID_PICTURE: "INVALID_REQUEST",
+  INVALID_PICTURE_CREDIT: "INVALID_REQUEST",
+  TOO_MANY_PICTURES: "CONFLICT",
+  PICTURE_REQUIRES_STAR: "CONFLICT",
+  NO_MATCH: "NOT_FOUND",
+  INVALID_CONTACT_LINKS: "INVALID_REQUEST",
+  INVALID_CONTACT_URL: "INVALID_REQUEST",
+  INVALID_DISCORD: "INVALID_REQUEST",
+  // Granting
+  ROLE_ALREADY_HELD: "CONFLICT",
+  ROLE_NOT_HELD: "CONFLICT",
+  ROLE_REQUIRED: "FORBIDDEN",
+  // Approving
+  INVALID_PROPOSAL: "INVALID_REQUEST",
+  PROPOSAL_NOT_FOUND: "NOT_FOUND",
+  PROPOSAL_DECIDED: "CONFLICT",
+  // Reviewing
+  REVIEWER_NOT_CONFIGURED: "CONFLICT",
+  REVIEW_RUNNING: "CONFLICT",
+  RUN_NOT_RUNNING: "CONFLICT",
+  REVIEW_NOT_WAITING: "CONFLICT",
   // Answered by an endpoint itself, not by a concept
   BIO_NOT_FOUND: "NOT_FOUND",
   CARD_NOT_FOUND: "NOT_FOUND",
   MATCH_CARD_UNAVAILABLE: "NOT_FOUND",
+  MATCHING_CLOSED: "CONFLICT",
   PAIRING_NOT_FOUND: "NOT_FOUND",
   CHARACTER_FANDOM_NOT_FOUND: "NOT_FOUND",
+  SUGGESTION_OUTDATED: "NOT_FOUND",
+  TAG_HAS_MEMBERS: "CONFLICT",
 });
 
 /**
@@ -85,6 +115,8 @@ const applicationSentences: Readonly<Record<string, string>> = Object.freeze({
   BIO_NOT_FOUND: "There is no such bio among your saved bios.",
   CARD_NOT_FOUND: "Nobody is displaying a bio at that handle.",
   MATCH_CARD_UNAVAILABLE: "This card is no longer available for matching.",
+  PICTURE_REQUIRES_STAR: "Star this tag before adding a picture.",
+  MATCHING_CLOSED: "Display a bio and turn on Open to New Friends before choosing Interested or Pass.",
   PAIRING_NOT_FOUND: "Choose two different characters from the tag list.",
   CHARACTER_FANDOM_NOT_FOUND: "The selected tag must be a fandom.",
   // Drafting: a draft is a saved bio
@@ -104,6 +136,21 @@ const applicationSentences: Readonly<Record<string, string>> = Object.freeze({
   ALREADY_LISTED: "You are already open to new friends.",
   NOT_LISTED: "You are not open to new friends.",
   STILL_PUBLISHED: "Stop displaying your bio before you release your handle.",
+  // Moderation: the user is a moderator, the items are tags, and proposals are suggestions
+  ROLE_REQUIRED: "Only moderators can do this.",
+  SYNONYM_ALREADY_LINKED: "That tag is already another name of a tag.",
+  SYNONYM_CANONICAL_LINKED: "Choose the main tag, not one of its other names.",
+  SYNONYM_NOT_LINKED: "That tag is not another name of a tag.",
+  GROUP_SAME_ITEM: "A tag cannot be placed under itself.",
+  GROUP_ALREADY_PLACED: "The tag is already under that tag.",
+  GROUP_CYCLE: "That tag already lies under this one, so this one cannot go under it.",
+  GROUP_NOT_PLACED: "The tag is not under that tag.",
+  PROPOSAL_NOT_FOUND: "There is no such suggestion.",
+  PROPOSAL_DECIDED: "This suggestion has already been accepted or dismissed.",
+  REVIEWER_NOT_CONFIGURED: "Tag review with Claude is not set up on this server: it has no ANTHROPIC_API_KEY.",
+  REVIEW_RUNNING: "A tag review is already running. Its suggestions will appear here when it finishes.",
+  SUGGESTION_OUTDATED: "This suggestion no longer fits: a tag it names is gone or is no longer a main tag, or the tag's parents changed since it was made. Dismiss the suggestion.",
+  TAG_HAS_MEMBERS: "This tag still has tags under it. Move those tags under another tag, or retire them, first.",
 });
 
 /** Every concept refusal's sentence, read from the specifications. */
@@ -123,11 +170,12 @@ export function refusalSentence(code: string): string | undefined {
 export const conceptRefusalCodes: readonly string[] = Object.keys(conceptSentences);
 
 /** The browser policy: the API lives under /api, and HTTP owns the session cookie. */
-export function fandomFriendsPolicy(publicOrigin: string): HttpPolicy {
+export function fandomFriendsPolicy(publicOrigin: string, requestBodyBytes?: number): HttpPolicy {
   return httpPolicy({
     publicOrigin,
     basePath: "/api",
     publicErrors,
+    ...(requestBodyBytes === undefined ? {} : { limits: { requestBodyBytes } }),
     cookies: {
       session: {
         name: "fandom-friends-session",
@@ -136,7 +184,7 @@ export function fandomFriendsPolicy(publicOrigin: string): HttpPolicy {
           { path: "/auth/register", value: "session", expires: "expiresAt" },
           { path: "/auth/sign-in", value: "session", expires: "expiresAt" },
         ],
-        clear: ["/auth/sign-out"],
+        clear: ["/auth/sign-out", "/account/delete"],
       },
     },
   });

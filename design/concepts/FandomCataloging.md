@@ -9,7 +9,8 @@ Find fandoms, characters, and reusable artwork in external catalogs and collect 
 Someone searches for a title and sees possible matches. Looking up a chosen match
 returns the work's source identity and alternate names. If the work is missing,
 they can request it for review. Two requests for the same name create one
-pending entry.
+pending entry. Once someone has handled it, it is no longer pending; a new
+request for the same name makes it pending again.
 
 ## Types
 
@@ -21,9 +22,11 @@ opaque Aliases
 opaque Picture
   A licensed image with its source and credit, or an empty value.
 opaque Artwork
-  A Commons file title and its image, source, and credit.
+  A picture title (a Commons file or an AniList entry) and its image, source, and credit.
 opaque ArtworkChoices
-  A list of Wikimedia Commons files with their images, sources, and credits.
+  A list of Commons files or AniList entries with their images, sources, and credits, and for an AniList entry a label naming what it shows.
+opaque PictureSource
+  Where to search for pictures: "anilist" for AniList or "commons" for Wikimedia Commons.
 ```
 
 ## State
@@ -33,6 +36,9 @@ a set of Requests with
   a unique normalizedName String
   a name String
   a requestedAt Date
+  an optional handledAt Date
+
+Rule: a request is pending when it has no handledAt.
 ```
 
 ## Actions
@@ -62,29 +68,47 @@ lookUpCharacter (id: String) : returns (source: String, name: String, aliases: A
   then
     refuses CHARACTER_NOT_FOUND "This character could not be found in the catalog."
 
-searchPictures (text: String) : returns (pictures: ArtworkChoices)
-  where true
+searchPictures (text: String, source: PictureSource) : returns (pictures: ArtworkChoices)
+  where source is anilist
+  then
+    find official art of anime, manga, and characters on AniList matching text, leaving out adult works
+    returns pictures
+  where source is commons
   then
     find reusable artwork in Wikimedia Commons matching text
     returns pictures
 
 lookUpPicture (title: String, target: String) : returns (target: String, artwork: Artwork)
-  where title identifies a reusable image on Wikimedia Commons
+  where title identifies a reusable image on Wikimedia Commons or an AniList entry with a picture
   then
-    read the file's current image, source, and credit
+    read the picture's current image, source, and credit from the source the title names
     returns target, artwork
-  where title does not identify a reusable image on Wikimedia Commons
+  where title identifies neither
   then
-    refuses PICTURE_NOT_FOUND "This Commons image is no longer available for reuse."
+    refuses PICTURE_NOT_FOUND "This picture is no longer available from its source."
 
 request (name: String) : returns (requested: Flag)
   where true
   then
     record name for review if its normalized name is new
+    make the request for that normalized name pending again, requested now, if it was handled
     returns requested
+
+handle (request: Request) : returns (request: Request)
+  where request is unknown or not pending
+  then
+    refuses REQUEST_NOT_FOUND "There is no such pending request."
+  where request is pending
+  then
+    mark request handled now
+    returns request
 ```
 
 ## Queries
 
 ```queries
+_pending () : many (request: Request, name: String, requestedAt: Date)
+  answers every pending request with its name and when it was made
+  answers no rows when nothing is pending
+  orders rows by requestedAt, then by request identity
 ```

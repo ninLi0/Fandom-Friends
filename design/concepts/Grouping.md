@@ -23,6 +23,8 @@ external Item
   The thing that is placed under broader things.
 opaque Parents
   A list of items used as parents.
+opaque Placements
+  Every item placed directly under a parent, with that parent.
 ```
 
 ## State
@@ -72,6 +74,36 @@ remove (item: Item, parent: Item) : returns (item: Item, parent: Item)
   then
     remove parent from item's parents
     returns item, parent
+
+move (item: Item, parent: Item) : returns (item: Item, parent: Item)
+  where item and parent are the same item
+  then
+    refuses GROUP_SAME_ITEM "An item cannot be placed under itself."
+  where parent is already item's only parent
+  then
+    refuses GROUP_ALREADY_PLACED "The item is already placed under this parent."
+  where item lies above parent at any depth
+  then
+    refuses GROUP_CYCLE "The item cannot be placed under a parent that already lies under it."
+  where the two differ, parent is not item's only parent, and item does not lie above parent
+  then
+    make parent item's only parent
+    returns item, parent
+
+transfer (from: Item, to: Item) : returns (from: Item, to: Item)
+  where from and to are the same item
+  then
+    refuses GROUP_SAME_ITEM "An item cannot be placed under itself."
+  where the two differ
+  then
+    place each item directly under from directly under to instead, except to itself and any item that lies above to
+    returns from, to
+
+forget (item: Item) : returns (item: Item)
+  where true
+  then
+    remove every parent of item, and remove item from the parents of every other item
+    returns item
 ```
 
 ## Queries
@@ -91,4 +123,6 @@ _top () : many (item: Item)
   answers the items that have something under them and no parent
   answers no rows when nothing is placed
   orders rows by item identity
+_placements () : one (placements: Placements)
+  answers every item with a parent, once for each of its parents, ordered by item identity and then by parent identity
 ```

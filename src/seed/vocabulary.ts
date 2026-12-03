@@ -46,6 +46,9 @@ export const templates: readonly SeedTemplate[] = [
   { name: "Convention poster", layout: "poster", font: "Sans", palette: "Ocean" },
   { name: "Side by side (MVP)", layout: "columns", font: "Serif", palette: "Sunset" },
   { name: "Quiet notes", layout: "minimal", font: "Mono", palette: "Forest" },
+  { name: "Con badge", layout: "badge", font: "Sans", palette: "Sakura" },
+  { name: "Snapshot", layout: "snapshot", font: "Serif", palette: "Parchment" },
+  { name: "Ticket stub", layout: "ticket", font: "Mono", palette: "Midnight" },
 ];
 
 const SERIES = "Frieren";

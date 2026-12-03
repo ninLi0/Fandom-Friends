@@ -55,6 +55,13 @@ end(session: Session) : returns (session: Session)
   then
     remove session
     returns session
+
+endAll(subject: Subject) : returns (subject: Subject)
+  where true
+  then
+    remove every session for subject, whether usable or expired
+    do nothing if subject has no sessions
+    returns subject
 ```
 
 ## Queries

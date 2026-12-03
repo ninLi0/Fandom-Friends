@@ -1,0 +1,175 @@
+# Fandoms to prefill into the tag list, one title per line, in the order they are loaded.
+# Edit freely, then rerun `bun scripts/prefill-fandoms.ts` and review the diff of src/seed/prefilled-fandoms.json.
+# A line is searched on Wikidata the way the app's own fandom search does it, and one fandom result whose name or
+# other name matches the line is kept: the app's first, except that a main-name match beats an other-name match,
+# outside the Games section a game of that name is passed over when another work is offered, and an item with a
+# work type beats one known only by its description. Add ` => Q123` after a title to pin one of the search's
+# results instead. Lines starting with # are ignored.
+# Frieren is left out: it is already in the hand-built list in src/seed/vocabulary.ts.
+
+## Anime and manga
+Naruto
+One Piece
+Bleach
+Dragon Ball
+Attack on Titan
+Demon Slayer: Kimetsu no Yaiba
+Jujutsu Kaisen
+My Hero Academia
+Haikyu!!
+Chainsaw Man
+Spy × Family
+Hunter × Hunter
+Fullmetal Alchemist
+Death Note
+JoJo's Bizarre Adventure
+Sailor Moon
+Cardcaptor Sakura
+Neon Genesis Evangelion
+Mobile Suit Gundam: The Witch from Mercury
+Cowboy Bebop
+Tokyo Ghoul
+Tokyo Revengers
+Blue Lock
+Kuroko's Basketball
+Free!
+Yuri!!! on Ice
+Given
+Banana Fish
+Ouran High School Host Club
+Fruits Basket
+Inuyasha
+Yu Yu Hakusho
+Yu-Gi-Oh!
+Digimon Adventure
+Mob Psycho 100
+One-Punch Man
+Bungo Stray Dogs
+Black Butler
+Durarara!!
+Hetalia: Axis Powers
+Code Geass
+Steins;Gate
+Re:Zero − Starting Life in Another World
+Sword Art Online
+Kaguya-sama: Love Is War
+Oshi no Ko
+Bocchi the Rock!
+K-On!
+Love Live!
+Puella Magi Madoka Magica
+Delicious in Dungeon
+The Apothecary Diaries
+Blue Exorcist
+Assassination Classroom
+The Promised Neverland
+Soul Eater
+Fairy Tail
+Black Clover
+Dr. Stone
+Vinland Saga
+Berserk
+Mushoku Tensei
+That Time I Got Reincarnated as a Slime
+The Melancholy of Haruhi Suzumiya
+Toradora!
+Horimiya
+Kakegurui
+Dandadan
+Kaiju No. 8
+Sakamoto Days
+Solo Leveling
+Tower of God
+Gintama
+The Disastrous Life of Saiki K.
+Violet Evergarden
+Lycoris Recoil
+Cyberpunk: Edgerunners
+Trigun
+Revolutionary Girl Utena
+Kill la Kill
+Gurren Lagann
+Hypnosis Mic
+Mo Dao Zu Shi
+Heaven Official's Blessing
+Spirited Away
+Howl's Moving Castle
+Your Name
+
+## Games
+Genshin Impact
+Honkai: Star Rail
+Zenless Zone Zero
+Pokémon
+The Legend of Zelda
+Super Mario
+Sonic the Hedgehog
+Final Fantasy VII
+Persona 5
+Danganronpa
+Undertale
+Deltarune
+Omori
+Fire Emblem: Three Houses
+Kingdom Hearts
+Overwatch
+League of Legends
+Hades
+Baldur's Gate 3
+Ace Attorney
+Stardew Valley
+Hollow Knight
+Blue Archive
+Arknights
+Ensemble Stars!
+Project Sekai
+Disney Twisted-Wonderland
+Touken Ranbu
+Fate/Grand Order
+The Last of Us
+
+## Western animation
+Avatar: The Last Airbender
+The Legend of Korra
+Arcane
+Gravity Falls
+Steven Universe
+Adventure Time
+Hazbin Hotel
+Helluva Boss
+She-Ra and the Princesses of Power
+The Owl House
+Amphibia
+Miraculous: Tales of Ladybug & Cat Noir
+My Little Pony: Friendship Is Magic
+RWBY
+
+## Shows and films
+Supernatural
+Doctor Who
+Sherlock
+Stranger Things
+Good Omens
+Our Flag Means Death
+Wednesday
+Game of Thrones
+Star Wars
+Marvel Cinematic Universe
+
+## Books
+Harry Potter
+The Lord of the Rings
+The Hobbit
+Percy Jackson & the Olympians
+The Hunger Games
+Six of Crows
+A Court of Thorns and Roses
+Gideon the Ninth
+Heartstopper
+Pride and Prejudice
+
+## Not listed under these fandoms
+# Title: Name, Name keeps characters Wikidata links to a fandom out of its list, when the link is wrong or only a
+# limited collaboration. The character stays under its other fandoms.
+Zenless Zone Zero: Kafka, Robin
+Honkai: Star Rail: Saber, Archer

@@ -2,12 +2,13 @@
  * The pictures in a bio card's artwork window.
  *
  * A tag's picture is either one the team chose (a link in ../seed/pictures.ts, which the browser loads from
- * AniList) or a licensed Wikimedia Commons image from the catalog or chosen for the bio. This file
+ * AniList), a licensed Wikimedia Commons image from the catalog or chosen for the bio, or an AniList cover or
+ * portrait chosen for the bio. This file
  * only decides where they go on the card. mvp-card.ts calls these while it writes the card, so the live preview,
  * the public page, and the search results all show the same thing. A card with no pictures shows its color
  * scheme's foil art in the window instead, drawn here. The styles are in card-styles.ts.
  */
-import { isCatalogPicture } from "../catalog/picture.ts";
+import { isAniListPicture, isCatalogPicture } from "../catalog/picture.ts";
 import { pictureCredit, pictureOf } from "../seed/pictures.ts";
 import { isSourcedCharacter, isSourcedFandom, type CatalogPicture, type Tag } from "./mvp-types.ts";
 
@@ -35,8 +36,11 @@ export function catalogPictureImage(picture: CatalogPicture, className: string, 
 
 export function catalogPictureCredit(picture: CatalogPicture): string {
   if (!isCatalogPicture(picture)) return "";
+  const source = `<a href="${escape(picture.sourceUrl)}" target="_blank" rel="noopener noreferrer">${escape(picture.credit)}</a>`;
+  // Official art from AniList has no licence. It is credited like the starter pictures, linking to its own page.
+  if (isAniListPicture(picture as unknown)) return `Picture from ${source}`;
   const licensed = picture.license ? ` · <a href="${escape(picture.license)}" target="_blank" rel="noopener noreferrer">License</a>` : "";
-  return `<a href="${escape(picture.sourceUrl)}" target="_blank" rel="noopener noreferrer">${escape(picture.credit)}</a>${licensed}`;
+  return `${source}${licensed}`;
 }
 
 const [creditBefore, creditAfter] = pictureCredit.text.split("AniList");
@@ -130,10 +134,15 @@ export function editionArt(palette: string, banner = false): string {
  * - "poster": one window on top with up to four pictures.
  * - "columns": the first picture in a tall arch, and up to two small portraits side by side under it.
  * - "minimal": a row of up to five small portraits, like a strip of stamps.
+ * - "badge": the first picture in a round medallion, and up to three more as round pins on its rim.
+ * - "snapshot": one instant photo holding up to four pictures, with `caption` (already escaped) written under it.
+ * - "ticket": the first picture upright beside the name, and up to three small portraits in a row.
  *
  * The color scheme's foil art lies underneath, so it shows when a card has no pictures or none of them load.
  */
-export function renderCardPictures(tags: readonly Tag[], palette: string, layout: "poster" | "columns" | "minimal"): { window: string; credit: string } {
+export function renderCardPictures(
+  tags: readonly Tag[], palette: string, layout: "poster" | "columns" | "minimal" | "badge" | "snapshot" | "ticket", caption = "",
+): { window: string; credit: string } {
   const limit = layout === "minimal" ? STAMPS : layout === "columns" ? 3 : PANES;
   const own = tags.flatMap((tag) => shownPicture(tag) ?? []).slice(0, limit);
   const credits = [...new Set(own.map(({ credit }) => credit))];
@@ -154,6 +163,23 @@ export function renderCardPictures(tags: readonly Tag[], palette: string, layout
       credit,
     };
   }
+  if (layout === "ticket") {
+    const minis = framed("fc-mini", own.slice(1));
+    return {
+      window: `<div class="fc-side fc-stub">${frame(Math.min(own.length, 1), framed("fc-pane", own.slice(0, 1)))}${minis ? `<div class="fc-minis">${minis}</div>` : ""}</div>`,
+      credit,
+    };
+  }
+  if (layout === "badge") {
+    const pins = own.slice(1);
+    return {
+      window: `<div class="fc-badge">${frame(Math.min(own.length, 1), framed("fc-pane", own.slice(0, 1)))}${pins.length ? `<div class="fc-pins" data-n="${pins.length}">${framed("fc-pin", pins)}</div>` : ""}</div>`,
+      credit,
+    };
+  }
+  if (layout === "snapshot") {
+    return { window: `<figure class="fc-snap">${frame(own.length, framed("fc-pane", own))}<figcaption class="fc-cap">${caption}</figcaption></figure>`, credit };
+  }
   return { window: frame(own.length, framed("fc-pane", own)), credit };
 }
 
@@ -168,10 +194,10 @@ function fitImportedPicture(loaded: HTMLImageElement): void {
 
 /** Takes one of the window's pictures off its card. The pictures that are left close ranks. */
 function takeOffCard(picture: HTMLImageElement): void {
-  const small = picture.closest(".fc-mini, .fc-stamp");
+  const small = picture.closest(".fc-mini, .fc-stamp, .fc-pin");
   const frame = picture.closest(".fc-win");
-  // Side by side: when the picture in the arch goes, the next small portrait steps up into it.
-  const next = small ? null : frame?.parentElement?.querySelector(".fc-mini") ?? null;
+  // Side by side, ticket and badge: when the first picture goes, the next small one steps up into its place.
+  const next = small ? null : frame?.parentElement?.querySelector(".fc-mini, .fc-pin") ?? null;
   const stepping = next?.querySelector("img") ?? null;
   if (small || (next && stepping)) {
     const leaving = small ?? next!;
@@ -179,6 +205,7 @@ function takeOffCard(picture: HTMLImageElement): void {
     if (stepping) picture.replaceWith(stepping);
     leaving.remove();
     if (row && row.childElementCount === 0) row.remove();
+    else row?.setAttribute("data-n", String(row.childElementCount));
     return;
   }
   picture.closest(".fc-pane")?.remove();
@@ -210,8 +237,8 @@ export function hideBrokenCardPictures(root: Document = document): void {
       if (failed.classList.contains("catalog-picture")) return failed.remove();
       const card = failed.closest(".fan-card");
       if (card && failed.classList.contains("fc-pic")) takeOffCard(failed);
-      // A card that no longer shows any picture has nothing to credit.
-      if (card && card.querySelector("img") === null) card.querySelector(".fc-credit")?.remove();
+      // Uploaded pictures keep their own captions; they do not need the catalog artwork's credit line.
+      if (card && card.querySelector(".fc-pic") === null) card.querySelector(".fc-credit")?.remove();
     },
     true,
   );

@@ -5,11 +5,15 @@ import { tags as seedTags } from "../../seed/vocabulary.ts";
 import { interestsGroup } from "../../seed/offered.ts";
 import { api, codeOf, reason, refused, type SavedBio, type Suggestion, type Template } from "../api.ts";
 import type { Page } from "../client.ts";
+import { createContactEditor } from "../contact-editor.ts";
+import { createCardExport } from "../card-export.ts";
+import { createTagUpload } from "../picture-editor.ts";
 import { h } from "../dom.ts";
 import { categories, editorView, pairingChoiceKey, renderEditorPreview, tagSearchView, type EditorTagSearch } from "../editor-view.ts";
+import { cardTagGroup } from "../card.ts";
 import { effectiveLook, escapeHtml } from "../mvp-card.ts";
 import { canChooseTagArtwork, isSourcedCharacter, isSourcedFandom, isSourcedPairing, type Bio, type Catalog, type Category, type Draft, type Publication, type Tag, type User } from "../mvp-types.ts";
-import { chooseTagPicture } from "../picture-picker.ts";
+import { chooseTagPicture, type PictureSource } from "../picture-picker.ts";
 
 type BioID = SavedBio["bio"];
 type TagID = Suggestion["tag"];
@@ -41,16 +45,22 @@ export const editorPage: Page = (context) => {
   root.innerHTML = '<div class="page editor-page loading-state" role="status"><span class="spinner" aria-hidden="true"></span>Getting things ready…</div>';
   const lifetime = new AbortController();
   context.onLeave(() => lifetime.abort());
+  const contacts = createContactEditor();
+  context.onLeave(contacts.dispose);
+  let scrollToContacts = location.hash === "#contact-details";
   let catalog: Catalog;
   const user: User = { id: "", username: context.username ?? "", handle: null };
   let bios: Bio[] = [];
   let publication: Publication | null = null;
   let draft: Draft | null = null;
+  const exports = createCardExport(() => ({ draft: draft!, catalog, preview: root.querySelector<HTMLElement>("#card-preview [data-bio-card]") }));
+  context.onLeave(exports.dispose);
   let dirty = false;
   let busy = false;
   let editorQuery = "";
   let searchRevision = 0;
   let suggestionTimer: ReturnType<typeof setTimeout> | undefined;
+  const characterFandoms = new Map<string, string[]>();
   let localTags: EditorTagSearch["local"] = { status: "idle" };
   let pairingMatches: EditorTagSearch["pairings"] = { status: "idle" };
   let fandomMatches: EditorTagSearch["fandoms"] = { status: "idle" };
@@ -78,21 +88,20 @@ export const editorPage: Page = (context) => {
   const hasUnsavedChanges = () => dirty || (nameInput !== undefined && nameInput.value.trim() !== draft?.name);
   const mayDiscard = () => !hasUnsavedChanges() || window.confirm("You have unsaved changes. Leave without saving them?");
   context.beforeLeave(() => {
-    if (busy) return false;
+    if (busy || contacts.isSaving()) return false;
     nameInput?.blur();
-    return mayDiscard();
+    return !(hasUnsavedChanges() || contacts.isDirty()) || window.confirm("You have unsaved changes. Leave without saving them?");
   });
   window.addEventListener("beforeunload", (event) => {
-    if (hasUnsavedChanges() || busy) { event.preventDefault(); event.returnValue = ""; }
+    if (hasUnsavedChanges() || contacts.isDirty() || busy || contacts.isSaving()) { event.preventDefault(); event.returnValue = ""; }
   }, { signal: lifetime.signal });
 
   function newDraft(): Draft {
-    return { id: null, name: bios.length ? "Untitled bio" : "My first bio", displayName: user.username, note: "", tagIds: [], favoriteTagIds: [], artwork: new Map(), templateId: catalog.templates[0]!.id, font: null, palette: null };
+    return { id: null, name: bios.length ? "Untitled bio" : "My first bio", displayName: user.username, note: "", tagIds: [], starredTagIds: [], artwork: new Map(), boundaries: [], pictures: [], templateId: catalog.templates[0]!.id, font: null, palette: null };
   }
 
   function fromBio(bio: Bio): Draft {
-    return { id: bio.id, name: bio.name, displayName: bio.displayName, note: bio.note, tagIds: [...bio.tagIds],
-      favoriteTagIds: [...bio.favoriteTagIds], artwork: new Map(bio.artwork), templateId: bio.templateId, font: bio.font, palette: bio.palette };
+    return { id: bio.id, name: bio.name, displayName: bio.displayName, note: bio.note, tagIds: [...bio.tagIds], starredTagIds: [...bio.starredTagIds], artwork: new Map(bio.artwork), boundaries: [...bio.boundaries], pictures: bio.pictures.map(picture => ({ ...picture })), templateId: bio.templateId, font: bio.font, palette: bio.palette };
   }
 
   function fromViewed(viewed: Viewed): Bio {
@@ -100,14 +109,16 @@ export const editorPage: Page = (context) => {
     const currentTemplate = card.look.template ?? catalog.templates[0]!.id;
     const templateId = currentTemplate;
     return { id: bio, name, displayName: card.displayName, note: card.note, tagIds: card.tags.map((tag) => tag.tag),
-      favoriteTagIds: card.tags.filter(({ favorite }) => favorite).map(({ tag }) => tag),
+      starredTagIds: card.tags.filter(tag => tag.favorite).map(tag => tag.tag),
       artwork: new Map(card.tags.flatMap(({ tag, artwork }) => artwork ? [[tag, artwork] as const] : [])),
+      boundaries: [...card.boundaries],
+      pictures: card.pictures.map(picture => ({ ...picture })),
       templateId, font: overrides.font, palette: overrides.palette,
       look: effectiveLook({ templateId, font: overrides.font, palette: overrides.palette }, catalog), updatedAt: "" };
   }
 
   function tagFromSuggestion({ main, mainName }: Suggestion, knownParents?: string[]): Tag {
-    // Parent names identify starter tag categories and support pairing suggestions.
+    // Keep parent names so the card can show a pairing's character pictures.
     const inferredPairingParents = () => mainName.includes("/")
       ? suggestPairings(mainName).find(({ name }) => name === mainName)?.characters : undefined;
     const parents = knownParents ?? (isSourcedFandom(main) || isSourcedCharacter(main)
@@ -144,8 +155,7 @@ export const editorPage: Page = (context) => {
       for (const tag of viewed.card.tags) {
         if (catalog.tags.some((item) => item.id === tag.tag) || (tag.name === interestsGroup && !isSourcedFandom(tag.tag) && !isSourcedCharacter(tag.tag))) continue;
         const parents = tag.under.filter((parent) => parent.direct).map((parent) => parent.name);
-        const category = isSourcedCharacter(tag.tag) ? "character" : categoryOf(parents);
-        catalog.tags.push({ id: tag.tag, name: tag.name, aliases: [], parents, category, picture: tag.picture });
+        catalog.tags.push({ id: tag.tag, name: tag.name, aliases: [], parents, category: cardTagGroup(tag), picture: tag.picture });
       }
       bios.push(fromViewed(viewed));
     }
@@ -217,6 +227,12 @@ export const editorPage: Page = (context) => {
         if (suggestion.name !== suggestion.mainName) tag.aliases.push(suggestion.name);
         matches.set(tag.id, tag);
       }
+      // An imported character's fandom tells characters with the same name apart in the list.
+      await Promise.all([...matches.values()].filter(({ id, parents }) => isSourcedCharacter(id) && !parents.length).slice(0, 12).map(async (tag) => {
+        const known = characterFandoms.get(tag.id) ?? await answer(api.tags.details({ tag: tag.id as TagID })).then(({ parents }) => parents.map(({ name }) => name), () => undefined);
+        if (known) characterFandoms.set(tag.id, tag.parents = known);
+      }));
+      if (revision !== searchRevision || lifetime.signal.aborted) return;
       localTags = { status: "ready", matches: [...matches.values()] };
     } else {
       const error: unknown = tags.reason;
@@ -391,6 +407,12 @@ export const editorPage: Page = (context) => {
     } else {
       root.innerHTML = view.html;
     }
+    root.querySelector(".editor-aside")!.append(contacts.element);
+    root.querySelector("#card-preview")!.after(exports.element);
+    if (scrollToContacts) {
+      scrollToContacts = false;
+      contacts.element.scrollIntoView({ block: "start" });
+    }
     const tabs = root.querySelector<HTMLElement>(".bio-tabs");
     const active = tabs?.querySelector(".bio-tab.active");
     if (tabs && active) {
@@ -522,21 +544,26 @@ export const editorPage: Page = (context) => {
     root.querySelector<HTMLButtonElement>(`[data-action="${action}"][data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
   }
 
+  /** One dialog per starred tag: a catalog picture where one is allowed, or the person's own upload. */
   async function findTagArtwork(tag: Tag, returnTo: "toggle-favorite" | "choose-tag-picture") {
     const active = draft;
     if (!active) return;
+    const searchCatalog = async (text: string, source: PictureSource) =>
+      (await answer(api.fandoms.pictures.search({ text, source }))).pictures;
     const selected = await chooseTagPicture({
       name: tag.name,
       query: tag.name.replace(/\s+\([^()]+\)$/u, ""),
       signal: lifetime.signal,
-      search: async (text) => (await answer(api.fandoms.pictures.search({ text }))).pictures,
+      search: canChooseTagArtwork(tag.id) ? searchCatalog : undefined,
+      upload: createTagUpload(tag, () => active, () => { dirty = true; updateEditor(); }),
+      startOnUpload: active.pictures.some(picture => picture.tag === tag.id),
     });
     if (draft !== active || lifetime.signal.aborted) return;
     if (selected) {
       active.artwork.set(tag.id, selected);
       dirty = true;
-      updateEditor(true, false);
     }
+    updateEditor(true, false);
     focusTagAction(returnTo, tag.id);
   }
 
@@ -545,7 +572,8 @@ export const editorPage: Page = (context) => {
     if (!draft) throw new Error("Choose a bio first.");
     if (!draft.name.trim() || !draft.displayName.trim()) throw new Error("Give your bio a saved name and a display name first.");
     if (draft.name.length > maxBioNameLength || draft.displayName.length > 60 || draft.note.length > 280) throw new Error("Check the length of your bio fields.");
-    const input = { ...draft, tagIds: [...draft.tagIds], favoriteTagIds: [...draft.favoriteTagIds], artwork: new Map(draft.artwork) };
+    if (draft.boundaries.length > 10 || draft.boundaries.some(label => label.length > 64)) throw new Error("Use up to ten Do Not Interact tags, with at most 64 characters each.");
+    const input = { ...draft, tagIds: [...draft.tagIds], starredTagIds: [...draft.starredTagIds], artwork: new Map(draft.artwork), boundaries: [...draft.boundaries], pictures: draft.pictures.map(picture => ({ ...picture })) };
     // The alpha's Drafting concept requires unique saved names. A copy keeps a distinct private name.
     if (asNew && !pendingSaveID && bios.some((bio) => bio.name === input.name)) {
       let number = 1;
@@ -566,21 +594,39 @@ export const editorPage: Page = (context) => {
     const before = await answer(api.bios.view({ bio }));
     if (before?.name !== input.name) await answer(api.bios.rename({ bio, name: input.name }));
     await answer(api.bios.details({ bio, displayName: input.displayName, note: input.note }));
-    const previous = new Map(before.card.tags.map((entry) => [entry.tag, entry]));
-    const favorites = new Set(input.favoriteTagIds);
-    for (const tag of previous.keys()) {
-      if (!input.tagIds.includes(tag)) await answer(api.bios.tags.remove({ bio, tag }));
+    if (JSON.stringify(before.card.boundaries) !== JSON.stringify(input.boundaries)) await answer(api.bios.boundaries({ bio, boundaries: input.boundaries }));
+    const previous = new Map(before.card.tags.map(entry => [entry.tag, entry]));
+    for (const tag of previous.keys()) if (!input.tagIds.includes(tag)) await answer(api.bios.tags.remove({ bio, tag }));
+    const replacedTags = new Set<string>();
+    for (const id of input.tagIds) {
+      const tag = id as TagID;
+      if (previous.get(tag)?.artwork && !input.artwork.has(id)) {
+        // Removing and re-adding a tag in this draft also discards its old per-bio image choice.
+        await answer(api.bios.tags.remove({ bio, tag }));
+        previous.delete(tag);
+        replacedTags.add(id);
+      }
     }
     for (const id of input.tagIds) {
       const tag = id as TagID;
       const oldTag = previous.get(tag);
       if (!oldTag) await answer(api.bios.tags.add({ bio, tag }));
-      const favorite = favorites.has(id);
       const artwork = input.artwork.get(id);
-      if (favorite && artwork && artwork.title !== oldTag?.artwork?.title) {
+      // Keep a chosen catalog image when copying a bio, even if the tag is currently unstarred.
+      if (artwork && artwork.title !== oldTag?.artwork?.title) {
         await answer(api.bios.tags.picture({ bio, tag, title: artwork.title }));
       }
+      const favorite = input.starredTagIds.includes(id);
       if (favorite !== (oldTag?.favorite ?? false)) await answer(api.bios.tags.favorite({ bio, tag, favorite }));
+    }
+    for (const picture of before.card.pictures) {
+      if (!input.pictures.some(row => row.tag === picture.tag)) await answer(api.bios.pictures.remove({ bio, tag: picture.tag as TagID }));
+    }
+    for (const picture of input.pictures) {
+      const previousPicture = replacedTags.has(picture.tag) ? undefined : before.card.pictures.find(row => row.tag === picture.tag);
+      if (previousPicture?.url !== picture.url || previousPicture.credit !== picture.credit) {
+        await answer(api.bios.pictures.set({ bio, tag: picture.tag as TagID, data: picture.url, credit: picture.credit }));
+      }
     }
     if (before?.card.look.template !== input.templateId) await answer(api.bios.look.template({ bio, template: input.templateId as TemplateID }));
     if (before?.overrides.font !== input.font || before?.overrides.palette !== input.palette) {
@@ -634,30 +680,33 @@ export const editorPage: Page = (context) => {
     }
     if (name === "remove-tag") {
       draft.tagIds = draft.tagIds.filter((tag) => tag !== id);
-      draft.favoriteTagIds = draft.favoriteTagIds.filter((tag) => tag !== id);
+      draft.starredTagIds = draft.starredTagIds.filter(tag => tag !== id);
+      draft.pictures = draft.pictures.filter(picture => picture.tag !== id);
+      draft.artwork.delete(id);
       dirty = true;
       resetTagSearch();
       updateEditor(true);
       return;
     }
     if (name === "toggle-favorite") {
-      const tag = catalog.tags.find((tag) => tag.id === id);
-      if (!tag || tag.category === "interest" || !draft.tagIds.includes(id)) return;
-      const wasFavorite = draft.favoriteTagIds.includes(id);
-      draft.favoriteTagIds = wasFavorite
-        ? draft.favoriteTagIds.filter((tag) => tag !== id)
-        : [...draft.favoriteTagIds, id];
+      const tag = catalog.tags.find(tag => tag.id === id);
+      if (!tag || !draft.tagIds.includes(id)) return;
+      const wasFavorite = draft.starredTagIds.includes(id);
+      draft.starredTagIds = wasFavorite
+        ? draft.starredTagIds.filter(tag => tag !== id) : [...draft.starredTagIds, id];
+      if (wasFavorite) draft.pictures = draft.pictures.filter(picture => picture.tag !== id);
       dirty = true;
       updateEditor(true, false);
       focusTagAction("toggle-favorite", id);
-      if (!wasFavorite && canChooseTagArtwork(id) && !tag.picture && !draft.artwork.has(id)) {
+      if (!wasFavorite && canChooseTagArtwork(id) && !tag.picture && !draft.artwork.has(id)
+        && !draft.pictures.some(picture => picture.tag === id)) {
         await findTagArtwork(tag, "toggle-favorite");
       }
       return;
     }
     if (name === "choose-tag-picture") {
-      const tag = catalog.tags.find((tag) => tag.id === id);
-      if (tag && canChooseTagArtwork(id) && draft.favoriteTagIds.includes(id)) await findTagArtwork(tag, "choose-tag-picture");
+      const tag = catalog.tags.find(tag => tag.id === id);
+      if (tag && draft.starredTagIds.includes(id)) await findTagArtwork(tag, "choose-tag-picture");
       return;
     }
     if (name === "add-pairing") return addPairing(id);
@@ -796,6 +845,10 @@ export const editorPage: Page = (context) => {
     }
     if (input.dataset.field === "displayName" || input.dataset.field === "note") {
       draft[input.dataset.field] = input.value; dirty = true; updateEditor();
+    }
+    if (input.dataset.field === "boundaries") {
+      draft.boundaries = input.value.split(/\r?\n/u).map(label => label.trim()).filter(Boolean);
+      dirty = true; updateEditor();
     }
   });
 

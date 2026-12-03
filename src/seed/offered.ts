@@ -10,7 +10,7 @@ export const fonts = ["Serif", "Sans", "Rounded", "Mono"] as const;
 export const palettes = ["Parchment", "Midnight", "Sakura", "Forest", "Ocean", "Sunset"] as const;
 
 /** The layouts a template may use. The pages decide how each one arranges a card. */
-export const layouts = ["Stacked", "Two columns", "Spotlight", "poster", "columns", "minimal"] as const;
+export const layouts = ["Stacked", "Two columns", "Spotlight", "poster", "columns", "minimal", "badge", "snapshot", "ticket"] as const;
 
 /** The one tag every interest lies under. A page uses it to list a bio's interests apart from its fandoms. */
 export const interestsGroup = "Interests";
