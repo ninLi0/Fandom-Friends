@@ -10,7 +10,7 @@ Drafting keeps a person's saved bios, so they can have several and work on one b
 
 In the beta, a star marks a tag as a current favorite on that bio. The foil card shows fandom and character artwork by default; starring fandoms, characters, or pairings narrows the artwork to those favorites. All selected tags remain readable. Stars move first within each category and permit an optional personal picture; recommendation scores stay the same. A separate optional **Do Not Interact** list states public boundaries; the editor explains that these labels do not block accounts or filter recommendations. Both follow the bio's explicit Save workflow.
 
-An owner can attach one personal picture to a starred tag, up to five per bio. Illustrating validates and normalizes the images, and ownership/publication checks determine where they appear. Unstarring or removing the tag removes its picture on Save. Download PNG and Copy as text export the current preview, including unsaved edits, without saving or publishing. If linked artwork cannot be embedded, the app offers an explicit PNG fallback that retains uploaded art while omitting linked pictures. [Tag preferences](design/f5-tag-preferences-notes.md) and [picture/export validation](design/f5-pictures-export-notes.md).
+An owner can attach one personal picture to a starred tag, up to five per bio. Illustrating validates and normalizes the images, and ownership/publication checks determine where they appear. Unstarring or removing the tag removes its picture on Save. Download PNG and Copy as text export the current preview, including unsaved edits, without saving or publishing. If linked artwork cannot be embedded, the app offers an explicit PNG fallback that retains uploaded art while omitting linked pictures. See [tag preferences](design/f5-tag-preferences-notes.md) and [picture/export validation](design/f5-pictures-export-notes.md).
 
 ## Publishing and discovery
 
@@ -20,7 +20,7 @@ Search includes only bios that contain all selected tags. Synonymizing recognize
 
 ## Looking after the tag list (F5)
 
-149 popular fandoms and 1,784 main characters from Wikidata are prefilled when the server starts. A character in several fandoms is one tag, listed under each. The tag search still finds a tag when the typed name has a small typo. Moderators, named by the server's `MODERATORS` setting, fix the shared list at `/moderate`: they rename, add or remove other names, change what a tag lies under, merge, retire, and read fandom requests. An optional review with Claude reads only the tag list, never anything about people, and proposes fixes. Nothing changes until a moderator accepts a suggestion. [Moderation notes](design/f5-moderation-notes.md).
+149 popular fandoms and 1,784 main characters from Wikidata are prefilled when the server starts. A character in several fandoms is one tag, listed under each. The tag search still finds a tag when the typed name has a small typo. Moderators, named by the server's `MODERATORS` setting, fix the shared list at `/moderate`: they rename, add or remove other names, change what a tag lies under, merge, retire, and read fandom requests. An optional review with Claude reads only the tag list, never anything about people, and proposes fixes. Nothing changes until a moderator accepts a suggestion. See [moderation notes](design/f5-moderation-notes.md).
 
 ## Mutual matching and Notifications (F5)
 
@@ -29,8 +29,6 @@ The Match page uses the person's displayed bio to recommend other people who are
 Matching keeps each choice private until both people choose Interested. The top-right bell shows the unread count and opens a compact preview of up to three matches, prioritizing unread notices when opened. **View all notifications** opens the full page, which keeps read notices available to revisit. Opening the preview does not leave Match or clear Undo. A notification row or matched-card heading becomes seen after one continuous second of foreground visibility, independently for each person. Undoing Interested withdraws that choice, removes the mutual match and both notices, and removes access to its private contact methods. The undone card can be reviewed again if still available. A later mutual match has a fresh notice identity, so an old acknowledgement cannot mark it read.
 
 Turning off discovery keeps existing matches; hiding the public bio hides its card, contact details, and notice from the current view. People can optionally save up to five labeled HTTPS profile URLs and a Discord username in My bios. These belong to the account and are returned only to their owner and current mutual matches; public cards, search, and candidates contain no contact fields. A distinct “You matched!” section inside the foil card invites someone to reach out through a list of all supplied socials. The editable intro stays collapsed until requested, and an empty state explains when no contacts were added. Copying does not send a message. [Current notification/Undo decisions](design/f5-notifications-notes.md) and [contact decisions](design/f5-contacts-notes.md).
-
-The beta features have been reconciled with the teammate's latest foil card and page styling. [Integration notes](design/f5-teammate-integration-notes.md) record the decisions, including compatibility with earlier saved stars. [Latest test output](tests/results-f5-submission.txt) records 729 passing tests and no failures across 57 files. `bun run check` passes for 16 concepts with 76 advisories. Native file-picker automation remains blocked by the browser extension's file permission; server upload validation and saved rendering/export were checked separately.
 
 ## Ethical considerations
 
@@ -54,7 +52,7 @@ Users can unpublish their hosted card, clear contact methods, or delete their ac
 
 ### 5. Expressing niche interests
 
-The team's tag collection may leave out interests that matter to some fans. The proposed response is to let people suggest missing tags and describe unlisted interests in an optional personal note. In the alpha, that note is "A little about you" on each bio. Alternative names come from the team's starter list and from Wikidata, and moderators can correct them. The optional review with Claude can propose a change, but only a moderator's acceptance applies it.
+The team's tag collection may leave out interests that matter to some fans. The proposed response is to let people suggest missing tags and describe unlisted interests in an optional personal note. That note is "A little about you" on each bio. Alternative names come from the team's starter list and from Wikidata, and moderators can correct them. The optional review with Claude can propose a change, but only a moderator's acceptance applies it.
 
 ### 6. Adults and vulnerable users
 

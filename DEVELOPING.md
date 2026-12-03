@@ -39,7 +39,7 @@ bun run check
 - `tests/seed/` checks the tag list, its loader, and that every catalog picture names a real tag.
 - Host/request-gate checks cover page routes and deletion coordination; export checks cover public text and safe filenames.
 
-The following results are a historical F4 record, not verification of the current beta deployment. At the alpha (Nov 23, 2026, on a fresh clone): 440 pass, 0 fail, and `bun run check` passes for all nine concepts.
+At the alpha (Nov 23, 2026, on a fresh clone): 440 pass, 0 fail, and `bun run check` passes for all nine concepts.
 
 Checked on the deployed app (https://fandom-friends.mit-sdg.dev) the same day:
 
@@ -51,7 +51,7 @@ Checked on the deployed app (https://fandom-friends.mit-sdg.dev) the same day:
 - Search finds people by tag and by another name, leaves out the searcher, and says so when nobody matches.
 - The editor, the search page, and the public page fit a phone-width screen without sideways scrolling.
 
-The beta browser checks are documented in the dated `design/f5-*.md` notes. Saved pictures and PNG/text export were exercised, including linked-art embedding failure. Native file selection remains unverified by browser automation because of the Chrome extension's file permission. At the historical alpha deployment, a malformed address such as `/u/%` received the hosting platform's error page.
+The beta browser checks are documented in the `design/f5-*.md` notes. Saved pictures and PNG/text export were exercised, including linked-art embedding failure. At the historical alpha deployment, a malformed address such as `/u/%` received the hosting platform's error page.
 
 ## What is where
 
@@ -198,6 +198,8 @@ Edits stay in the browser's draft and live preview until **Save bio** or **Save 
 
 The **Contact details** form has its own Save and Discard actions. Its draft survives switching or saving bios, and Ctrl/Cmd+S inside that form saves only contact details. Navigation warns when either form has unsaved changes. Existing matches see saved edits or removals on their next read; automatic checks on the Match page replace the contact section without discarding the intro draft.
 
+A bio's saved name stays private; its display name and note are what other people see. Saved names must be unique, so **Save as new** gives a copy with the same name a `(copy)` suffix. A bio keeps its look until its owner changes it. Saving calls one endpoint per change; if a request fails midway, the draft stays unsaved, and the next save reads the server's current state before retrying.
+
 ## Starred tags, boundaries, and pictures
 
 Stars belong to a bio's tag placements. The foil card initially shows available fandom and character artwork. Starring a fandom, character, or pairing narrows its artwork window to those favorites. Stars also appear first within their category and carry a star marker. Interests can be starred for emphasis and personal uploads without changing the catalog-art window. Other selected tags remain visible as text. Tag membership and the approved shared-tag/shared-fandom ranking are unchanged. Do Not Interact is a separate public list in Describing: at most ten nonblank labels of 64 characters each, trimmed and deduplicated ignoring case. It does not block accounts or filter recommendations. Both features follow Save bio, Save as new, and the existing unsaved-change checks.
@@ -206,7 +208,7 @@ The canonical API/storage preference is `favorite`: `/bios/tags/favorite` accept
 
 Every starred tag in the editor has an Image button that opens one picture dialog for that tag; its "Upload your own" view attaches one uploaded picture to the tag, with up to five per bio, and there is no separate pictures panel. PNG, JPEG, and WebP input is bounded to 2 MB and 16 megapixels. Illustrating decodes and normalizes images to WebP, at most 1280 pixels and 256 KB, with metadata removed. Files remain local until Save; the API checks ownership and the starred prerequisite. Unstarring/removing a tag removes its picture on Save. Bio and account deletion clear stored pictures.
 
-The current foil renderer and its consumers share `data-bio-card`, `data-card-content`, and `data-card-identity` hooks. Match visibility tracking, integrated contacts, uploaded pictures, boundaries, and export use this combined card. [Integration notes](design/f5-teammate-integration-notes.md) record the reconciled checkpoints.
+The current foil renderer and its consumers share `data-bio-card`, `data-card-content`, and `data-card-identity` hooks. Match visibility tracking, integrated contacts, uploaded pictures, boundaries, and export use this combined card. [Integration notes](design/f5-teammate-integration-notes.md) record how the card redesign and the beta features were combined.
 
 `card-export.ts` captures only the owner's current card preview. Download PNG includes unsaved changes without saving or publishing. If linked artwork cannot be embedded because of CORS or availability, a separate **Download PNG without linked pictures** action keeps uploaded art and credits while omitting that linked art. Copy as text includes public content, stars, and boundaries; it excludes contact settings and private saved-bio names. Clipboard refusal offers selected text for manual copying.
 
@@ -226,6 +228,8 @@ Notice identity changes when a withdrawn match is formed again, while the matche
 
 An interrupted deletion can be retried with the same credentials, including after its sessions have been revoked. Draft ownership remains available until associated cleanup finishes. Bulk cleanup keeps the number of concept actions constant for larger accounts. The host drains existing requests and holds later requests while deletion runs; this gate is process-local. Multiple server processes require distributed coordination before offering the same guarantee against concurrent edits recreating deleted data.
 
+## Catalog results, artwork, and pairings
+
 Choosing a Wikidata result creates or reuses the shared tag immediately. Saving the bio attaches it to that bio. If a work is missing, **Request a fandom** records it for team review. Moderators see the requests at `/moderate`. The team can add reviewed titles to the starter vocabulary.
 
 Choose a character result to add it to the bio draft. A fandom result with a reusable Wikimedia Commons picture shows its picture and credit in the picker and on the bio card. Selecting an earlier fandom result again can add its picture to existing bios.
@@ -233,8 +237,6 @@ Choose a character result to add it to the bio draft. A fandom result with a reu
 The image picker on a starred imported fandom or character searches AniList (anime, manga, and characters, without adult works; `src/catalog/anilist.ts`) or Wikimedia Commons. It opens on AniList and moves to Wikimedia Commons when no AniList result's name is close to the tag's name. An AniList result is titled by its kind and id, such as `AniList:anime/154587`, and is credited "Picture from AniList" with a link to its page. Its selected artwork belongs to that saved bio; saving fetches the picture again by its title on the server and verifies the source, credit, and reuse metadata. It stays distinct from personal uploads, and changing it does not overwrite an uploaded picture. Catalog artwork remains saved when unstarred; personal uploads are removed on unstar as described above.
 
 Typing two character names such as `Fern Stark` suggests `Fern/Stark`. Both starter and imported characters work. Choosing a pairing creates the shared tag if needed and places it under both characters. The same tag works in discovery once the bio is saved and listed.
-
-A bio's saved name stays private; its display name and note are what other people see. Saved names must be unique, so **Save as new** gives a copy with the same name a `(copy)` suffix. A bio keeps its look until its owner changes it. Saving calls one endpoint per change; if a request fails midway, the draft stays unsaved, and the next save reads the server's current state before retrying.
 
 ## Moderators and the tag review
 
@@ -267,10 +269,8 @@ Add MongoDB and keep the suggested variable name **`MONGODB_URI`**, which is wha
 
 This app serves its pages and API from one server. The guide's two-server plain-TypeScript example does not require changing this app to run two servers.
 
-## Remaining work before F5 submission
+## Known limitations
 
-- Complete a manual native-file-picker check; automated selection is currently blocked by the browser extension's file permission. Saved rendering, server upload validation/storage, and exports were checked separately.
-- Review curated tag names and recruit testers across the available fandoms.
 - Reporting remains future work. Moderators can fix tags at `/moderate` but cannot act on people or bios. Public boundary labels do not implement blocking or reporting.
 - If hosting more than one server process, add distributed account-deletion coordination before relying on the deletion/edit exclusion guarantee.
 

@@ -16,13 +16,13 @@ Thanksgiving is November 26, so the discovery work is due the day before. This p
 
 ## Current beta progress (Dec 2)
 
-The beta includes the planned matching, starred tags, picture upload, PNG/text export, and account deletion work, plus private contacts, public Do Not Interact labels, a persistent Notifications page, prefilled fandoms, typo-tolerant tag search, a moderators page, and three more card layouts. The team's foil card and site design are kept alongside these features. [Integration decisions](design/f5-teammate-integration-notes.md).
+The beta includes the planned matching, starred tags, picture upload, PNG/text export, and account deletion work, plus private contacts, public Do Not Interact labels, a persistent Notifications page, prefilled fandoms, typo-tolerant tag search, a moderators page, and three more card layouts.
 
 | Feature | Status | Design and validation |
 | --- | --- | --- |
 | Recommendations and mutual matching | Implemented, with shared-interest explanations and both participants' Open to New Friends prerequisite | [Matching composition](design/compositions/Matching.md) |
-| Undo and notifications | One Undo control for the latest Pass or Interested; undoing interest removes the mutual match and its notices. Notifications retains read notices for current matches and owns the unread count. | [Notifications increment](design/f5-notifications-notes.md) |
-| Contact methods | Optional account-level URLs and Discord; owner and mutual-match access only | [Contact increment](design/f5-contacts-notes.md) |
+| Undo and notifications | One Undo control for the latest Pass or Interested; undoing interest removes the mutual match and its notices. Notifications retains read notices for current matches and owns the unread count. | [Notifications notes](design/f5-notifications-notes.md) |
+| Contact methods | Optional account-level URLs and Discord; owner and mutual-match access only | [Contact notes](design/f5-contacts-notes.md) |
 | Starred favorites and DNI | Per-bio favorites select catalog artwork and support personal pictures; separate public boundaries; neither changes recommendation scoring/filtering | [Tag preferences](design/f5-tag-preferences-notes.md) |
 | Personal pictures | Up to five pictures per bio, attached to starred tags; validation, normalization, persistence, cleanup, and saved rendering checked | [Pictures and export](design/f5-pictures-export-notes.md) |
 | PNG and text export | Exports the live preview. Explicit fallback omits linked artwork when embedding fails and retains uploaded art. | [Pictures and export](design/f5-pictures-export-notes.md) |
@@ -32,7 +32,7 @@ The beta includes the planned matching, starred tags, picture upload, PNG/text e
 | Moderators and the tag review | `/moderate` page for fixing tags and reading fandom requests. An optional review with Claude proposes fixes; nothing changes until a moderator accepts one. | [Moderation composition](design/compositions/Moderation.md) |
 | Card layouts | Six layouts, adding Con badge, Snapshot, and Ticket stub; shorter pages on a phone | [DEVELOPING.md](DEVELOPING.md#how-the-editor-saves) |
 
-The [latest test output](tests/results-f5-submission.txt) records 729 passing tests and no failures across 57 files. `bun run check` passes for 16 concepts with 76 advisories. Native file selection could not be automated because of the browser extension's file permission; upload validation/storage and saved picture rendering/export were checked separately.
+The [latest test output](tests/results-f5-submission.txt) records 729 passing tests and no failures across 57 files. `bun run check` passes for 16 concepts with 76 advisories.
 
 Matching owns choices, Undo receipts, and match-notice generations. Contacting owns account contact methods. Tagging owns favorite flags on placements, Describing owns public boundary labels, and Illustrating owns normalized uploaded pictures. These replace the earlier planned Featuring and Hiding concepts. Account deletion composes cleanup actions from the concepts that own the data. The current host serializes deletion against other requests within one process; a deployment with multiple processes needs distributed coordination. Three new concepts serve the moderators page: Granting (who holds a role), Approving (proposed changes waiting for a decision), and Reviewing (review runs and what each found).
 
@@ -51,10 +51,9 @@ Matching owns choices, Undo receipts, and match-notice generations. Contacting o
 
 - The tag list comes from Wikidata and is looked after by moderators, instead of a second hand-built anime and an LLM step with a teammate reviewing a file. See [Tag list](#tag-list).
 - Reporting a card is not part of the beta.
-
-## Earlier matching increments (Dec 2)
-
-The first matching commit supplied private choices, mutual matches, and recommendations. Subsequent local increments added explanations and Pass undo ([matching notes](design/f5-matching-notes.md)), account contact methods ([contact notes](design/f5-contacts-notes.md)), integrated contact sections and seen markers ([new-match notes](design/f5-new-matches-notes.md)), and the caller's matching prerequisite ([availability notes](design/f5-matching-availability-notes.md)). Their saved results describe those earlier states. The current Notifications page and Undo behavior above supersede the earlier Match navigation count and Pass-only Undo.
+- The beta is due Wed Dec 2; the alpha plan had Mon Nov 30.
+- The planned Featuring and Hiding concepts were replaced by Tagging, Matching, Describing, and Illustrating, as described above.
+- Added beyond the plan: private contacts, Do Not Interact labels, the Notifications page, typo-tolerant tag search, the moderators page, and three more card layouts.
 
 ## Progress at the alpha (Nov 23)
 

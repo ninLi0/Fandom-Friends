@@ -42,8 +42,8 @@ unsaved edits, and adds no persistence concept or publication action.
 [Account deletion](design/compositions/Accounts.md) composes independent cleanup
 actions: sessions, publication, matching, contacts, owned bio details/boundaries,
 placements/stars, looks, pictures, and drafts. Authenticating reserves the deleted
-username and removes its password verifier after cleanup completes. Retry uses
-fresh credentials while interrupted deletion is pending. The host excludes
+username and removes its password verifier after cleanup completes. Retry presents
+the same credentials again while interrupted deletion is pending. The host excludes
 concurrent edits during deletion within one process; multiple host processes
 require distributed coordination.
 
@@ -74,7 +74,7 @@ Featuring and Hiding. See [notification notes](design/f5-notifications-notes.md)
 [account-deletion notes](design/f5-account-deletion-notes.md), and
 [moderation notes](design/f5-moderation-notes.md) for reviewed choices
 and validation. [Latest test output](tests/results-f5-submission.txt) records the
-integrated checks.
+full test run.
 
 ## Alpha concepts (F4 reference)
 
@@ -91,7 +91,7 @@ sign-in. The following table and numbered descriptions record that design.
 | `Publishing` | Let a person choose which one of their items is public, and how far it travels |
 | `Describing` | Let something carry a public name and a short description, apart from the private name it is saved under |
 
-## Reused concepts
+## Reused concepts (F4 reference)
 
 Sign-in reuses two concepts and is not specified here: `Authenticating`, which keeps usernames and passwords and comes from the sync engine's message-board example, and `Sessioning`, which comes from Concept Box. Requests reach the app through the framework's own request boundary, so there is no `Requesting` concept.
 
@@ -452,7 +452,7 @@ queries
 - A bio saved before this concept existed has no public details. Other people then see its handle in place of a name.
 - The description is free text of up to 280 characters. Nothing filters what a person writes there yet; reporting a card is later work.
 
-## Essential reactions
+## Essential reactions (F4 reference)
 
 A reaction says what the app does when something happens. `Request.addTag` means a signed-in person pressed "add tag" on a page, and `respond` sends the result back to the page. The team's own actions, such as defining a tag or a template, have no reaction: the team's list is loaded when the app starts.
 

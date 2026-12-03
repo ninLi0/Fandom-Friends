@@ -2,13 +2,13 @@
 
 ## Decisions and scope
 
-The user requested a dedicated Notifications page for returning to match notices,
-including notices already read. They approved moving the unread count from Match
-to Notifications and acknowledging a notice when it becomes visible.
+We added a dedicated Notifications page for returning to match notices,
+including notices already read. We moved the unread count from Match to the
+notification bell in the header, and a notice is acknowledged when it becomes visible.
 
-The user clarified that removing a match means using the existing Undo control
-on the last choice, including Interested. This supersedes the briefly discussed
-standalone Unmatch/permanent-exclusion design. There is one Undo control, available
+Removing a match means using the existing Undo control on the last choice,
+including Interested. We chose this over a standalone Unmatch with permanent
+exclusion. There is one Undo control, available
 until another successful choice or leaving Match. Undo restores the profile for
 reconsideration. There is no separate Unmatch feature.
 
@@ -47,17 +47,14 @@ concept independence and specification agreement requirements. Tests include
 receipt ownership, repeated and concurrent choices, concurrent withdrawals,
 one-sided and mutual interest, stale receipts/notices, sharing changes, contact
 removal, and account cleanup. Fixtures use concept actions or HTTP endpoints.
-The integrated output is in [the beta test record](../tests/results-f5-beta.txt).
-Final validation: **545 tests pass, 3,262 assertions across 37 files**.
-Generation, type/specification checks, production build, and whitespace checks
-pass. The diagnostic check reports 55 advisories and no errors across 13 concepts.
+Full results: [test output](../tests/results-f5-submission.txt).
 
-Local browser checks with synthetic accounts verified:
+Browser checks with synthetic accounts verified:
 
 - Read notices persist through direct reloads of `/notifications`.
 - View match scrolls to and focuses the correct matched card.
 - Interested creates a notice; the existing Undo removes it and restores the
-  candidate, with the navigation count and arrival banner clearing too.
+  candidate, with the unread count and arrival banner clearing too.
 - Choosing Interested again creates a fresh New notice. Viewing it acknowledges
   only that participant and retains the row.
 - When the other person withdraws Interested through the fixture API, the open
@@ -67,6 +64,3 @@ These checks support informative feedback, clear navigation, and recovery from
 accidental choices. Code review also caught and fixed background-refresh/Undo and
 stale-acknowledgement races, plus a banner that could retain a removed match's name.
 Public URLs for Account and Notifications are covered by a host routing regression.
-
-Changes are locally validated. Deployment and a narrated F5 recording remain
-separate work; this record does not claim those submission requirements are done.

@@ -1,7 +1,7 @@
 # F5 account deletion — December 2
 
-The user requested account deletion and approved reserving a deleted username
-while removing the password and profile data. This is necessary because account
+We added account deletion, reserving a deleted username while removing the
+password and profile data. This is necessary because account
 identity currently is the username; reassigning that identity could attach stale
 references to a different person.
 
@@ -39,13 +39,10 @@ with the implementation rubric's specification agreement and concept boundaries,
 the testing rubric's meaningful variants, and the interaction rubric's explicit
 consequences and recoverable interruption. Fixtures use actions or HTTP calls.
 
-Focused result: 11 tests pass with 112 assertions across account concept, HTTP,
-and request-gate tests. Browser checks on a synthetic local account verified the
+Browser checks on a test account verified the
 direct Account route after reload, the read-only signed-in username, required
 password and acknowledgement, and Cancel clearing the password and checkbox.
-The final destructive action is covered by isolated HTTP fixtures; the browser
-fixture was left intact. The confirmation form uses the site's control styles,
+The final destructive action is covered by isolated HTTP fixtures. The confirmation form uses the site's control styles,
 a clear destructive button, and a 680-pixel maximum width.
 
-Full-suite validation is recorded in the increment's final output. Deployment
-and the F5 recording remain separate work.
+Full results: [test output](../tests/results-f5-submission.txt).

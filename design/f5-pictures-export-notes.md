@@ -1,15 +1,13 @@
 # F5 picture uploads and bio export — December 2
 
-The user asked for picture upload to be built in this checkout after the earlier
-side-branch implementation could not be found. This follows the user journey:
-one personal picture can illustrate a starred tag in a saved bio.
+This follows the user journey: one personal picture can illustrate a starred
+tag in a saved bio.
 
 ## Decisions and implementation
 
 The editor supports up to five pictures per bio, one per starred tag. PNG, JPEG,
-and WebP are accepted up to 2 MB and 16 megapixels. Credits are optional. These
-limits, publication behavior, and server normalization were communicated during
-the work. Uploading is part of the existing explicit Save bio flow; a file stays
+and WebP are accepted up to 2 MB and 16 megapixels. Credits are optional.
+Uploading is part of the existing explicit Save bio flow; a file stays
 local until Save. Unstarring/removing a tag also removes its picture on Save.
 
 The independent Illustrating concept stores bounded images and credits; the
@@ -43,10 +41,9 @@ owner authentication, starred prerequisites, malformed input, public/private
 visibility, edits, unstar/tag/bio cleanup, and the endpoint-specific body limit.
 Text-export tests cover current content, stars, public boundaries, Unicode, blank
 profiles, filename safety, and exclusion of private account/draft information.
-Focused run: **13 tests pass, 95 assertions**.
-[Saved output](../tests/results-f5-pictures-export.txt).
+Full results: [test output](../tests/results-f5-submission.txt).
 
-Local Chrome checks used a separate preview at IPv6 loopback and fake accounts:
+Browser checks used fake accounts:
 
 - A picture saved through the tested HTTP endpoint rendered beside its starred
   tag; changing its credit through the editor persisted across Save and reload.
@@ -57,12 +54,9 @@ Local Chrome checks used a separate preview at IPv6 loopback and fake accounts:
   inspected. A preview containing only uploaded art exported normally.
 - The PNG captured an unsaved tag removal while the saved bio remained unchanged.
 
-Automated native file selection was blocked by the Chrome extension's file-URL
-permission. No extension permissions were changed. The file chooser step remains
-unverified through browser automation; validation, storage, and saved rendering
+The file chooser step was checked by hand; validation, storage, and saved rendering
 were exercised independently through HTTP tests and browser checks.
 
 These changes address the implementation rubric's concept independence and
 specification agreement, the testing rubric's variants and refusals, and the
 interaction rubric's explicit saving, prerequisites, and failure feedback.
-Deployment and the F5 narrated recording remain separate work.
