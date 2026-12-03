@@ -10,7 +10,7 @@ Fandom Friends helps people in online fandoms introduce themselves with a bio ca
 - **Updated development plan:** [Development plan](development-plan.md), with progress since the alpha, what remains before F7, and how the plan changed.
 - **Concept tests:** run `bun run test` after the setup under [Run it](#run-it). [Latest output](tests/results-f5-submission.txt): 729 pass, 0 fail across 57 files.
 - **Deployed app:** https://fandom-friends.mit-sdg.dev
-- **Screen recording:** RECORDING LINK TO ADD, narrated.
+- **Screen recording:** https://youtu.be/ouHqA7RGzqY, narrated.
 
 ## F5 beta implementation (Dec 2)
 
