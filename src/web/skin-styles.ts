@@ -8,24 +8,25 @@
  *
  * The card is the one bold thing on a page, so everything here stays quiet: white panels on a page tinted faintly
  * with one accent. The accent follows the card in the editor's preview (client.ts passes on a color the person
- * picked themself), and is the Ocean accent anywhere else. Every accent has at least 4.5:1 contrast against white. Nothing here styles the card itself.
+ * picked themself), and is the app's original blue anywhere else, with the original red-orange beside it in the logo. An Ocean card keeps that blue.
+ * Every accent has at least 4.5:1 contrast against white. Nothing here styles the card itself.
  */
 export const skinStyles = `
 /* The colors and the typeface, set once. Everything below reads these. */
 body {
-  --ff-accent: #2A7396;
-  --ff-ink: #221E2B;
-  --ff-muted: #6A6475;
+  --ff-accent: #234EE8;
+  --ff-ink: #18203B;
+  --ff-muted: #657087;
   --ff-font: 'Bricolage Grotesque', -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   /* Accent-colored text, a little deeper so it also reads on a tinted surface. */
   --ff-accent-ink: color-mix(in srgb, var(--ff-accent) 88%, #000);
   --ff-accent-deep: color-mix(in srgb, var(--ff-accent) 85%, #000);
-  --ff-page: color-mix(in srgb, var(--ff-accent) 5%, #fbfaf8);
+  --ff-page: color-mix(in srgb, var(--ff-accent) 4%, #fff);
   --ff-tint: color-mix(in srgb, var(--ff-accent) 9%, #fff);
   --ff-hover: color-mix(in srgb, var(--ff-accent) 12%, #fff);
   --ff-shape: color-mix(in srgb, var(--ff-accent) 30%, #fff);
-  --ff-line: color-mix(in srgb, var(--ff-accent) 14%, #e8e4e0);
-  --ff-line-strong: color-mix(in srgb, var(--ff-accent) 22%, #d2cdd0);
+  --ff-line: color-mix(in srgb, var(--ff-accent) 14%, #e6e8f0);
+  --ff-line-strong: color-mix(in srgb, var(--ff-accent) 22%, #d0d4e0);
   --ff-line-hover: color-mix(in srgb, var(--ff-accent) 50%, #fff);
   font-family: var(--ff-font); color: var(--ff-ink);
 }
@@ -41,7 +42,7 @@ body, body:has(.editor-page), body:has(.sign-in-page), body:has(.search-page) { 
 /* The top bar. */
 #bar { border-bottom-color: var(--ff-line); font-family: var(--ff-font); color: var(--ff-ink); }
 #bar .brand { color: var(--ff-ink); letter-spacing: -.03em; }
-#bar .brand::before { background: var(--ff-accent); box-shadow: 5px 5px 0 var(--ff-shape); }
+#bar .brand::before { background: var(--ff-accent); box-shadow: 5px 5px 0 #ED513D; }
 #bar .site-nav a { color: var(--ff-muted); font-weight: 600; }
 #bar .site-nav a:hover { background: var(--ff-hover); color: var(--ff-accent-ink); }
 #bar .site-nav a[aria-current="page"] { background: #fff; box-shadow: inset 0 0 0 1px var(--ff-line); color: var(--ff-accent-ink); font-weight: 700; }
