@@ -51,8 +51,7 @@ export const cardStyles = `
   background: linear-gradient(115deg, transparent 22%, rgba(255, 255, 255, .75) 38%, rgba(255, 170, 220, .6) 45%, rgba(160, 225, 255, .6) 52%, rgba(190, 255, 220, .55) 58%, rgba(255, 255, 255, .7) 64%, transparent 80%);
   background-size: 260% 260%; background-position: 12% 12%; }
 
-.fan-card .fc-top { display: flex; justify-content: space-between; align-items: center; gap: .5em; padding: .15em .3em 0; font-size: max(.68em, 10.5px); color: var(--fc-soft); }
-.fan-card .fc-top span { display: inline-flex; align-items: center; gap: .35em; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fan-card .fc-top { text-align: right; padding: .15em .3em 0; font-size: max(.68em, 10.5px); color: var(--fc-soft); }
 .fan-card .fc-ico { width: 1em; height: 1em; flex: none; fill: var(--fc-f3); }
 
 /* The window: the card's pictures, or the edition's foil art when it has none. */

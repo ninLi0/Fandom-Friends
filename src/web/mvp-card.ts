@@ -66,7 +66,7 @@ export function renderCard(card: Pick<PublicCard, 'displayName' | 'note' | 'tagI
   const note = String(card.note ?? '').replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
   const pictures = renderCardPictures(pictured, edition, quiet ? 'minimal' : side ? 'columns' : 'poster');
   return `<article class="fan-card" data-layout="${e(layout)}" data-font="${e(card.look.font)}" data-palette="${e(edition)}"${customStyle} aria-label="${e(card.displayName || 'Your')} bio card"><div class="fc-face"><div class="fc-paper">
-    <div class="fc-top"><span>${icon(sparkle)}${e(edition)} edition</span><span>Fandom Friends</span></div>
+    <div class="fc-top">Fandom Friends</div>
     ${pictures.window}
     <div class="fc-head"><h2 class="fc-name" style="--fc-ns:${nameSize(name)}"><span>${e(name)}</span>${icon(sparkle)}</h2>
       ${handle && name !== `@${handle}` ? `<p class="fc-handle">@${e(handle)}</p>` : ''}

@@ -45,19 +45,11 @@ const view = document.querySelector<HTMLElement>("#view")!;
 document.head.append(h("style", { textContent: editorStyles }));
 // The top bar, the status line, and the sign-in and search pages share one stylesheet, in the editor's look.
 document.head.append(h("style", { textContent: siteStyles }));
-// The skin restyles those pages to match the card: its typeface, a warm ink, and an accent that follows the card's edition.
+// Shared typography and controls use the app's palette.
 document.head.append(h("style", { textContent: skinStyles }));
 // The card has its own stylesheet, after the others. Its pictures leave the card when they fail to load.
 document.head.append(h("style", { textContent: cardStyles }));
 hideBrokenCardPictures();
-// The skin's accent follows the card in the editor's preview. skin-styles.ts does this for a named edition;
-// a color the person picked themself is read from the card here, in the readable shade the card itself uses.
-new MutationObserver(() => {
-  const card = view.querySelector<HTMLElement>("#card-preview .fan-card[data-custom-color]");
-  const accent = card?.style.getPropertyValue("--card-accent").trim();
-  if (accent) document.body.style.setProperty("--ff-accent", accent);
-  else document.body.style.removeProperty("--ff-accent");
-}).observe(view, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "data-custom-color"] });
 
 /** The signed-in person's username, or null. Undefined until the first check answers. */
 let username: string | null | undefined;

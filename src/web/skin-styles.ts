@@ -1,50 +1,30 @@
-/**
- * The skin: the look of the pages around a bio card (the top bar, the status line, the editor, sign-in, search, and match),
- * so they match the card instead of competing with it.
- *
- * It only overrides. editor-styles.ts and site-styles.ts still lay the pages out; this file, added after them in
- * client.ts, changes their typeface, ink, and colors, and redraws a few small pieces (the chosen-tag pills, the layout
- * thumbnails). Removing its import in client.ts returns the pages to their earlier look.
- *
- * The card is the one bold thing on a page, so everything here stays quiet: white panels on a page tinted faintly
- * with one accent. The accent follows the card in the editor's preview (client.ts passes on a color the person
- * picked themself), and is the Ocean accent anywhere else. Every accent has at least 4.5:1 contrast against white. Nothing here styles the card itself.
- */
+/** Shared page typography and controls. Bio card palettes are scoped to the card in card-styles.ts. */
 export const skinStyles = `
 /* The colors and the typeface, set once. Everything below reads these. */
 body {
-  --ff-accent: #2A7396;
-  --ff-ink: #221E2B;
-  --ff-muted: #6A6475;
+  --ff-accent: #234ee8;
+  --ff-ink: #18203b;
+  --ff-muted: #657087;
   --ff-font: 'Bricolage Grotesque', -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-  /* Accent-colored text, a little deeper so it also reads on a tinted surface. */
-  --ff-accent-ink: color-mix(in srgb, var(--ff-accent) 88%, #000);
-  --ff-accent-deep: color-mix(in srgb, var(--ff-accent) 85%, #000);
-  --ff-page: color-mix(in srgb, var(--ff-accent) 5%, #fbfaf8);
-  --ff-tint: color-mix(in srgb, var(--ff-accent) 9%, #fff);
-  --ff-hover: color-mix(in srgb, var(--ff-accent) 12%, #fff);
+  --ff-accent-ink: #2548b2;
+  --ff-accent-deep: #193bc0;
+  --ff-page: #f6f7fb;
+  --ff-tint: #eef1fc;
+  --ff-hover: #eaf0ff;
   --ff-shape: color-mix(in srgb, var(--ff-accent) 30%, #fff);
-  --ff-line: color-mix(in srgb, var(--ff-accent) 14%, #e8e4e0);
-  --ff-line-strong: color-mix(in srgb, var(--ff-accent) 22%, #d2cdd0);
-  --ff-line-hover: color-mix(in srgb, var(--ff-accent) 50%, #fff);
+  --ff-line: #dfe3ef;
+  --ff-line-strong: #cfd6e6;
+  --ff-line-hover: #abb6d2;
   font-family: var(--ff-font); color: var(--ff-ink);
 }
-/* The accent follows the edition of the card being edited. */
-body:has(#card-preview .fan-card[data-palette="Sunset"]) { --ff-accent: #B8452C; }
-body:has(#card-preview .fan-card[data-palette="Forest"]) { --ff-accent: #2F7A55; }
-body:has(#card-preview .fan-card[data-palette="Sakura"]) { --ff-accent: #B8336F; }
-body:has(#card-preview .fan-card[data-palette="Parchment"]) { --ff-accent: #8A5A14; }
-body:has(#card-preview .fan-card[data-palette="Midnight"]) { --ff-accent: #45448A; }
 body, body:has(.editor-page), body:has(.sign-in-page), body:has(.search-page) { background: var(--ff-page); }
 #bar ::selection, #status::selection, .editor-page ::selection, .tag-picker ::selection, .sign-in-page ::selection, .search-page ::selection { background: color-mix(in srgb, var(--ff-accent) 24%, #fff); color: var(--ff-ink); }
 
 /* The top bar. */
 #bar { border-bottom-color: var(--ff-line); font-family: var(--ff-font); color: var(--ff-ink); }
 #bar .brand { color: var(--ff-ink); letter-spacing: -.03em; }
-#bar .brand::before { background: var(--ff-accent); box-shadow: 5px 5px 0 var(--ff-shape); }
-#bar .site-nav a { color: var(--ff-muted); font-weight: 600; }
-#bar .site-nav a:hover { background: var(--ff-hover); color: var(--ff-accent-ink); }
-#bar .site-nav a[aria-current="page"] { background: #fff; box-shadow: inset 0 0 0 1px var(--ff-line); color: var(--ff-accent-ink); font-weight: 700; }
+#bar .site-nav a { font-weight: 600; }
+#bar .site-nav a[aria-current="page"] { box-shadow: inset 0 0 0 1px var(--ff-line); }
 #bar .account { color: var(--ff-muted); }
 #bar .account button { border-color: var(--ff-line-strong); color: var(--ff-ink); font-weight: 600; }
 #bar .account button:hover { border-color: var(--ff-line-hover); background: #fff; color: var(--ff-ink); }
@@ -76,17 +56,8 @@ body > #status[role="status"]:not(:empty) { margin-top: 12px; padding: 10px 14px
 .editor-page .button.ghost, .tag-picker .button.ghost { color: var(--ff-muted); }
 .editor-page .button.ghost:hover, .tag-picker .button.ghost:hover { background: var(--ff-hover); color: var(--ff-accent-ink); }
 .editor-page .input, .tag-picker .input, .editor-page .textarea, .tag-picker .textarea, .editor-page .select, .tag-picker .select { border-color: var(--ff-line-strong); }
-.editor-page .input::placeholder, .tag-picker .input::placeholder, .editor-page .textarea::placeholder, .tag-picker .textarea::placeholder { color: #77717F; }
 .editor-page .input:hover, .tag-picker .input:hover, .editor-page .textarea:hover, .tag-picker .textarea:hover { border-color: var(--ff-line-hover); }
 .editor-page .input:focus, .tag-picker .input:focus, .editor-page .textarea:focus, .tag-picker .textarea:focus, .editor-page .select:focus, .tag-picker .select:focus { border-color: var(--ff-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ff-accent) 14%, transparent); }
-
-/* The saved-bio tabs. */
-.editor-page .bio-tab { background: color-mix(in srgb, var(--ff-accent) 9%, #f2efec); color: #57515F; }
-.editor-page .bio-tab:hover { background: var(--ff-hover); color: var(--ff-accent-ink); }
-.editor-page .bio-tab.active { box-shadow: inset 0 2px 0 var(--ff-accent); background: #fff; color: var(--ff-accent-ink); }
-.editor-page .bio-tab.published .bio-status { color: #1E6A52; }
-.editor-page .new-bio-tab { color: var(--ff-accent-ink); }
-.editor-page .new-bio-tab:hover { background: var(--ff-hover); border-color: var(--ff-line); }
 
 /* Suggested tags. */
 .tag-picker .tag-option:hover, .tag-picker .tag-option:focus-visible { background: var(--ff-tint); }
@@ -94,16 +65,11 @@ body > #status[role="status"]:not(:empty) { margin-top: 12px; padding: 10px 14px
 
 /* Chosen tags share the card's group titles and pill styling. */
 .editor-page .tag-group-label { margin-bottom: 0; color: var(--ff-muted); font-size: 13px; font-weight: 600; letter-spacing: 0; line-height: 1.4; text-transform: none; }
-.editor-page .tag-chip, .editor-page .tag-chip.character, .editor-page .tag-chip.pairing, .editor-page .tag-chip.interest { max-width: 100%; min-height: 34px; gap: 6px; padding: 2px 2px 2px 12px; border: 1px solid var(--ff-line-strong); border-radius: 999px; background: #fff; color: var(--ff-ink); font-size: 14px; font-weight: 550; line-height: 1.3; }
+.editor-page .tag-chip { min-height: 34px; gap: 6px; padding: 2px 2px 2px 12px; border-radius: 999px; font-size: 14px; font-weight: 550; line-height: 1.3; }
 .editor-page .tag-chip-name { min-width: 0; overflow-wrap: anywhere; }
-.editor-page :is(.tag-favorite, .tag-remove) { flex: none; width: 28px; height: 28px; border-radius: 50%; color: var(--ff-muted); opacity: 1; font-size: 18px; }
-.editor-page :is(.tag-favorite, .tag-remove):hover { background: var(--ff-hover); color: var(--ff-ink); }
-.editor-page .tag-artwork { border-radius: 999px; background: var(--ff-tint); color: var(--ff-accent-ink); }
-.editor-page .tag-artwork:hover { background: var(--ff-hover); }
-/* A starred tag shows its pictures on the card: its star is filled and takes the accent. */
+.editor-page :is(.tag-favorite, .tag-remove) { flex: none; width: 28px; height: 28px; border-radius: 50%; font-size: 18px; }
+.editor-page .tag-artwork { border-radius: 999px; }
 .editor-page .tag-favorite { margin-right: -4px; font-size: 16px; }
-.editor-page .tag-favorite[aria-pressed="true"] { background: none; color: var(--ff-accent); }
-.editor-page .tag-favorite[aria-pressed="true"]:hover { background: var(--ff-hover); }
 /* The focus ring hugs the round button, so it stays inside the pill instead of covering the name. */
 .editor-page :is(.tag-favorite, .tag-remove):focus-visible, .search-page .tags li button:focus-visible { outline-offset: 0; }
 
@@ -143,13 +109,11 @@ body > #status[role="status"]:not(:empty) { margin-top: 12px; padding: 10px 14px
 /* Sharing. */
 .editor-page .public-link { background: var(--ff-page); border-color: var(--ff-line); color: var(--ff-muted); }
 .editor-page .notice { border-color: var(--ff-line); background: var(--ff-tint); color: var(--ff-ink); }
-.editor-page .switch-track { background: #928C9C; }
 .editor-page .switch input:checked + .switch-track { background: var(--ff-accent); }
 .editor-page .switch input:focus-visible + .switch-track { outline-color: var(--ff-accent); }
 .editor-page .empty-state { border-color: var(--ff-line-strong); }
 .editor-page .spinner { border-color: var(--ff-line); border-top-color: var(--ff-accent); }
 .mvp-editor-toast { font-family: var(--ff-font); }
-.mvp-editor-toast .toast { border-color: #3A3445; background: var(--ff-ink); box-shadow: 0 10px 40px rgba(34, 30, 43, .18); }
 
 /* Sign in and search. */
 .sign-in-page, .search-page { font-family: var(--ff-font); color: var(--ff-ink); }
@@ -164,9 +128,8 @@ body > #status[role="status"]:not(:empty) { margin-top: 12px; padding: 10px 14px
 .sign-in-page input { border-color: var(--ff-line-strong); color: var(--ff-ink); }
 .sign-in-page input:hover { border-color: var(--ff-line-hover); }
 .sign-in-page input:focus { border-color: var(--ff-accent); }
-.search-page .tags li { min-height: 34px; padding: 2px 2px 2px 12px; border-color: var(--ff-line-strong); border-radius: 999px; background: #fff; color: var(--ff-ink); font-size: 14px; font-weight: 550; line-height: 1.3; }
-.search-page .tags li button { width: 28px; height: 28px; padding: 0; border-radius: 50%; color: var(--ff-muted); font-size: 18px; line-height: 1; }
-.search-page .tags li button:hover { background: var(--ff-hover); color: var(--ff-ink); }
+.search-page .tags li { min-height: 34px; padding: 2px 2px 2px 12px; border-radius: 999px; font-size: 14px; font-weight: 550; line-height: 1.3; }
+.search-page .tags li button { width: 28px; height: 28px; padding: 0; border-radius: 50%; font-size: 18px; line-height: 1; }
 .search-page .results > p { border-color: var(--ff-line-strong); color: var(--ff-muted); }
 /* A result's card is covered by one link to that person's bio. The link follows the card's rounded corners, and
    the picture credits stay clickable above it. */
@@ -186,7 +149,4 @@ body > #status[role="status"]:not(:empty) { margin-top: 12px; padding: 10px 14px
 /* The public page of one handle: the card on its own, with room above and below it. */
 #view > section:has(> .fan-card) { padding: 28px 0 64px; }
 
-@media (prefers-reduced-motion: no-preference) {
-  body { transition: background-color .25s ease; }
-}
 `;
