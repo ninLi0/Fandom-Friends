@@ -107,7 +107,6 @@ export function renderCard(card: Pick<PublicCard, 'displayName' | 'note' | 'tagI
     `<li class="fc-tag">${e(label)}${separator(index, labels.length)}</li>`
   ).join('')}</ul></section>` : '';
   return `<article class="fan-card" data-bio-card data-layout="${e(layout)}" data-font="${e(card.look.font)}" data-palette="${e(edition)}"${customStyle} aria-label="${e(card.displayName || 'Your')} bio card"><div class="fc-face"><div class="fc-paper" data-card-content>
-    <div class="fc-top"><span>Fandom Friends</span></div>
     ${pictures.window}
     <div class="fc-head" data-card-identity><h2 class="fc-name" style="--fc-ns:${nameSize(name)}"><span>${e(name)}</span>${icon(sparkle)}</h2>
       ${handle && name !== `@${handle}` ? `<p class="fc-handle">@${e(handle)}</p>` : ''}

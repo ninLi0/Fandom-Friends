@@ -4,6 +4,7 @@
  */
 import { api, reason, refused, type Suggestion } from "../api.ts";
 import { drawCard } from "../card.ts";
+import { stackCards } from "../card-gallery.ts";
 import { button, fill, h } from "../dom.ts";
 import type { Page } from "../client.ts";
 import { tagPicker } from "../tag-picker.ts";
@@ -16,6 +17,7 @@ export const searchPage: Page = ({ say, go, onLeave }) => {
   const chips = h("ul", { className: "tags", ariaLabel: "Selected tags", hidden: true });
   const count = h("p", { className: "search-result-count", role: "status" });
   const results = h("div", { className: "results" });
+  onLeave(stackCards(results));
 
   async function search() {
     const requested = ++latestSearch;

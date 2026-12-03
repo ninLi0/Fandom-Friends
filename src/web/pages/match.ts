@@ -1,5 +1,6 @@
 import { api, codeOf, reason, refused } from "../api.ts";
 import { drawCard } from "../card.ts";
+import { stackCards } from "../card-gallery.ts";
 import type { Page } from "../client.ts";
 import { button, fill, h } from "../dom.ts";
 import { introMessage, matchReasons } from "../match-presentation.ts";
@@ -11,6 +12,8 @@ export const matchPage: Page = ({ say, go, onLeave }) => {
   const candidate = h("div", { className: "match-candidate" }, h("p", {}, "Loading cards…"));
   const matches = h("div", { className: "results" });
   const newMatches = h("div", { className: "results" });
+  onLeave(stackCards(matches));
+  onLeave(stackCards(newMatches));
   const newHeading = h("h2", { textContent: "New matches", tabIndex: -1 });
   const newGroup = h("section", { className: "match-new-group", id: "new-matches", hidden: true }, newHeading, newMatches);
   const availability = h("div", { className: "match-availability", hidden: true });

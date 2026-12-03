@@ -147,7 +147,8 @@ body:has(.sign-in-page) > #status, body:has(.search-page) > #status { width: min
 .search-page .tags li button:hover { background: #dfe6ff; }
 .search-page .search-result-count { margin: 20px 0 10px; font-size: 14px; line-height: 1.5; color: #657087; }
 .search-page .search-result-count:empty { margin: 0; }
-.search-page .results { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 32px 24px; align-items: start; }
+.search-page .results { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 24px; align-items: start; }
+.search-page .results.masonry > .result { position: absolute; width: var(--card-width); inset-inline-start: var(--card-left); top: var(--card-top); }
 .search-page .result { display: grid; gap: 12px; min-width: 0; }
 .search-page .result .bio-page-link { position: absolute; inset: 0; z-index: 2; border-radius: inherit; cursor: pointer; }
 .search-page .result .bio-page-link:focus-visible { outline: 3px solid #809aff; outline-offset: -4px; }
