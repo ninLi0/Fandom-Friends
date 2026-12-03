@@ -5,7 +5,7 @@ import { concepts } from "../concepts.ts";
 import { accountDeletedOutput } from "./account-validators.ts";
 import { credentialsInput } from "./validators.ts";
 
-const { Authenticating, Sessioning, Publishing, Drafting, Describing, Tagging, Templating, Contacting, Matching, Illustrating } = concepts;
+const { Authenticating, Sessioning, Publishing, Drafting, Describing, Tagging, Templating, Contacting, Matching, Illustrating, Granting } = concepts;
 
 /**
  * Fresh credentials are the authority, including on a retry after session revocation.
@@ -19,6 +19,7 @@ const Delete = endpoint(
     .then(Sessioning.endAll({ subject: account }).responds({}))
     .then(Publishing.forget({ user: account }).responds({}))
     .then(Matching.forget({ user: account }).responds({}))
+    .then(Granting.forget({ user: account }).responds({}))
     .then(Contacting.set({ owner: account, links: [], discord: "" }).responds({}))
     .then(where(Drafting._ownedItems({ owner: account }).is({ items }))
       .then(Describing.clearItems({ items }).responds({}))

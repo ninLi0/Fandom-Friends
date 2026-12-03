@@ -17,6 +17,7 @@ import { accountPage } from "./pages/account.ts";
 import { notificationsPage } from "./pages/notifications.ts";
 import { editorPage } from "./pages/editor.ts";
 import { matchPage } from "./pages/match.ts";
+import { isModerator, moderatePage } from "./pages/moderate.ts";
 import { publicCardPage } from "./pages/public-card.ts";
 import { searchPage } from "./pages/search.ts";
 import { signInPage } from "./pages/sign-in.ts";
@@ -83,6 +84,8 @@ new MutationObserver(() => {
 
 /** The signed-in person's username, or null. Undefined until the first check answers. */
 let username: string | null | undefined;
+/** Whether the signed-in person is a moderator, which adds Moderate tags to the account menu. */
+let moderator = false;
 let mayLeave = () => true;
 let cleanups: (() => void)[] = [];
 let historyPosition = typeof history.state?.ffPosition === "number" ? history.state.ffPosition as number : 0;
@@ -128,6 +131,17 @@ function canKeepMatch(destination: URL): boolean {
 function signedIn(name: string) {
   username = name;
   show();
+  void checkModerator();
+}
+
+/** Shows the moderators' link to a moderator. The page checks again, and the server refuses anyone else. */
+async function checkModerator() {
+  const name = username;
+  const answer = name ? await isModerator() : false;
+  if (username !== name || answer === moderator) return;
+  moderator = answer;
+  disposeHeader?.();
+  drawBar();
 }
 
 function link(label: string, path: string) {
@@ -141,7 +155,7 @@ function link(label: string, path: string) {
 }
 
 function drawBar() {
-  const actions = username ? headerActions({ username, go, signOut }) : undefined;
+  const actions = username ? headerActions({ username, go, signOut, moderator }) : undefined;
   disposeHeader = actions?.dispose;
   fill(
     bar,
@@ -160,6 +174,7 @@ async function signOut() {
     const result = await api.auth["sign-out"]({});
     if (refused(result) && result.error !== "UNAUTHORIZED") return say(reason(result));
     username = null;
+    moderator = false;
     navigate("/");
   } finally {
     signingOut = false;
@@ -188,6 +203,7 @@ function pageFor(path: string): Page {
   if (!username) return signInPage;
   if (path === "/notifications") return notificationsPage;
   if (path === "/match") return matchPage;
+  if (path === "/moderate") return moderatePage;
   return path === "/search" ? searchPage : editorPage;
 }
 
@@ -199,6 +215,7 @@ function titleFor(path: string): string {
   if (!username) return "Fandom Friends";
   if (path === "/notifications") return "Notifications · Fandom Friends";
   if (path === "/match") return "Match · Fandom Friends";
+  if (path === "/moderate") return "Moderate · Fandom Friends";
   return path === "/search" ? "Find friends · Fandom Friends" : "My bios · Fandom Friends";
 }
 
@@ -237,6 +254,8 @@ addEventListener("popstate", (event: PopStateEvent) => {
   show();
 });
 
-const current = await api.auth.current({});
+// Asked together, so a moderator's menu is right on the first draw without an extra wait.
+const [current, moderatorNow] = await Promise.all([api.auth.current({}), isModerator()]);
 username = refused(current) ? null : current.username;
+moderator = Boolean(username) && moderatorNow;
 show();

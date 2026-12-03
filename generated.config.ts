@@ -31,6 +31,7 @@ export default {
       new URL("./design/compositions/Contacts.md", import.meta.url),
       new URL("./design/compositions/Accounts.md", import.meta.url),
       new URL("./design/compositions/Pictures.md", import.meta.url),
+      new URL("./design/compositions/Moderation.md", import.meta.url),
     ],
   },
 };

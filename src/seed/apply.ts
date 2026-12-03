@@ -3,6 +3,8 @@
  * changes nothing that is already there, so tags a person already put on a bio keep their identity.
  */
 import type { Instances } from "../assembly.ts";
+import { grouping } from "../concepts/Grouping/registry.ts";
+import { synonymizing } from "../concepts/Synonymizing/registry.ts";
 import type { Tag } from "../concepts/Tagging/Tagging.ts";
 import { tags as starterTags, templates as starterTemplates, type SeedTag, type SeedTemplate } from "./vocabulary.ts";
 
@@ -81,10 +83,40 @@ function checkList(tags: readonly SeedTag[], templates: readonly SeedTemplate[])
   }
 }
 
+/** A link or placement from the list that the concepts refused, so the loader left it out. */
+export interface SeedSkip {
+  /** What the list asked for, such as `"Fern" under "Frieren"`. */
+  readonly change: string;
+  /** The concept's own sentence for the refusal. */
+  readonly reason: string;
+}
+
+/** Every refusal Synonymizing and Grouping declare. Anything else, such as a lost database, still stops the load. */
+const refusals = [...Object.values(synonymizing.refusals ?? {}), ...Object.values(grouping.refusals ?? {})];
+
+/**
+ * Runs one link or placement. Moderators change the list after it is loaded (merge a starter tag, remove one of
+ * its other names, turn a placement around), so the list can ask for a link or placement the concepts now
+ * refuse. That one is skipped and reported, and the server still starts.
+ */
+async function unlessRefused(change: string, action: () => PromiseLike<unknown>, skipped: (skip: SeedSkip) => void): Promise<boolean> {
+  try {
+    await action();
+    return true;
+  } catch (error) {
+    if (!refusals.some((refusal) => error instanceof refusal)) throw error;
+    skipped({ change, reason: (error as Error).message });
+    return false;
+  }
+}
+
+const warn = ({ change, reason }: SeedSkip) => console.warn(`Vocabulary: skipped ${change}: ${reason}`);
+
 export async function seedVocabulary(
   { Tagging, Synonymizing, Grouping, Templating }: VocabularyConcepts,
   tags: readonly SeedTag[] = starterTags,
   templates: readonly SeedTemplate[] = starterTemplates,
+  skipped: (skip: SeedSkip) => void = warn,
 ): Promise<SeedReport> {
   checkList(tags, templates);
   const report = { tagsDefined: 0, namesLinked: 0, placementsMade: 0, templatesDefined: 0 };
@@ -108,8 +140,9 @@ export async function seedVocabulary(
       const item = tagCalled(other);
       const { canonical } = await Synonymizing._canonical({ item });
       if (canonical !== item) continue;
-      await Synonymizing.link({ item, canonical: tagCalled(name) });
-      report.namesLinked += 1;
+      const linked = await unlessRefused(`"${other}" as another name of "${name}"`,
+        () => Synonymizing.link({ item, canonical: tagCalled(name) }), skipped);
+      if (linked) report.namesLinked += 1;
     }
   }
 
@@ -120,8 +153,8 @@ export async function seedVocabulary(
     for (const parentName of under) {
       const parent = tagCalled(parentName);
       if (placed.has(parent)) continue;
-      await Grouping.place({ item, parent });
-      report.placementsMade += 1;
+      const made = await unlessRefused(`"${name}" under "${parentName}"`, () => Grouping.place({ item, parent }), skipped);
+      if (made) report.placementsMade += 1;
     }
   }
 

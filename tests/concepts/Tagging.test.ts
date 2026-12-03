@@ -245,3 +245,25 @@ describe("Tagging storage", () => {
     expect(await posts._suggest({ text: "" })).toEqual([]);
   });
 });
+
+describe("catalog characters", () => {
+  test("defining an existing character with another parent returns its first parent, then the new one", async () => {
+    const concept = tagging();
+    const lotr = "source:wikidata:Q15228" as Tag;
+    const hobbit = "source:wikidata:Q74287" as Tag;
+    const gandalf = { source: "wikidata-character:Q177499", name: "Gandalf", aliases: ["Mithrandir"], qualifier: "character" };
+    const first = await concept.defineCharacter({ ...gandalf, parent: lotr });
+    expect(first.parents).toEqual([lotr]);
+    expect(first.parent).toBe(lotr);
+    // `parent` names the fandom the character was defined through this time, or the first one when none was given.
+    expect(await concept.defineCharacter({ ...gandalf, parent: hobbit })).toEqual({ tag: first.tag, parents: [lotr, hobbit], parent: hobbit });
+    expect(await concept.defineCharacter({ ...gandalf, parent: lotr })).toEqual({ tag: first.tag, parents: [lotr], parent: lotr });
+    expect(await concept.defineCharacter({ ...gandalf, parent: null })).toEqual({ tag: first.tag, parents: [lotr], parent: lotr });
+    // The stored first parent is unchanged, so publishing still names it.
+    expect((await concept.publishCharacter({ tag: first.tag })).parent).toBe(lotr);
+
+    const bilbo = { source: "wikidata-character:Q185737", name: "Bilbo Baggins", aliases: [], qualifier: "character" };
+    expect(await concept.defineCharacter({ ...bilbo })).toMatchObject({ parents: [], parent: null });
+    expect((await concept.defineCharacter({ ...bilbo, parent: hobbit })).parents).toEqual([hobbit]);
+  });
+});

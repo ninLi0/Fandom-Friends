@@ -615,12 +615,12 @@ export type FandomFriendsWire = {
       "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["use"]>[0], ["session"]>>;
     };
     output: {
-      "fandomTag": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["publishCharacter"]>>, ["parent"]>>;
+      "fandomTag": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["defineCharacter"]>>, ["parent"]>>;
       "tag": {
-        "main": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["publishCharacter"]>[0], ["tag"]>>;
+        "main": Jsonify<AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["publishCharacter"]>[0], ["tag"]>, AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["defineCharacter"]>>, ["tag"]>]>>;
         "mainName": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["publishCharacter"]>>, ["name"]>>;
         "name": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["publishCharacter"]>>, ["name"]>>;
-        "tag": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["publishCharacter"]>[0], ["tag"]>>;
+        "tag": Jsonify<AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["publishCharacter"]>[0], ["tag"]>, AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["defineCharacter"]>>, ["tag"]>]>>;
       };
     };
     error: { error: AppWideError | "CHARACTER_FANDOM_NOT_FOUND" | "CHARACTER_NOT_FOUND" | "GROUP_CYCLE" | "GROUP_SAME_ITEM" | "INVALID_INPUT" | "NOT_SIGNED_IN" | "TAG_NOT_FOUND" };
@@ -670,6 +670,7 @@ export type FandomFriendsWire = {
   "/fandoms/pictures/search": {
     input: {
       "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["use"]>[0], ["session"]>>;
+      "source"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["FandomCataloging"]["searchPictures"]>[0], ["source"]>>;
       "text": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["FandomCataloging"]["searchPictures"]>[0], ["text"]>>;
     };
     output: {
@@ -835,6 +836,221 @@ export type FandomFriendsWire = {
       }[];
     };
     error: { error: AppWideError | "INVALID_INPUT" | "NOT_SIGNED_IN" };
+  };
+  "/moderation/requests/handle": {
+    input: {
+      "request": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["FandomCataloging"]["handle"]>[0], ["request"]>>;
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["use"]>[0], ["session"]>>;
+    };
+    output: {
+      "request": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["FandomCataloging"]["handle"]>[0], ["request"]>>;
+    };
+    error: { error: AppWideError | "INVALID_INPUT" | "NOT_SIGNED_IN" | "REQUEST_NOT_FOUND" | "ROLE_REQUIRED" };
+  };
+  "/moderation/requests/list": {
+    input: {
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["use"]>[0], ["session"]>>;
+    };
+    output: {
+      "requests": {
+        "name": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["FandomCataloging"]["_pending"]>>>, ["name"]>>;
+        "request": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["FandomCataloging"]["_pending"]>>>, ["request"]>>;
+        "requestedAt": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["FandomCataloging"]["_pending"]>>>, ["requestedAt"]>>;
+      }[];
+    };
+    error: { error: AppWideError | "INVALID_INPUT" | "NOT_SIGNED_IN" | "ROLE_REQUIRED" };
+  };
+  "/moderation/review": {
+    input: {
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["use"]>[0], ["session"]>>;
+    };
+    output: {
+      "run": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Reviewing"]["start"]>>, ["run"]>>;
+    };
+    error: { error: AppWideError | "INVALID_INPUT" | "NOT_SIGNED_IN" | "REVIEWER_NOT_CONFIGURED" | "REVIEW_RUNNING" | "ROLE_REQUIRED" };
+  };
+  "/moderation/status": {
+    input: {
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["use"]>[0], ["session"]>>;
+    };
+    output: {
+      "moderator": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Granting"]["_holds"]>>>, ["held"]>>;
+    };
+    error: { error: AppWideError | "INVALID_INPUT" | "NOT_SIGNED_IN" };
+  };
+  "/moderation/suggestions/accept": {
+    input: {
+      "kind": "merge" | "move" | "name" | "place" | "rename" | "retire";
+      "other": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["merge"]>[0], ["canonical"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["move"]>[0], ["parent"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Approving"]["_get"]>>>, ["other"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["place"]>[0], ["parent"]>]>>;
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["use"]>[0], ["session"]>>;
+      "subject": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["merge"]>[0], ["item"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["move"]>[0], ["item"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["link"]>[0], ["canonical"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["place"]>[0], ["item"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Approving"]["_get"]>>>, ["subject"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["rename"]>[0], ["tag"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["retire"]>[0], ["tag"]>]>>;
+      "suggestion": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Approving"]["_get"]>[0], ["proposal"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Approving"]["accept"]>[0], ["proposal"]>]>>;
+      "value": Jsonify<OneOf<[AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Approving"]["_get"]>>>, ["value"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["define"]>[0], ["name"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["rename"]>[0], ["name"]>]>>;
+    };
+    output: {
+      "suggestion": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Approving"]["accept"]>[0], ["proposal"]>>;
+    } | {
+      "suggestion": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Approving"]["accept"]>[0], ["proposal"]>>;
+    } | {
+      "suggestion": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Approving"]["accept"]>[0], ["proposal"]>>;
+    } | {
+      "suggestion": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Approving"]["accept"]>[0], ["proposal"]>>;
+    } | {
+      "suggestion": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Approving"]["accept"]>[0], ["proposal"]>>;
+    } | {
+      "suggestion": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Approving"]["accept"]>[0], ["proposal"]>>;
+    };
+    error: { error: AppWideError | "GROUP_ALREADY_PLACED" | "GROUP_CYCLE" | "GROUP_SAME_ITEM" | "INVALID_INPUT" | "INVALID_TAG_NAME" | "NOT_SIGNED_IN" | "PROPOSAL_DECIDED" | "PROPOSAL_NOT_FOUND" | "ROLE_REQUIRED" | "SUGGESTION_OUTDATED" | "SYNONYM_ALREADY_LINKED" | "SYNONYM_CANONICAL_LINKED" | "SYNONYM_IS_CANONICAL" | "SYNONYM_NOT_LINKED" | "SYNONYM_OF_ITSELF" | "TAG_HAS_MEMBERS" | "TAG_NAME_TAKEN" | "TAG_NOT_FOUND" };
+  };
+  "/moderation/suggestions/dismiss": {
+    input: {
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["use"]>[0], ["session"]>>;
+      "suggestion": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Approving"]["dismiss"]>[0], ["proposal"]>>;
+    };
+    output: {
+      "suggestion": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Approving"]["dismiss"]>[0], ["proposal"]>>;
+    };
+    error: { error: AppWideError | "INVALID_INPUT" | "NOT_SIGNED_IN" | "PROPOSAL_DECIDED" | "PROPOSAL_NOT_FOUND" | "ROLE_REQUIRED" };
+  };
+  "/moderation/suggestions/list": {
+    input: {
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["use"]>[0], ["session"]>>;
+    };
+    output: {
+      "review": {
+        "finishedAt": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Reviewing"]["_latest"]>>>, ["finishedAt"]>>;
+        "found": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Reviewing"]["_latest"]>>>, ["found"]>>;
+        "problem": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Reviewing"]["_latest"]>>>, ["problem"]>>;
+        "reviewed": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Reviewing"]["_latest"]>>>, ["reviewed"]>>;
+        "startedAt": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Reviewing"]["_latest"]>>>, ["startedAt"]>>;
+        "status": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Reviewing"]["_latest"]>>>, ["status"]>>;
+      } | null;
+      "suggestions": ({
+        "kind": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Approving"]["_pending"]>>>, ["kind"]>>;
+        "other": Jsonify<AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_get"]>[0], ["tag"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Approving"]["_pending"]>>>, ["other"]>]>>;
+        "otherName": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_get"]>>>, ["name"]>> | null;
+        "proposedAt": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Approving"]["_pending"]>>>, ["proposedAt"]>>;
+        "reason": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Approving"]["_pending"]>>>, ["reason"]>>;
+        "subject": Jsonify<AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_get"]>[0], ["tag"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Approving"]["_pending"]>>>, ["subject"]>]>>;
+        "subjectName": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_get"]>>>, ["name"]>> | null;
+        "suggestion": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Approving"]["_pending"]>>>, ["proposal"]>>;
+        "value": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Approving"]["_pending"]>>>, ["value"]>>;
+      })[];
+    };
+    error: { error: AppWideError | "INVALID_INPUT" | "NOT_SIGNED_IN" | "ROLE_REQUIRED" };
+  };
+  "/moderation/tags/aliases/remove": {
+    input: {
+      "name": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["removeAlias"]>[0], ["name"]>>;
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["use"]>[0], ["session"]>>;
+      "tag": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["removeAlias"]>[0], ["tag"]>>;
+    };
+    output: {
+      "tag": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["removeAlias"]>[0], ["tag"]>>;
+    };
+    error: { error: AppWideError | "ALIAS_NOT_FOUND" | "INVALID_INPUT" | "NOT_SIGNED_IN" | "ROLE_REQUIRED" | "TAG_NOT_FOUND" };
+  };
+  "/moderation/tags/list": {
+    input: {
+      "offset"?: Jsonify<AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.computations)["tagReviewList"]["fn"]>[0], ["offset"]>, AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.computations)["tagReviewList"]["fn"]>>, ["offset"]>]>>;
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["use"]>[0], ["session"]>>;
+      "text"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.computations)["tagReviewList"]["fn"]>[0], ["text"]>>;
+    };
+    output: {
+      "more": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.computations)["tagReviewList"]["fn"]>>, ["more"]>>;
+      "offset": Jsonify<AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.computations)["tagReviewList"]["fn"]>[0], ["offset"]>, AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.computations)["tagReviewList"]["fn"]>>, ["offset"]>]>>;
+      "tags": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.computations)["tagReviewList"]["fn"]>>, ["tags"]>>;
+      "total": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.computations)["tagReviewList"]["fn"]>>, ["total"]>>;
+    };
+    error: { error: AppWideError | "INVALID_INPUT" | "NOT_SIGNED_IN" | "ROLE_REQUIRED" };
+  };
+  "/moderation/tags/merge": {
+    input: {
+      "into": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_get"]>[0], ["tag"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["merge"]>[0], ["canonical"]>]>>;
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["use"]>[0], ["session"]>>;
+      "tag": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_get"]>[0], ["tag"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["merge"]>[0], ["item"]>]>>;
+    };
+    output: {
+      "into": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["merge"]>[0], ["canonical"]>>;
+      "tag": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["merge"]>[0], ["item"]>>;
+    };
+    error: { error: AppWideError | "GROUP_SAME_ITEM" | "INVALID_INPUT" | "NOT_SIGNED_IN" | "ROLE_REQUIRED" | "SYNONYM_ALREADY_LINKED" | "SYNONYM_CANONICAL_LINKED" | "SYNONYM_OF_ITSELF" | "TAG_NOT_FOUND" };
+  };
+  "/moderation/tags/move": {
+    input: {
+      "parent": Jsonify<OneOf<[AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["_canonical"]>[0], ["item"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_get"]>[0], ["tag"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["_canonical"]>>>, ["canonical"]>]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["move"]>[0], ["parent"]>]>>;
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["use"]>[0], ["session"]>>;
+      "tag": Jsonify<OneOf<[AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["_canonical"]>[0], ["item"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_get"]>[0], ["tag"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["_canonical"]>>>, ["canonical"]>]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["move"]>[0], ["item"]>]>>;
+    };
+    output: {
+      "tag": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["move"]>[0], ["item"]>>;
+    };
+    error: { error: AppWideError | "GROUP_ALREADY_PLACED" | "GROUP_CYCLE" | "GROUP_SAME_ITEM" | "INVALID_INPUT" | "NOT_SIGNED_IN" | "ROLE_REQUIRED" | "TAG_NOT_FOUND" };
+  };
+  "/moderation/tags/names/add": {
+    input: {
+      "name": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_taken"]>[0], ["name"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["define"]>[0], ["name"]>]>>;
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["use"]>[0], ["session"]>>;
+      "tag": Jsonify<OneOf<[AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["_canonical"]>[0], ["item"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_get"]>[0], ["tag"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["_canonical"]>>>, ["canonical"]>]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["link"]>[0], ["canonical"]>]>>;
+    };
+    output: {
+      "added": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["link"]>[0], ["item"]>>;
+      "tag": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["link"]>[0], ["canonical"]>>;
+    };
+    error: { error: AppWideError | "INVALID_INPUT" | "INVALID_TAG_NAME" | "NOT_SIGNED_IN" | "ROLE_REQUIRED" | "SYNONYM_ALREADY_LINKED" | "SYNONYM_CANONICAL_LINKED" | "SYNONYM_IS_CANONICAL" | "SYNONYM_OF_ITSELF" | "TAG_NAME_TAKEN" | "TAG_NOT_FOUND" };
+  };
+  "/moderation/tags/names/remove": {
+    input: {
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["use"]>[0], ["session"]>>;
+      "tag": Jsonify<OneOf<[AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["_canonical"]>[0], ["item"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_get"]>[0], ["tag"]>]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["retire"]>[0], ["tag"]>]>>;
+    };
+    output: {
+      "tag": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["retire"]>[0], ["tag"]>>;
+    };
+    error: { error: AppWideError | "INVALID_INPUT" | "NOT_SIGNED_IN" | "ROLE_REQUIRED" | "SYNONYM_NOT_LINKED" | "TAG_NOT_FOUND" };
+  };
+  "/moderation/tags/parents/add": {
+    input: {
+      "parent": Jsonify<OneOf<[AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["_canonical"]>[0], ["item"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_get"]>[0], ["tag"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["_canonical"]>>>, ["canonical"]>]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["place"]>[0], ["parent"]>]>>;
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["use"]>[0], ["session"]>>;
+      "tag": Jsonify<OneOf<[AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["_canonical"]>[0], ["item"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_get"]>[0], ["tag"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["_canonical"]>>>, ["canonical"]>]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["place"]>[0], ["item"]>]>>;
+    };
+    output: {
+      "tag": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["place"]>[0], ["item"]>>;
+    };
+    error: { error: AppWideError | "GROUP_ALREADY_PLACED" | "GROUP_CYCLE" | "GROUP_SAME_ITEM" | "INVALID_INPUT" | "NOT_SIGNED_IN" | "ROLE_REQUIRED" | "TAG_NOT_FOUND" };
+  };
+  "/moderation/tags/parents/remove": {
+    input: {
+      "parent": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["remove"]>[0], ["parent"]>>;
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["use"]>[0], ["session"]>>;
+      "tag": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["remove"]>[0], ["item"]>>;
+    };
+    output: {
+      "tag": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["remove"]>[0], ["item"]>>;
+    };
+    error: { error: AppWideError | "GROUP_NOT_PLACED" | "INVALID_INPUT" | "NOT_SIGNED_IN" | "ROLE_REQUIRED" };
+  };
+  "/moderation/tags/rename": {
+    input: {
+      "name": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["rename"]>[0], ["name"]>>;
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["use"]>[0], ["session"]>>;
+      "tag": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["rename"]>[0], ["tag"]>>;
+    };
+    output: {
+      "tag": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["rename"]>[0], ["tag"]>>;
+    };
+    error: { error: AppWideError | "INVALID_INPUT" | "INVALID_TAG_NAME" | "NOT_SIGNED_IN" | "ROLE_REQUIRED" | "TAG_NAME_TAKEN" | "TAG_NOT_FOUND" };
+  };
+  "/moderation/tags/retire": {
+    input: {
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["use"]>[0], ["session"]>>;
+      "tag": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["retire"]>[0], ["tag"]>, AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["_canonical"]>[0], ["item"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["_same"]>[0], ["item"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_get"]>[0], ["tag"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["_canonical"]>>>, ["canonical"]>]>]>>;
+    };
+    output: {
+      "tag": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["retire"]>[0], ["tag"]>>;
+    };
+    error: { error: AppWideError | "INVALID_INPUT" | "NOT_SIGNED_IN" | "ROLE_REQUIRED" | "SYNONYM_NOT_LINKED" | "TAG_HAS_MEMBERS" | "TAG_NOT_FOUND" };
   };
   "/pairings/add": {
     input: {
@@ -1599,12 +1815,12 @@ export type FandomFriendsHttp = {
       "id": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["FandomCataloging"]["lookUpCharacter"]>[0], ["id"]>>;
     };
     output: {
-      "fandomTag": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["publishCharacter"]>>, ["parent"]>>;
+      "fandomTag": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["defineCharacter"]>>, ["parent"]>>;
       "tag": {
-        "main": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["publishCharacter"]>[0], ["tag"]>>;
+        "main": Jsonify<AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["publishCharacter"]>[0], ["tag"]>, AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["defineCharacter"]>>, ["tag"]>]>>;
         "mainName": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["publishCharacter"]>>, ["name"]>>;
         "name": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["publishCharacter"]>>, ["name"]>>;
-        "tag": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["publishCharacter"]>[0], ["tag"]>>;
+        "tag": Jsonify<AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["publishCharacter"]>[0], ["tag"]>, AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["defineCharacter"]>>, ["tag"]>]>>;
       };
     };
     error: { error: HttpAppWideError | "CONFLICT" | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
@@ -1649,6 +1865,7 @@ export type FandomFriendsHttp = {
   };
   "/fandoms/pictures/search": {
     input: {
+      "source"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["FandomCataloging"]["searchPictures"]>[0], ["source"]>>;
       "text": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["FandomCataloging"]["searchPictures"]>[0], ["text"]>>;
     };
     output: {
@@ -1804,6 +2021,200 @@ export type FandomFriendsHttp = {
       }[];
     };
     error: { error: HttpAppWideError | "INVALID_REQUEST" | "UNAUTHORIZED" };
+  };
+  "/moderation/requests/handle": {
+    input: {
+      "request": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["FandomCataloging"]["handle"]>[0], ["request"]>>;
+    };
+    output: {
+      "request": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["FandomCataloging"]["handle"]>[0], ["request"]>>;
+    };
+    error: { error: HttpAppWideError | "FORBIDDEN" | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
+  };
+  "/moderation/requests/list": {
+    input: Record<string, never>;
+    output: {
+      "requests": {
+        "name": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["FandomCataloging"]["_pending"]>>>, ["name"]>>;
+        "request": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["FandomCataloging"]["_pending"]>>>, ["request"]>>;
+        "requestedAt": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["FandomCataloging"]["_pending"]>>>, ["requestedAt"]>>;
+      }[];
+    };
+    error: { error: HttpAppWideError | "FORBIDDEN" | "INVALID_REQUEST" | "UNAUTHORIZED" };
+  };
+  "/moderation/review": {
+    input: Record<string, never>;
+    output: {
+      "run": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Reviewing"]["start"]>>, ["run"]>>;
+    };
+    error: { error: HttpAppWideError | "CONFLICT" | "FORBIDDEN" | "INVALID_REQUEST" | "UNAUTHORIZED" };
+  };
+  "/moderation/status": {
+    input: Record<string, never>;
+    output: {
+      "moderator": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Granting"]["_holds"]>>>, ["held"]>>;
+    };
+    error: { error: HttpAppWideError | "INVALID_REQUEST" | "UNAUTHORIZED" };
+  };
+  "/moderation/suggestions/accept": {
+    input: {
+      "kind": "merge" | "move" | "name" | "place" | "rename" | "retire";
+      "other": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["merge"]>[0], ["canonical"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["move"]>[0], ["parent"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Approving"]["_get"]>>>, ["other"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["place"]>[0], ["parent"]>]>>;
+      "subject": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["merge"]>[0], ["item"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["move"]>[0], ["item"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["link"]>[0], ["canonical"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["place"]>[0], ["item"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Approving"]["_get"]>>>, ["subject"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["rename"]>[0], ["tag"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["retire"]>[0], ["tag"]>]>>;
+      "suggestion": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Approving"]["_get"]>[0], ["proposal"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Approving"]["accept"]>[0], ["proposal"]>]>>;
+      "value": Jsonify<OneOf<[AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Approving"]["_get"]>>>, ["value"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["define"]>[0], ["name"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["rename"]>[0], ["name"]>]>>;
+    };
+    output: {
+      "suggestion": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Approving"]["accept"]>[0], ["proposal"]>>;
+    } | {
+      "suggestion": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Approving"]["accept"]>[0], ["proposal"]>>;
+    } | {
+      "suggestion": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Approving"]["accept"]>[0], ["proposal"]>>;
+    } | {
+      "suggestion": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Approving"]["accept"]>[0], ["proposal"]>>;
+    } | {
+      "suggestion": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Approving"]["accept"]>[0], ["proposal"]>>;
+    } | {
+      "suggestion": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Approving"]["accept"]>[0], ["proposal"]>>;
+    };
+    error: { error: HttpAppWideError | "CONFLICT" | "FORBIDDEN" | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
+  };
+  "/moderation/suggestions/dismiss": {
+    input: {
+      "suggestion": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Approving"]["dismiss"]>[0], ["proposal"]>>;
+    };
+    output: {
+      "suggestion": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Approving"]["dismiss"]>[0], ["proposal"]>>;
+    };
+    error: { error: HttpAppWideError | "CONFLICT" | "FORBIDDEN" | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
+  };
+  "/moderation/suggestions/list": {
+    input: Record<string, never>;
+    output: {
+      "review": {
+        "finishedAt": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Reviewing"]["_latest"]>>>, ["finishedAt"]>>;
+        "found": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Reviewing"]["_latest"]>>>, ["found"]>>;
+        "problem": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Reviewing"]["_latest"]>>>, ["problem"]>>;
+        "reviewed": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Reviewing"]["_latest"]>>>, ["reviewed"]>>;
+        "startedAt": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Reviewing"]["_latest"]>>>, ["startedAt"]>>;
+        "status": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Reviewing"]["_latest"]>>>, ["status"]>>;
+      } | null;
+      "suggestions": ({
+        "kind": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Approving"]["_pending"]>>>, ["kind"]>>;
+        "other": Jsonify<AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_get"]>[0], ["tag"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Approving"]["_pending"]>>>, ["other"]>]>>;
+        "otherName": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_get"]>>>, ["name"]>> | null;
+        "proposedAt": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Approving"]["_pending"]>>>, ["proposedAt"]>>;
+        "reason": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Approving"]["_pending"]>>>, ["reason"]>>;
+        "subject": Jsonify<AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_get"]>[0], ["tag"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Approving"]["_pending"]>>>, ["subject"]>]>>;
+        "subjectName": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_get"]>>>, ["name"]>> | null;
+        "suggestion": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Approving"]["_pending"]>>>, ["proposal"]>>;
+        "value": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Approving"]["_pending"]>>>, ["value"]>>;
+      })[];
+    };
+    error: { error: HttpAppWideError | "FORBIDDEN" | "INVALID_REQUEST" | "UNAUTHORIZED" };
+  };
+  "/moderation/tags/aliases/remove": {
+    input: {
+      "name": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["removeAlias"]>[0], ["name"]>>;
+      "tag": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["removeAlias"]>[0], ["tag"]>>;
+    };
+    output: {
+      "tag": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["removeAlias"]>[0], ["tag"]>>;
+    };
+    error: { error: HttpAppWideError | "FORBIDDEN" | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
+  };
+  "/moderation/tags/list": {
+    input: {
+      "offset"?: Jsonify<AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.computations)["tagReviewList"]["fn"]>[0], ["offset"]>, AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.computations)["tagReviewList"]["fn"]>>, ["offset"]>]>>;
+      "text"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.computations)["tagReviewList"]["fn"]>[0], ["text"]>>;
+    };
+    output: {
+      "more": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.computations)["tagReviewList"]["fn"]>>, ["more"]>>;
+      "offset": Jsonify<AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.computations)["tagReviewList"]["fn"]>[0], ["offset"]>, AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.computations)["tagReviewList"]["fn"]>>, ["offset"]>]>>;
+      "tags": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.computations)["tagReviewList"]["fn"]>>, ["tags"]>>;
+      "total": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.computations)["tagReviewList"]["fn"]>>, ["total"]>>;
+    };
+    error: { error: HttpAppWideError | "FORBIDDEN" | "INVALID_REQUEST" | "UNAUTHORIZED" };
+  };
+  "/moderation/tags/merge": {
+    input: {
+      "into": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_get"]>[0], ["tag"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["merge"]>[0], ["canonical"]>]>>;
+      "tag": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_get"]>[0], ["tag"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["merge"]>[0], ["item"]>]>>;
+    };
+    output: {
+      "into": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["merge"]>[0], ["canonical"]>>;
+      "tag": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["merge"]>[0], ["item"]>>;
+    };
+    error: { error: HttpAppWideError | "CONFLICT" | "FORBIDDEN" | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
+  };
+  "/moderation/tags/move": {
+    input: {
+      "parent": Jsonify<OneOf<[AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["_canonical"]>[0], ["item"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_get"]>[0], ["tag"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["_canonical"]>>>, ["canonical"]>]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["move"]>[0], ["parent"]>]>>;
+      "tag": Jsonify<OneOf<[AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["_canonical"]>[0], ["item"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_get"]>[0], ["tag"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["_canonical"]>>>, ["canonical"]>]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["move"]>[0], ["item"]>]>>;
+    };
+    output: {
+      "tag": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["move"]>[0], ["item"]>>;
+    };
+    error: { error: HttpAppWideError | "CONFLICT" | "FORBIDDEN" | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
+  };
+  "/moderation/tags/names/add": {
+    input: {
+      "name": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_taken"]>[0], ["name"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["define"]>[0], ["name"]>]>>;
+      "tag": Jsonify<OneOf<[AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["_canonical"]>[0], ["item"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_get"]>[0], ["tag"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["_canonical"]>>>, ["canonical"]>]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["link"]>[0], ["canonical"]>]>>;
+    };
+    output: {
+      "added": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["link"]>[0], ["item"]>>;
+      "tag": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["link"]>[0], ["canonical"]>>;
+    };
+    error: { error: HttpAppWideError | "CONFLICT" | "FORBIDDEN" | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
+  };
+  "/moderation/tags/names/remove": {
+    input: {
+      "tag": Jsonify<OneOf<[AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["_canonical"]>[0], ["item"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_get"]>[0], ["tag"]>]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["retire"]>[0], ["tag"]>]>>;
+    };
+    output: {
+      "tag": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["retire"]>[0], ["tag"]>>;
+    };
+    error: { error: HttpAppWideError | "CONFLICT" | "FORBIDDEN" | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
+  };
+  "/moderation/tags/parents/add": {
+    input: {
+      "parent": Jsonify<OneOf<[AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["_canonical"]>[0], ["item"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_get"]>[0], ["tag"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["_canonical"]>>>, ["canonical"]>]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["place"]>[0], ["parent"]>]>>;
+      "tag": Jsonify<OneOf<[AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["_canonical"]>[0], ["item"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_get"]>[0], ["tag"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["_canonical"]>>>, ["canonical"]>]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["place"]>[0], ["item"]>]>>;
+    };
+    output: {
+      "tag": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["place"]>[0], ["item"]>>;
+    };
+    error: { error: HttpAppWideError | "CONFLICT" | "FORBIDDEN" | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
+  };
+  "/moderation/tags/parents/remove": {
+    input: {
+      "parent": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["remove"]>[0], ["parent"]>>;
+      "tag": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["remove"]>[0], ["item"]>>;
+    };
+    output: {
+      "tag": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Grouping"]["remove"]>[0], ["item"]>>;
+    };
+    error: { error: HttpAppWideError | "CONFLICT" | "FORBIDDEN" | "INVALID_REQUEST" | "UNAUTHORIZED" };
+  };
+  "/moderation/tags/rename": {
+    input: {
+      "name": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["rename"]>[0], ["name"]>>;
+      "tag": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["rename"]>[0], ["tag"]>>;
+    };
+    output: {
+      "tag": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["rename"]>[0], ["tag"]>>;
+    };
+    error: { error: HttpAppWideError | "CONFLICT" | "FORBIDDEN" | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
+  };
+  "/moderation/tags/retire": {
+    input: {
+      "tag": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["retire"]>[0], ["tag"]>, AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["_canonical"]>[0], ["item"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["_same"]>[0], ["item"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_get"]>[0], ["tag"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["_canonical"]>>>, ["canonical"]>]>]>>;
+    };
+    output: {
+      "tag": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["retire"]>[0], ["tag"]>>;
+    };
+    error: { error: HttpAppWideError | "CONFLICT" | "FORBIDDEN" | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };
   };
   "/pairings/add": {
     input: {

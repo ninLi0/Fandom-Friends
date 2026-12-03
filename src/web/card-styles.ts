@@ -7,7 +7,7 @@
  * type scales with its own width.
  *
  * A layout, a font, and a color scheme each have a name in ../seed/offered.ts; older saved bios carry older
- * names. Each is given a look below. A name this file does not know falls back to the first of its kind.
+ * names. Each is given a look below (the poster is the look with no layout rules of its own). A name this file does not know falls back to the first of its kind.
  */
 import { personalPictureStyles } from "./personal-picture.ts";
 
@@ -16,7 +16,7 @@ export const cardStyles = `
   --fc-paper: #EEF7FB; --fc-ink: #123247; --fc-soft: #3A667C; --fc-line: #B3D8E8; --fc-chip: #FFFFFF;
   --fc-f1: #7CC8E8; --fc-f2: #DDF6FF; --fc-f3: #3E9CC9; --fc-f4: #A8F0E2;
   --fc-w1: #8ED3EE; --fc-w2: #3F8FCF; --fc-e1: #FFFFFF; --fc-e2: #D5F5FF;
-  --fc-h1: var(--fc-f2); --fc-h2: var(--fc-f4); --fc-pill: #1D2B45; --fc-blend: soft-light; --fc-sheen: .8;
+  --fc-h1: var(--fc-f2); --fc-h2: var(--fc-f4); --fc-pill: #1D2B45; --fc-blend: soft-light; --fc-sheen: .8; --fc-hole: color-mix(in srgb, #2A2550 30%, var(--fc-paper));
   --fc-df: 'Bricolage Grotesque', system-ui, 'Helvetica Neue', Arial, sans-serif; --fc-dw: 800; --fc-dst: normal; --fc-dls: -.035em; --fc-tw: 500;
   container-type: inline-size; display: block; box-sizing: border-box; position: relative;
   width: 100%; max-width: 440px; margin: 0 auto; padding: 0; border: 0; background: none;
@@ -29,7 +29,7 @@ export const cardStyles = `
 .fan-card[data-palette="Sunset"] { --fc-paper: #FFF4EC; --fc-ink: #4E2317; --fc-soft: #8A4630; --fc-line: #F3C6AB; --fc-chip: #FFFFFF; --fc-f1: #FF9E7A; --fc-f2: #FFE7B8; --fc-f3: #EE6C4D; --fc-f4: #FFD27A; --fc-w1: #FFBC8C; --fc-w2: #EE6B5B; --fc-e1: #FFFDF0; --fc-e2: #FFE3A6; }
 .fan-card[data-palette="Forest"] { --fc-paper: #F1F7E8; --fc-ink: #1E3B2A; --fc-soft: #476B52; --fc-line: #BFDBB3; --fc-chip: #FCFFF5; --fc-f1: #8FCF94; --fc-f2: #EAF6B5; --fc-f3: #4FA273; --fc-f4: #F3E29B; --fc-w1: #A6D3A0; --fc-w2: #4C936D; --fc-e1: #FBFFE6; --fc-e2: #E3F2A4; }
 .fan-card[data-palette="Parchment"] { --fc-paper: #FCF4DF; --fc-ink: #463219; --fc-soft: #765A32; --fc-line: #E3CB95; --fc-chip: #FFFBEF; --fc-f1: #E2B24A; --fc-f2: #FFF0B5; --fc-f3: #C98F2E; --fc-f4: #F7D58A; --fc-w1: #F6CF86; --fc-w2: #E59C62; --fc-e1: #FFFDF2; --fc-e2: #FFE9A6; }
-.fan-card[data-palette="Midnight"] { --fc-paper: #1C1C44; --fc-ink: #F3EFFF; --fc-soft: #BDB5E6; --fc-line: #45448A; --fc-chip: #2A2A5E; --fc-f1: #9AD8FF; --fc-f2: #D3B8FF; --fc-f3: #FFB5E4; --fc-f4: #A8FFE3; --fc-w1: #34358A; --fc-w2: #131338; --fc-e1: #E9F4FF; --fc-e2: #C9B4FF; --fc-h1: rgba(154, 216, 255, .3); --fc-h2: rgba(255, 181, 228, .32); --fc-pill: #1C1C44; --fc-blend: screen; --fc-sheen: .38; }
+.fan-card[data-palette="Midnight"] { --fc-paper: #1C1C44; --fc-ink: #F3EFFF; --fc-soft: #BDB5E6; --fc-line: #45448A; --fc-chip: #2A2A5E; --fc-f1: #9AD8FF; --fc-f2: #D3B8FF; --fc-f3: #FFB5E4; --fc-f4: #A8FFE3; --fc-w1: #34358A; --fc-w2: #131338; --fc-e1: #E9F4FF; --fc-e2: #C9B4FF; --fc-h1: rgba(154, 216, 255, .3); --fc-h2: rgba(255, 181, 228, .32); --fc-pill: #1C1C44; --fc-blend: screen; --fc-sheen: .38; --fc-hole: #0B0B22; }
 .fan-card[data-palette="Sakura"] { --fc-paper: #FFF3F7; --fc-ink: #5B1F3D; --fc-soft: #94506F; --fc-line: #F4BDD2; --fc-chip: #FFFFFF; --fc-f1: #FF9CC4; --fc-f2: #FFE0EC; --fc-f3: #F27AAE; --fc-f4: #FFCDB8; --fc-w1: #FFC4D9; --fc-w2: #F389B2; --fc-e1: #FFFFFF; --fc-e2: #FFE1EC; }
 
 /* A color the person picked themself. mvp-card.ts sets --card-color and readable shades of it (../client/color.ts);
@@ -118,6 +118,20 @@ export const cardStyles = `
 .fan-card .fc-credit a { position: relative; z-index: 1; color: inherit; text-decoration: underline; text-underline-offset: .15em; }
 .fan-card .fc-credit a:focus-visible { outline: 2px solid var(--fc-ink); outline-offset: 2px; border-radius: 3px; }
 
+/* On a phone the card is shorter, so there is less to scroll: a lower window, closer rows, and a slightly smaller name.
+   Its width, its lettering, and everything it shows stay the same. Each layout's own phone sizes are at the end. */
+@media (max-width: 540px) {
+  .fan-card .fc-paper { gap: .5em; padding: .65em .7em .55em; }
+  .fan-card .fc-win, .fan-card .fc-win.has-pics { height: 11em; }
+  .fan-card .fc-win[data-n="1"] { width: 56%; height: 12.5em; }
+  .fan-card .fc-name { font-size: calc(var(--fc-ns, 2em) * .9); }
+  .fan-card .fc-handle { margin-top: .2em; }
+  .fan-card .fc-open { margin-top: .4em; }
+  .fan-card .fc-note { margin-top: .45em; }
+  .fan-card .fc-attrs { gap: .8em; margin-top: .2em; }
+  .fan-card .fc-row { padding: .68em .5em .4em; }
+}
+
 /* Layout: side by side. The name leads, then the first picture in an arch (with up to two small portraits under it) beside the tag groups. */
 .fan-card:is([data-layout="columns"], [data-layout="Two columns"]) .fc-paper { grid-template-columns: 34% minmax(0, 1fr); column-gap: .95em; grid-template-areas: "top top" "head head" "win attrs"; }
 .fan-card:is([data-layout="columns"], [data-layout="Two columns"]) .fc-top { grid-area: top; }
@@ -136,6 +150,98 @@ export const cardStyles = `
 .fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-attrs { gap: .6em; margin: 0 .4em; }
 .fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-row { padding: .55em 0 0; border: 0; border-top: 1px dashed var(--fc-line); border-radius: 0; }
 .fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-label { position: static; display: flex; max-width: none; margin-bottom: .4em; padding: 0; background: none; }
+
+/* Layout: con badge. A slot for the lanyard, the first picture in a round medallion with up to three more as glossy pins on its rim, and the name under it. */
+.fan-card[data-layout="badge"] .fc-paper::before { content: ""; position: absolute; top: .74em; left: 50%; width: 4.4em; height: 1.05em; transform: translateX(-50%); border-radius: 999px; background: var(--fc-hole);
+  box-shadow: inset 0 .16em .22em rgba(20, 16, 50, .34), 0 0 0 .1em var(--fc-paper), 0 0 0 .2em var(--fc-f3); }
+.fan-card[data-layout="badge"] .fc-top { min-height: 1.7em; }
+.fan-card[data-layout="badge"] .fc-top span { max-width: calc(50% - 3.7em); }
+.fan-card .fc-badge { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; padding-top: 1.1em; }
+.fan-card .fc-badge::before { content: ""; position: absolute; top: .3em; left: 50%; width: 12.4em; height: 12.4em; transform: translateX(-50%); border-radius: 50%; border: .13em dotted var(--fc-f3); }
+.fan-card .fc-badge .fc-win, .fan-card .fc-badge .fc-win[data-n] { width: 10.8em; height: 10.8em; margin: 0; border-radius: 50%; }
+.fan-card .fc-badge .fc-win .fc-pic.fc-imported { padding: 1.5em; }
+.fan-card .fc-pin .fc-pic.fc-imported { padding: .3em; }
+.fan-card .fc-badge .fc-pic.fc-imported.fc-fill { padding: 0; }
+.fan-card .fc-pins { position: relative; display: flex; justify-content: center; gap: .9em; margin-top: -1.75em; }
+.fan-card .fc-pin { position: relative; flex: none; width: 3.5em; height: 3.5em; overflow: hidden; border-radius: 50%; background: linear-gradient(165deg, var(--fc-w1), var(--fc-w2));
+  box-shadow: 0 0 0 .12em var(--fc-paper), 0 0 0 .24em var(--fc-f1), 0 0 0 .3em var(--fc-f3), 0 .5em .55em -.25em rgba(30, 20, 70, .55); }
+/* The pins follow the medallion's rim: a pair sits a little up its sides, and of three the outer two sit higher. */
+.fan-card .fc-pins[data-n="2"] .fc-pin { transform: translateY(-.35em); }
+.fan-card .fc-pins[data-n="3"] { gap: .3em; }
+.fan-card .fc-pins[data-n="3"] .fc-pin:nth-child(odd) { transform: translateY(-1.2em); }
+/* The shine of a pressed tin badge. */
+.fan-card .fc-badge .fc-win::after, .fan-card .fc-pin::after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle at 30% 20%, rgba(255, 255, 255, .5), rgba(255, 255, 255, 0) 36%), radial-gradient(circle at 72% 88%, rgba(255, 255, 255, .2), rgba(255, 255, 255, 0) 42%); }
+.fan-card[data-layout="badge"] .fc-head { padding-top: .25em; }
+
+/* Layout: snapshot. One instant photo taped to the card at a slight tilt, holding up to four pictures, with a short note written under it. */
+.fan-card .fc-snap { position: relative; justify-self: center; width: 60%; margin: 1.15em 0 .45em; padding: .55em .55em 0; border-radius: .2em; background: var(--fc-chip); transform: rotate(-2.4deg);
+  box-shadow: 0 0 0 1px var(--fc-line), 0 1em 1.3em -.9em rgba(40, 30, 90, .6), 0 .12em .3em rgba(40, 30, 90, .14); }
+.fan-card .fc-snap:has(.fc-win[data-n="2"]) { width: 88%; transform: rotate(-1.5deg); }
+.fan-card .fc-snap:has(.fc-win[data-n="3"]) { width: 84%; transform: rotate(-1.5deg); }
+.fan-card .fc-snap:has(.fc-win[data-n="4"]) { width: 70%; transform: rotate(-2deg); }
+.fan-card .fc-snap .fc-win, .fan-card .fc-snap .fc-win[data-n] { width: auto; height: auto; aspect-ratio: 1 / 1; justify-self: normal; margin: 0; border-radius: .12em; box-shadow: none; }
+.fan-card .fc-snap .fc-win[data-n="1"] { aspect-ratio: 4 / 5; }
+.fan-card .fc-snap .fc-win[data-n="2"] { aspect-ratio: 7 / 5; }
+.fan-card .fc-snap .fc-win[data-n="3"] { aspect-ratio: 5 / 4; }
+.fan-card .fc-snap .fc-win[data-n="4"] { aspect-ratio: 9 / 10; }
+/* A lone wide picture, such as a series logo, gets a wide photo. */
+.fan-card .fc-snap:has(.fc-win[data-n="1"] .fc-imported:not(.fc-fill)) { width: 80%; }
+.fan-card .fc-snap .fc-win[data-n="1"]:has(.fc-imported:not(.fc-fill)) { aspect-ratio: 3 / 2; }
+.fan-card .fc-snap .fc-panes { background: var(--fc-chip); }
+.fan-card .fc-cap { display: grid; place-items: center; min-height: 2.5em; padding: .35em .15em .5em; font-family: 'Caveat', 'Bradley Hand', 'Segoe Print', var(--fc-df); font-weight: 600; font-style: normal; font-size: 1.28em; line-height: 1.12; letter-spacing: .005em; text-align: center; text-wrap: balance; color: var(--fc-ink); overflow-wrap: anywhere; }
+.fan-card .fc-cap:empty { min-height: 1.9em; padding: 0; }
+/* A strip of patterned tape holds the photo. */
+.fan-card .fc-snap::before { content: ""; position: absolute; z-index: 1; top: -.8em; left: 50%; width: 5.6em; height: 1.55em; transform: translateX(-50%) rotate(3.5deg);
+  background: repeating-linear-gradient(115deg, color-mix(in srgb, var(--fc-f1) 82%, transparent) 0 .42em, color-mix(in srgb, var(--fc-f4) 82%, transparent) .42em .84em);
+  clip-path: polygon(0 0, 3.5% 25%, 0 50%, 3.5% 75%, 0 100%, 100% 100%, 96.5% 75%, 100% 50%, 96.5% 25%, 100% 0); }
+
+/* Layout: ticket stub. A printed band on top, the first picture beside the name, then a tear line with a notch at each edge, the tags, and a barcode by the card's address. */
+.fan-card[data-layout="ticket"] .fc-paper { grid-template-columns: 31% minmax(0, 1fr); gap: 0 .95em; grid-template-areas: "top top" "win head" "win minis" "note note" "attrs attrs" "foot foot"; }
+.fan-card[data-layout="ticket"] .fc-paper::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2.45em; border-radius: 1.05em 1.05em 0 0; background: var(--fc-ink); }
+.fan-card[data-layout="ticket"] .fc-top { grid-area: top; position: relative; color: var(--fc-paper); }
+.fan-card[data-layout="ticket"] .fc-stub { display: contents; }
+.fan-card[data-layout="ticket"] .fc-win, .fan-card[data-layout="ticket"] .fc-win[data-n] { grid-area: win; align-self: start; width: auto; height: auto; aspect-ratio: 2 / 3; justify-self: stretch; margin: 1.5em 0 0 .35em; border-radius: .55em; }
+.fan-card[data-layout="ticket"] .fc-minis { grid-area: minis; align-self: end; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .65em; margin-top: .75em; padding: 0 .35em .3em .1em; }
+.fan-card[data-layout="ticket"] .fc-head { grid-area: head; align-self: start; margin-top: 1.4em; text-align: left; }
+.fan-card[data-layout="ticket"] .fc-name { font-size: calc(var(--fc-ns, 2em) * .86); }
+.fan-card[data-layout="ticket"] .fc-paper > .fc-note { grid-area: note; margin: .95em .25em 0; padding: 0 .2em; }
+.fan-card[data-layout="ticket"] .fc-attrs { grid-area: attrs; position: relative; margin-top: 2.75em; }
+.fan-card[data-layout="ticket"] .fc-attrs::before { content: ""; position: absolute; left: -.85em; right: -.85em; top: -2.25em; height: 1.4em; pointer-events: none;
+  background:
+    radial-gradient(circle at 0 50%, var(--fc-f3) 0 .58em, var(--fc-line) .58em calc(.58em + 1.5px), transparent calc(.58em + 2px)) no-repeat,
+    radial-gradient(circle at 100% 50%, var(--fc-f1) 0 .58em, var(--fc-line) .58em calc(.58em + 1.5px), transparent calc(.58em + 2px)) no-repeat,
+    radial-gradient(circle closest-side, color-mix(in srgb, var(--fc-soft) 70%, transparent) 0 62%, transparent 66%) center / .58em .26em repeat-x; }
+.fan-card[data-layout="ticket"] .fc-foot { grid-area: foot; justify-content: flex-start; margin-top: .75em; }
+.fan-card .fc-bars { flex: none; width: 6.4em; height: 1.75em; fill: var(--fc-ink); opacity: .82; }
+
+/* The newer layouts on a phone: a smaller medallion, a smaller photo, a narrower ticket picture. */
+@media (max-width: 540px) {
+  .fan-card[data-layout="badge"] .fc-paper::before { top: .6em; }
+  .fan-card .fc-badge { padding-top: .9em; }
+  .fan-card .fc-badge::before { top: .2em; width: 10.3em; height: 10.3em; }
+  .fan-card .fc-badge .fc-win, .fan-card .fc-badge .fc-win[data-n] { width: 8.9em; height: 8.9em; }
+  .fan-card .fc-badge .fc-win .fc-pic.fc-imported { padding: 1.2em; }
+  .fan-card .fc-badge .fc-pic.fc-imported.fc-fill { padding: 0; }
+  .fan-card .fc-pins { margin-top: -1.6em; }
+  .fan-card .fc-pin { width: 3.1em; height: 3.1em; }
+  .fan-card .fc-snap { width: 52%; margin: .95em 0 .3em; }
+  .fan-card .fc-snap:has(.fc-win[data-n="2"]) { width: 78%; }
+  .fan-card .fc-snap:has(.fc-win[data-n="3"]) { width: 74%; }
+  .fan-card .fc-snap:has(.fc-win[data-n="4"]) { width: 60%; }
+  .fan-card .fc-snap:has(.fc-win[data-n="1"] .fc-imported:not(.fc-fill)) { width: 72%; }
+  .fan-card .fc-cap { min-height: 2.1em; padding: .25em .15em .4em; font-size: 1.2em; }
+  .fan-card .fc-cap:empty { min-height: 1.7em; padding: 0; }
+  .fan-card[data-layout="ticket"] .fc-paper { grid-template-columns: 28% minmax(0, 1fr); gap: 0 .85em; }
+  .fan-card[data-layout="ticket"] .fc-paper::before { height: 2.2em; }
+  .fan-card[data-layout="ticket"] .fc-win, .fan-card[data-layout="ticket"] .fc-win[data-n] { margin-top: 1.3em; }
+  .fan-card[data-layout="ticket"] .fc-head { margin-top: 1.2em; }
+  .fan-card[data-layout="ticket"] .fc-minis { margin-top: .6em; }
+  .fan-card[data-layout="ticket"] .fc-paper > .fc-note { margin-top: .7em; }
+  .fan-card[data-layout="ticket"] .fc-attrs { margin-top: 2.3em; }
+  .fan-card[data-layout="ticket"] .fc-attrs::before { left: -.7em; right: -.7em; top: -1.95em; }
+  .fan-card[data-layout="ticket"] .fc-foot { margin-top: .55em; }
+}
 
 @media (prefers-reduced-motion: no-preference) {
   .fan-card .fc-foil { transition: background-position 1.4s ease; }

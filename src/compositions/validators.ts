@@ -9,7 +9,7 @@ import { isBioPicture } from "../pictures.ts";
  * 1.2.0 (Apache-2.0). See THIRD_PARTY_NOTICES.md.
  */
 import type { EndpointValidator } from "@mit-sdg/sync-engine/boundary";
-import { isCatalogArtwork, isCatalogPicture, isCommonsFileTitle } from "../catalog/picture.ts";
+import { isCatalogArtwork, isCatalogPicture, isCatalogPictureTitle } from "../catalog/picture.ts";
 import { mostSearchedTags } from "../computations.ts";
 import { palettes } from "../seed/offered.ts";
 
@@ -170,8 +170,8 @@ export const bioFavoriteInput = validator(
 
 export const bioPictureInput = validator(
   (value) => hasOnly(value, ["session", "bio", "tag", "title"]) && fromCookie(value) &&
-    identity(value.bio) && identity(value.tag) && isCommonsFileTitle(value.title),
-  "select a Wikimedia Commons file for an attached tag on your bio",
+    identity(value.bio) && identity(value.tag) && isCatalogPictureTitle(value.title),
+  "select an AniList or Wikimedia Commons picture for an attached tag on your bio",
 );
 
 export const bioTemplateInput = validator(

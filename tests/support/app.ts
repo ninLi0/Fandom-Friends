@@ -1,5 +1,6 @@
 import type { Db } from "mongodb";
 import type { FandomCatalog } from "../../src/catalog/wikidata.ts";
+import type { Reviewer } from "../../src/moderation/reviewer.ts";
 import { createRuntime } from "../../src/host/runtime.ts";
 import { seedVocabulary } from "../../src/seed/apply.ts";
 import type { SeedTag, SeedTemplate } from "../../src/seed/vocabulary.ts";
@@ -42,10 +43,11 @@ export async function startApp(database: Db, {
   fandomCatalog,
   tags = testTags,
   templates = testTemplates,
-}: { clock?: () => Date; fandomCatalog?: FandomCatalog; tags?: readonly SeedTag[]; templates?: readonly SeedTemplate[] } = {}) {
+  tagReviewer,
+}: { clock?: () => Date; fandomCatalog?: FandomCatalog; tags?: readonly SeedTag[]; templates?: readonly SeedTemplate[]; tagReviewer?: Reviewer | null } = {}) {
   // The tests register hundreds of people. A cheap password hash keeps the whole suite to seconds; the
   // Authenticating and sign-in tests use the real cost.
-  const runtime = createRuntime({ database, publicOrigin: origin, clock, fandomCatalog, passwordHashing: { memoryCost: 1024, timeCost: 1 } });
+  const runtime = createRuntime({ database, publicOrigin: origin, clock, fandomCatalog, tagReviewer, passwordHashing: { memoryCost: 1024, timeCost: 1 } });
   await seedVocabulary(runtime.instances, tags, templates);
 
   async function send(path: string, body: unknown, cookie?: string): Promise<Answer> {

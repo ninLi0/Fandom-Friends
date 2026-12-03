@@ -7,13 +7,15 @@ catalog and returns its shared tag and Wikimedia Commons picture when available.
 Choosing the same work again returns the same tag and updates its picture when one is available.
 The editor adds the tag to the draft and saves it in the usual way.
 
-The editor can [search Wikimedia Commons artwork](reaction:Fandoms.Catalog.SearchPictures)
-using a tag's name or text the user enters. The results include source links and attribution.
+The editor can [search AniList or Wikimedia Commons artwork](reaction:Fandoms.Catalog.SearchPictures)
+using a tag's name or text the user enters; Commons is searched when no source is named.
+The results include source links and attribution.
 
 [Adding a character](reaction:Fandoms.Characters.AddCharacter) makes it available
 for other bios and pairing searches. The editor adds characters directly.
 An existing association is kept. An API caller may supply an
-[optional fandom tag](view:Fandoms.Characters.FandomTag) for a new character.
+[optional fandom tag](view:Fandoms.Characters.FandomTag); for a character that already exists,
+it places the character under that fandom as well.
 
 If the catalog misses a work, a person can
 [request it for team review](reaction:Fandoms.Catalog.Request).

@@ -47,15 +47,34 @@ fresh credentials while interrupted deletion is pending. The host excludes
 concurrent edits during deletion within one process; multiple host processes
 require distributed coordination.
 
+[Granting](design/concepts/Granting.md) records who holds a role. Each start
+grants the moderator role to the usernames in `MODERATORS` and revokes it from
+anyone not listed. [Moderation reactions](design/compositions/Moderation.md)
+confirm the role before anything is read or changed. Account deletion removes
+every role the account holds.
+
+[Approving](design/concepts/Approving.md) keeps proposed changes until a person
+accepts or dismisses them. Proposing a pending change again stores nothing new,
+and a decided proposal cannot be decided again. Moderation reactions make an
+accepted tag change through the same actions as a change made by hand.
+
+[Reviewing](design/concepts/Reviewing.md) records review runs and what each
+found, without changing anything itself. One review runs at a time, and starting
+one is refused when no reviewer is set up. The Claude reviewer receives only tag
+names, other names, kinds, parents, sources, and qualifiers. A finding that
+names known tags, still changes something, and was not suggested before becomes
+a pending proposal in Approving.
+
 The catalog extension remains specified in
 [FandomCataloging](design/concepts/FandomCataloging.md). The current implementation
 uses Tagging, Illustrating, and Matching instead of the earlier working names
 Featuring and Hiding. See [notification notes](design/f5-notifications-notes.md),
 [tag notes](design/f5-tag-preferences-notes.md),
-[picture/export notes](design/f5-pictures-export-notes.md), and
-[account-deletion notes](design/f5-account-deletion-notes.md) for reviewed choices
-and validation. [Latest beta test output](tests/results-f5-beta.txt) records the
-integrated checks; deployment and the narrated F5 recording remain pending.
+[picture/export notes](design/f5-pictures-export-notes.md),
+[account-deletion notes](design/f5-account-deletion-notes.md), and
+[moderation notes](design/f5-moderation-notes.md) for reviewed choices
+and validation. [Latest test output](tests/results-f5-submission.txt) records the
+integrated checks.
 
 ## Alpha concepts (F4 reference)
 

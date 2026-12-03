@@ -13,6 +13,10 @@ import { sessioning } from "./concepts/Sessioning/registry.ts";
 import { synonymizing } from "./concepts/Synonymizing/registry.ts";
 import { tagging } from "./concepts/Tagging/registry.ts";
 import { templating } from "./concepts/Templating/registry.ts";
+import { approving } from "./concepts/Approving/registry.ts";
+import { granting } from "./concepts/Granting/registry.ts";
+import { reviewing } from "./concepts/Reviewing/registry.ts";
+import { proposalCheck, reviewVocabulary, tagReviewList } from "./moderation/vocabulary.ts";
 
 /**
  * Every concept the application uses, by instance name. To add a concept: write its specification under
@@ -33,7 +37,13 @@ export const applicationConceptSet = conceptSet({
   Matching: matching,
   Illustrating: illustrating,
   Contacting: contacting,
-}, { searchedTagAt, searchedTags, pairingChoices, pairingDetails, pairingLookupNames, pairingTagSource });
+  Granting: granting,
+  Approving: approving,
+  Reviewing: reviewing,
+}, {
+  searchedTagAt, searchedTags, pairingChoices, pairingDetails, pairingLookupNames, pairingTagSource,
+  tagReviewList, reviewVocabulary, proposalCheck,
+});
 
 export const { concepts, computations } = applicationConceptSet;
 
@@ -52,4 +62,7 @@ export const registrations = [
   matching,
   illustrating,
   contacting,
+  granting,
+  approving,
+  reviewing,
 ] as const;

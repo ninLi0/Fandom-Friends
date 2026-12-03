@@ -8,17 +8,17 @@
 | Fri Nov 20 | Concepts | The alpha's five concepts pass their tests: Tagging, Synonymizing, Grouping, Templating, and Publishing. The bio editor shows a live preview. |
 | **Mon Nov 23** | **F4 alpha (checkpoint)** | A person can sign in, build a bio from Frieren tags, pick one of three templates with a font and color scheme, save several bios, display one of them at a link, turn on Open to New Friends, and search the displayed bios by tag. |
 | Wed Nov 25 | Discovery | For You, Pass with undo, and private interest with matching. |
-| **Wed Dec 2** | **F5 beta (checkpoint)** | Stars, pictures, PNG/text export, account deletion, matching, private contacts, and persistent notifications are implemented locally. Deployment verification and the narrated recording remain pending. |
-| Dec 1 to 6 | User testing | Testers are recruited by Nov 23. We fix the top problems. |
+| **Wed Dec 2** | **F5 beta (checkpoint)** | Stars, pictures, PNG/text export, account deletion, matching, private contacts, persistent notifications, prefilled fandoms, typo-tolerant tag search, and the moderators page. |
+| Before Dec 7 | User testing | User testing for F6. We fix the top problems before F7. |
 | Dec 7 and 9 | F6 and F7 | Testing write-up, then the demo and report. |
 
 Thanksgiving is November 26, so the discovery work is due the day before. This plan has no in-app chat and no reporting flow.
 
 ## Current beta progress (Dec 2)
 
-The local beta now includes the planned matching, starred tags, picture upload, PNG/text export, and account deletion work, plus private contacts, public Do Not Interact labels, and a persistent Notifications page. The feature checkpoint `8adeebc` has been reconciled with teammate main `0508b98`, retaining its foil card and site design alongside these features. [Integration decisions](design/f5-teammate-integration-notes.md).
+The beta includes the planned matching, starred tags, picture upload, PNG/text export, and account deletion work, plus private contacts, public Do Not Interact labels, a persistent Notifications page, prefilled fandoms, typo-tolerant tag search, a moderators page, and three more card layouts. The team's foil card and site design are kept alongside these features. [Integration decisions](design/f5-teammate-integration-notes.md).
 
-| Feature | Local status | Design and validation |
+| Feature | Status | Design and validation |
 | --- | --- | --- |
 | Recommendations and mutual matching | Implemented, with shared-interest explanations and both participants' Open to New Friends prerequisite | [Matching composition](design/compositions/Matching.md) |
 | Undo and notifications | One Undo control for the latest Pass or Interested; undoing interest removes the mutual match and its notices. Notifications retains read notices for current matches and owns the unread count. | [Notifications increment](design/f5-notifications-notes.md) |
@@ -27,11 +27,30 @@ The local beta now includes the planned matching, starred tags, picture upload, 
 | Personal pictures | Up to five pictures per bio, attached to starred tags; validation, normalization, persistence, cleanup, and saved rendering checked | [Pictures and export](design/f5-pictures-export-notes.md) |
 | PNG and text export | Exports the live preview. Explicit fallback omits linked artwork when embedding fails and retains uploaded art. | [Pictures and export](design/f5-pictures-export-notes.md) |
 | Account deletion | Removes account content and sessions, reserves the username, supports interrupted-deletion retry | [Account deletion](design/f5-account-deletion-notes.md) |
-| More fandoms | Starter vocabulary expanded; Wikidata lookup and character/pairing additions implemented | [Fandoms composition](design/compositions/Fandoms.md) |
+| More fandoms | Starter vocabulary expanded; Wikidata lookup and character/pairing additions implemented. Popular fandoms and their main characters from Wikidata load in the background when the server starts. | [Fandoms composition](design/compositions/Fandoms.md), [moderation notes](design/f5-moderation-notes.md) |
+| Typo-tolerant tag search | The tag search still finds a tag when the typed name has a small typo | [Moderation notes](design/f5-moderation-notes.md) |
+| Moderators and the tag review | `/moderate` page for fixing tags and reading fandom requests. An optional review with Claude proposes fixes; nothing changes until a moderator accepts one. | [Moderation composition](design/compositions/Moderation.md) |
+| Card layouts | Six layouts, adding Con badge, Snapshot, and Ticket stub; shorter pages on a phone | [DEVELOPING.md](DEVELOPING.md#how-the-editor-saves) |
 
-The [latest integration test output](tests/results-f5-integration.txt) records 561 passing tests, no failures, and 3,444 assertions across 38 files. Generation, checks, and build pass for 13 concepts with 57 advisories and no errors. Browser QA of the combined design is incomplete. Native file selection could not be automated because of the browser extension's file permission; upload validation/storage and saved picture rendering/export were checked separately. The implementation still needs deployment, a full journey check on that deployment, and the narrated F5 recording with its exact commit.
+The [latest test output](tests/results-f5-submission.txt) records 729 passing tests and no failures across 57 files. `bun run check` passes for 16 concepts with 76 advisories. Native file selection could not be automated because of the browser extension's file permission; upload validation/storage and saved picture rendering/export were checked separately.
 
-Matching owns choices, Undo receipts, and match-notice generations. Contacting owns account contact methods. Tagging owns favorite flags on placements, Describing owns public boundary labels, and Illustrating owns normalized uploaded pictures. These replace the earlier planned Featuring and Hiding concepts. Account deletion composes cleanup actions from the concepts that own the data. The current host serializes deletion against other requests within one process; a deployment with multiple processes needs distributed coordination.
+Matching owns choices, Undo receipts, and match-notice generations. Contacting owns account contact methods. Tagging owns favorite flags on placements, Describing owns public boundary labels, and Illustrating owns normalized uploaded pictures. These replace the earlier planned Featuring and Hiding concepts. Account deletion composes cleanup actions from the concepts that own the data. The current host serializes deletion against other requests within one process; a deployment with multiple processes needs distributed coordination. Three new concepts serve the moderators page: Granting (who holds a role), Approving (proposed changes waiting for a decision), and Reviewing (review runs and what each found).
+
+**What remains before F7**
+
+- User testing for F6, then fixes from that testing.
+- A cap on how many favorites show, with a "show more" control.
+- "Show more" for long tag lists.
+- Letting a person choose the order of their tags.
+- A character added from the Wikidata search is saved without its fandom.
+- A merge or a retirement cannot be undone.
+- Moderators can act only on tags, not on people or bios.
+- A restart adds back a starter tag that a moderator renamed or removed.
+
+**What changed from the plan**
+
+- The tag list comes from Wikidata and is looked after by moderators, instead of a second hand-built anime and an LLM step with a teammate reviewing a file. See [Tag list](#tag-list).
+- Reporting a card is not part of the beta.
 
 ## Earlier matching increments (Dec 2)
 
@@ -50,7 +69,7 @@ The first matching commit supplied private choices, mutual matches, and recommen
 
 - A person adding their own pictures, and starring favorites (both are in the user journey).
 - Series other than Frieren.
-- Reporting a card. The description is free text and nothing filters it yet.
+- Reporting a card. The description is free text and nothing filters it yet. Reporting is not part of the beta.
 - The beta's features in the stages table: For You, Pass with undo, private interest with matching, PNG export with copy as text, and account deletion. Then user testing.
 
 **What changed from the plan**
@@ -64,8 +83,8 @@ The first matching commit supplied private choices, mutual matches, and recommen
 ## Tag list
 
 - **Alpha:** one anime, Frieren. We build the list by hand, with its synonyms and groups.
-- **Beta:** a second anime, also built by hand, so testers from another fandom can take part.
-- **After the beta, if time allows:** more anime from AniList's public API, which returns each character with its native-script name and its series. We checked this with one query on November 16. An LLM proposes synonyms and groups, and a teammate reviews them in a file before they are loaded. The Frieren list is the answer key for checking the LLM.
+- **Beta:** 149 popular fandoms and 1,784 main characters from Wikidata, prefilled when the server starts. People can add a missing fandom or character from Wikidata in the editor. This replaced the planned second hand-built anime.
+- **Looking after the list:** moderators fix tags at `/moderate`. An optional review with Claude proposes fixes, and nothing changes until a moderator accepts one. This replaced the planned AniList and LLM step with a teammate reviewing a file.
 
 ## Responsibilities 
 
@@ -88,4 +107,4 @@ This responsibility table records the original plan. Sign-in reuses Authenticati
 | The week before the beta has six features and Thanksgiving | One owner per feature, and the discovery work is due before the holiday. | Cut in order: pictures, then interest and matching, then Pass. |
 | Too few testers share tags | Recruit from the fandoms in the tag list. A bio is useful alone as a link. | Team members run partner accounts to test search. |
 | The tag list is poor: duplicates, or the same name in two series, such as "Stark" | Build it by hand and review each other's lists. Synonym links can be undone, and groups tell same-named tags apart. | Fewer tags, each checked by two people. |
-| The API or the LLM step does not work | It comes after the beta, and nothing depends on it. | Keep building tag lists by hand. |
+| Wikidata or the Claude review does not work | The prefilled list is saved in the repository, and the review is optional. | Moderators fix tags by hand. |

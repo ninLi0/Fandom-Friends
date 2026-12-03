@@ -67,6 +67,28 @@ export class Illustrating {
     return { items };
   }
 
+  /**
+   * On every item, the picture for `from` becomes its picture for `to`. An item that already has a picture for
+   * `to` keeps that one and loses the picture for `from`. Each item changes in one write, so it never ends with
+   * two pictures for one tag.
+   */
+  async retag({ from, to }: { from: string; to: string }) {
+    if (from === to) return { from, to };
+    const moving = { $eq: ["$$picture.tag", { $literal: from }] };
+    await this.illustrations.updateMany({ "pictures.tag": from }, [{ $set: { pictures: { $cond: [
+      { $in: [{ $literal: to }, "$pictures.tag"] },
+      { $filter: { input: "$pictures", as: "picture", cond: { $not: [moving] } } },
+      { $map: { input: "$pictures", as: "picture", in: { $cond: [moving, { $mergeObjects: ["$$picture", { tag: { $literal: to } }] }, "$$picture"] } } },
+    ] } } }]);
+    return { from, to };
+  }
+
+  /** Removes the picture for `tag` from every item. */
+  async forgetTag({ tag }: { tag: string }) {
+    await this.illustrations.updateMany({ "pictures.tag": tag }, { $pull: { pictures: { tag } } });
+    return { tag };
+  }
+
   async _pictures({ item }: { item: string }): Promise<BioPicture[]> {
     return (await this.illustrations.findOne({ _id: item }))?.pictures ?? [];
   }

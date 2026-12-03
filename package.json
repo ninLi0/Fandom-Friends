@@ -17,6 +17,7 @@
     "preview": "bun run db:up && bun run build && bun run start"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.14.0",
     "@mit-sdg/sync-engine": "1.2.0",
     "@mit-sdg/sync-engine-http": "1.2.0",
     "html-to-image": "1.11.13",

@@ -42,5 +42,14 @@ const LatePictureNeedsStar = reaction(({ bio, tag }) => when(Illustrating.set({ 
 const LatePictureNeedsBio = reaction(({ bio }) => when(Illustrating.set({ item: bio }).responds({}))
   .where(no(Drafting._owner({ draft: bio })))
   .then(Illustrating.clear({ item: bio })));
+// A moderator's merge moves each bio's star to the tag merged into, so its picture moves there too; a bio that
+// already had a picture there keeps that one. A retired tag takes every bio's picture for it.
+const MergedTagMovesPictures = reaction(({ from, to }) => when(Tagging.retag({ from, to }).responds({}))
+  .then(Illustrating.retag({ from, to })));
+const RetiredTagLosesPictures = reaction(({ tag }) => when(Tagging.retire({ tag }).responds({}))
+  .then(Illustrating.forgetTag({ tag })));
 
-export const composition = { Set, Remove, UnstarredLosesPicture, RemovedTagLosesPicture, DiscardedBioLosesPictures, LatePictureNeedsStar, LatePictureNeedsBio };
+export const composition = {
+  Set, Remove, UnstarredLosesPicture, RemovedTagLosesPicture, DiscardedBioLosesPictures, LatePictureNeedsStar, LatePictureNeedsBio,
+  MergedTagMovesPictures, RetiredTagLosesPictures,
+};

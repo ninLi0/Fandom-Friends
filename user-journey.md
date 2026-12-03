@@ -1,8 +1,8 @@
 # Fandom Friends: User Journey
 
-## Current local beta journey (F5)
+## Current beta journey (F5)
 
-1. In **My bios**, Alice adds Frieren, Fern, and Sketch swaps. She stars Frieren to emphasize that favorite and show its catalog artwork in the foil card; her other interests remain visible as text. Under **Do Not Interact**, she optionally enters short boundary labels, one per line. The editor explains that this is a public statement rather than an account block or recommendation filter.
+1. In **My bios**, Alice adds Frieren, Fern, and Sketch swaps; the tag search still finds a tag if she makes a small typo. She stars Frieren to emphasize that favorite and narrow the foil card's artwork to it; her other interests remain visible as text. Under **Do Not Interact**, she optionally enters short boundary labels, one per line. The editor explains that this is a public statement rather than an account block or recommendation filter.
 2. Alice attaches her own sketch to a starred tag and optionally adds a credit. The preview updates immediately, while the file stays local until **Save bio**. Unstarring or removing that tag also removes its picture when she saves. **Save as new** can preserve this introduction while she tries another one.
 3. Alice uses **Copy as text** or **Download PNG** to export the current preview, including unsaved edits. Neither action saves or publishes the card. If linked artwork cannot be embedded, she can explicitly download without linked pictures; her uploaded art and credits remain. Contact methods and the private saved-bio name are not included.
 4. Alice saves the bio, claims a handle, displays it, and turns on **Open to New Friends**. Bob does the same. Both must be open before making new choices in Match.
@@ -16,7 +16,7 @@
 12. For a retained match, closing **Open to New Friends** pauses new choices but preserves existing matches and socials. Hiding a public bio removes its card and notice from the other person's current view. Editing or clearing contact methods updates existing matches on their next check without replacing their intro drafts.
 13. When Alice wants to leave, she opens the avatar menu and chooses **Account settings**, which explains deletion, asks for her current password, and requires acknowledgement. Completion removes her bios, uploaded pictures, contact methods, matches/notices, and sessions. Her username stays reserved. An interrupted deletion can be retried using the same credentials.
 
-This describes the combined local implementation, whose automated suite passes 561 tests with 3,444 assertions. Browser QA of the teammate foil design with these features is incomplete. See [integration decisions](design/f5-teammate-integration-notes.md), [notification/Undo notes](design/f5-notifications-notes.md), [tag preferences](design/f5-tag-preferences-notes.md), [picture/export notes](design/f5-pictures-export-notes.md), [contact notes](design/f5-contacts-notes.md), and [account-deletion notes](design/f5-account-deletion-notes.md). Native file selection remains unverified by browser automation because of the extension's file permission; server upload handling, saved rendering, and export were checked separately. The final deployed journey and narrated F5 recording remain pending.
+This describes the combined beta implementation, whose automated suite passes 729 tests. See [integration decisions](design/f5-teammate-integration-notes.md), [notification/Undo notes](design/f5-notifications-notes.md), [tag preferences](design/f5-tag-preferences-notes.md), [picture/export notes](design/f5-pictures-export-notes.md), [contact notes](design/f5-contacts-notes.md), and [account-deletion notes](design/f5-account-deletion-notes.md). Native file selection remains unverified by browser automation because of the extension's file permission; server upload handling, saved rendering, and export were checked separately.
 
 ## Original bio-building journey (F3/F4)
 

@@ -33,6 +33,12 @@ Reactions clear pictures when a tag is [unstarred](reaction:Pictures.UnstarredLo
 clear an upload if its [bio](reaction:Pictures.LatePictureNeedsBio) or
 [star](reaction:Pictures.LatePictureNeedsStar) disappeared during decoding. Account deletion clears all owned bio pictures in one bulk action.
 
+Moderators can merge or retire a tag (see Moderation). A merge moves each bio's star
+to the tag it was merged into, so the bio's picture for the merged tag
+[moves there too](reaction:Pictures.MergedTagMovesPictures); a bio that already had a
+picture for that tag keeps it, and the other is removed. Retiring a tag
+[removes every bio's picture for it](reaction:Pictures.RetiredTagLosesPictures).
+
 The shared Card projection includes only pictures for currently starred tags.
 Public cards, search, and matching follow the existing publication rules. Private
 bios require owner authentication; no standalone public asset endpoint exposes

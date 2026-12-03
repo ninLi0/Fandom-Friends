@@ -8,6 +8,33 @@ _specifications and composition source, then regenerate this file._
 
 ## Concepts
 
+### Approving
+
+Defined in [Approving](../design/concepts/Approving.md), line 1.
+
+#### Actions
+
+- `propose(kind: String, subject: Subject, other?: Subject | null, value?: String | null, reason: String) : returns (proposal: Proposal)`
+  - Refuses `INVALID_PROPOSAL`: A proposal needs a kind and a reason, each of a reasonable length.
+- `accept(proposal: Proposal, by: User) : returns (proposal: Proposal)`
+  - Refuses `PROPOSAL_NOT_FOUND`: There is no such proposal.
+  - Refuses `PROPOSAL_DECIDED`: This proposal has already been decided.
+- `dismiss(proposal: Proposal, by: User) : returns (proposal: Proposal)`
+  - Refuses `PROPOSAL_NOT_FOUND`: There is no such proposal.
+  - Refuses `PROPOSAL_DECIDED`: This proposal has already been decided.
+
+#### Queries
+
+- `_pending() : many (proposal: Proposal, kind: String, subject: Subject, other: Subject | null, value: String | null, reason: String, proposedAt: DateTime)`
+- `_get(proposal: Proposal) : optional (kind: String, subject: Subject, other: Subject | null, value: String | null, reason: String, status: Status)`
+- `_alike(kind: String, subject: Subject, other: Subject | null, value: String | null) : many (proposal: Proposal, status: Status)`
+
+#### Instances
+
+- `Approving` — instance of `Approving` — [Fandom Friends application types](../design/types.md), line 76.
+  - `Subject` is `Tagging.Tag` — [Fandom Friends application types](../design/types.md), line 78.
+  - `User` is `Authenticating.Account` — [Fandom Friends application types](../design/types.md), line 77.
+
 ### Authenticating
 
 Defined in [Authenticating](../design/concepts/Authenticating.md), line 1.
@@ -30,7 +57,7 @@ Defined in [Authenticating](../design/concepts/Authenticating.md), line 1.
 
 #### Instances
 
-- `Authenticating` — instance of `Authenticating` — [Fandom Friends application types](../design/types.md), line 23.
+- `Authenticating` — instance of `Authenticating` — [Fandom Friends application types](../design/types.md), line 29.
 
 ### Contacting
 
@@ -49,8 +76,8 @@ Defined in [Contacting](../design/concepts/Contacting.md), line 1.
 
 #### Instances
 
-- `Contacting` — instance of `Contacting` — [Fandom Friends application types](../design/types.md), line 63.
-  - `Owner` is `Authenticating.Account` — [Fandom Friends application types](../design/types.md), line 64.
+- `Contacting` — instance of `Contacting` — [Fandom Friends application types](../design/types.md), line 69.
+  - `Owner` is `Authenticating.Account` — [Fandom Friends application types](../design/types.md), line 70.
 
 ### Describing
 
@@ -73,9 +100,9 @@ Defined in [Describing](../design/concepts/Describing.md), line 1.
 
 #### Instances
 
-- `Describing` — instance of `Describing` — [Fandom Friends application types](../design/types.md), line 31.
-  - `Item` is `Drafting.Draft` — [Fandom Friends application types](../design/types.md), line 32.
-  - `ItemList` is `BioItems` — [Fandom Friends application types](../design/types.md), line 33.
+- `Describing` — instance of `Describing` — [Fandom Friends application types](../design/types.md), line 37.
+  - `Item` is `Drafting.Draft` — [Fandom Friends application types](../design/types.md), line 38.
+  - `ItemList` is `BioItems` — [Fandom Friends application types](../design/types.md), line 39.
 
 ### Drafting
 
@@ -103,8 +130,8 @@ Defined in [Drafting](../design/concepts/Drafting.md), line 1.
 
 #### Instances
 
-- `Drafting` — instance of `Drafting` — [Fandom Friends application types](../design/types.md), line 28.
-  - `User` is `Authenticating.Account` — [Fandom Friends application types](../design/types.md), line 29.
+- `Drafting` — instance of `Drafting` — [Fandom Friends application types](../design/types.md), line 34.
+  - `User` is `Authenticating.Account` — [Fandom Friends application types](../design/types.md), line 35.
 
 ### FandomCataloging
 
@@ -117,14 +144,45 @@ Defined in [FandomCataloging](../design/concepts/FandomCataloging.md), line 1.
   - Refuses `FANDOM_NOT_FOUND`: This fandom could not be found in the catalog.
 - `lookUpCharacter(id: String) : returns (source: String, name: String, aliases: Aliases, qualifier: String)`
   - Refuses `CHARACTER_NOT_FOUND`: This character could not be found in the catalog.
-- `searchPictures(text: String) : returns (pictures: ArtworkChoices)`
+- `searchPictures(text: String, source: PictureSource) : returns (pictures: ArtworkChoices)`
 - `lookUpPicture(title: String, target: String) : returns (target: String, artwork: Artwork)`
-  - Refuses `PICTURE_NOT_FOUND`: This Commons image is no longer available for reuse.
+  - Refuses `PICTURE_NOT_FOUND`: This picture is no longer available from its source.
 - `request(name: String) : returns (requested: Flag)`
+- `handle(request: Request) : returns (request: Request)`
+  - Refuses `REQUEST_NOT_FOUND`: There is no such pending request.
+
+#### Queries
+
+- `_pending() : many (request: Request, name: String, requestedAt: Date)`
 
 #### Instances
 
-- `FandomCataloging` — instance of `FandomCataloging` — [Fandom Friends application types](../design/types.md), line 39.
+- `FandomCataloging` — instance of `FandomCataloging` — [Fandom Friends application types](../design/types.md), line 45.
+
+### Granting
+
+Defined in [Granting](../design/concepts/Granting.md), line 1.
+
+#### Actions
+
+- `grant(user: User, role: Role) : returns (user: User, role: Role)`
+  - Refuses `ROLE_ALREADY_HELD`: The user already holds this role.
+- `revoke(user: User, role: Role) : returns (user: User, role: Role)`
+  - Refuses `ROLE_NOT_HELD`: The user does not hold this role.
+- `forget(user: User) : returns (user: User)`
+- `confirm(user: User, role: Role) : returns (user: User, role: Role)`
+  - Refuses `ROLE_REQUIRED`: This needs a role the user does not hold.
+
+#### Queries
+
+- `_holds(user: User, role: Role) : one (held: Flag)`
+- `_holders(role: Role) : many (user: User)`
+
+#### Instances
+
+- `Granting` — instance of `Granting` — [Fandom Friends application types](../design/types.md), line 72.
+  - `Role` is `StaffRole` — [Fandom Friends application types](../design/types.md), line 74.
+  - `User` is `Authenticating.Account` — [Fandom Friends application types](../design/types.md), line 73.
 
 ### Grouping
 
@@ -141,17 +199,25 @@ Defined in [Grouping](../design/concepts/Grouping.md), line 1.
   - Refuses `GROUP_CYCLE`: The item cannot be placed under a parent that already lies under it.
 - `remove(item: Item, parent: Item) : returns (item: Item, parent: Item)`
   - Refuses `GROUP_NOT_PLACED`: The item is not placed under this parent.
+- `move(item: Item, parent: Item) : returns (item: Item, parent: Item)`
+  - Refuses `GROUP_SAME_ITEM`: An item cannot be placed under itself.
+  - Refuses `GROUP_ALREADY_PLACED`: The item is already placed under this parent.
+  - Refuses `GROUP_CYCLE`: The item cannot be placed under a parent that already lies under it.
+- `transfer(from: Item, to: Item) : returns (from: Item, to: Item)`
+  - Refuses `GROUP_SAME_ITEM`: An item cannot be placed under itself.
+- `forget(item: Item) : returns (item: Item)`
 
 #### Queries
 
 - `_under(item: Item) : many (member: Item, direct: Flag)`
 - `_above(item: Item) : many (broader: Item, direct: Flag)`
 - `_top() : many (item: Item)`
+- `_placements() : one (placements: Placements)`
 
 #### Instances
 
-- `Grouping` — instance of `Grouping` — [Fandom Friends application types](../design/types.md), line 44.
-  - `Item` is `Tagging.Tag` — [Fandom Friends application types](../design/types.md), line 45.
+- `Grouping` — instance of `Grouping` — [Fandom Friends application types](../design/types.md), line 50.
+  - `Item` is `Tagging.Tag` — [Fandom Friends application types](../design/types.md), line 51.
 
 ### Illustrating
 
@@ -166,6 +232,8 @@ Defined in [Illustrating](../design/concepts/Illustrating.md), line 1.
 - `remove(item: Item, tag: Tag) : returns (item: Item, tag: Tag)`
 - `clear(item: Item) : returns (item: Item)`
 - `clearItems(items: ItemList) : returns (items: ItemList)`
+- `retag(from: Tag, to: Tag) : returns (from: Tag, to: Tag)`
+- `forgetTag(tag: Tag) : returns (tag: Tag)`
 
 #### Queries
 
@@ -173,10 +241,10 @@ Defined in [Illustrating](../design/concepts/Illustrating.md), line 1.
 
 #### Instances
 
-- `Illustrating` — instance of `Illustrating` — [Fandom Friends application types](../design/types.md), line 58.
-  - `Item` is `Drafting.Draft` — [Fandom Friends application types](../design/types.md), line 59.
-  - `ItemList` is `BioItems` — [Fandom Friends application types](../design/types.md), line 60.
-  - `Tag` is `Tagging.Tag` — [Fandom Friends application types](../design/types.md), line 61.
+- `Illustrating` — instance of `Illustrating` — [Fandom Friends application types](../design/types.md), line 64.
+  - `Item` is `Drafting.Draft` — [Fandom Friends application types](../design/types.md), line 65.
+  - `ItemList` is `BioItems` — [Fandom Friends application types](../design/types.md), line 66.
+  - `Tag` is `Tagging.Tag` — [Fandom Friends application types](../design/types.md), line 67.
 
 ### Matching
 
@@ -201,8 +269,8 @@ Defined in [Matching](../design/concepts/Matching.md), line 1.
 
 #### Instances
 
-- `Matching` — instance of `Matching` — [Fandom Friends application types](../design/types.md), line 55.
-  - `User` is `Authenticating.Account` — [Fandom Friends application types](../design/types.md), line 56.
+- `Matching` — instance of `Matching` — [Fandom Friends application types](../design/types.md), line 61.
+  - `User` is `Authenticating.Account` — [Fandom Friends application types](../design/types.md), line 62.
 
 ### Publishing
 
@@ -239,9 +307,35 @@ Defined in [Publishing](../design/concepts/Publishing.md), line 1.
 
 #### Instances
 
-- `Publishing` — instance of `Publishing` — [Fandom Friends application types](../design/types.md), line 51.
-  - `Item` is `Drafting.Draft` — [Fandom Friends application types](../design/types.md), line 53.
-  - `User` is `Authenticating.Account` — [Fandom Friends application types](../design/types.md), line 52.
+- `Publishing` — instance of `Publishing` — [Fandom Friends application types](../design/types.md), line 57.
+  - `Item` is `Drafting.Draft` — [Fandom Friends application types](../design/types.md), line 59.
+  - `User` is `Authenticating.Account` — [Fandom Friends application types](../design/types.md), line 58.
+
+### Reviewing
+
+Defined in [Reviewing](../design/concepts/Reviewing.md), line 1.
+
+#### Actions
+
+- `start() : returns (run: Run)`
+  - Refuses `REVIEWER_NOT_CONFIGURED`: No reviewer is set up.
+  - Refuses `REVIEW_RUNNING`: A review is already running.
+- `begin(run: Run) : returns (run: Run)`
+  - Refuses `REVIEW_NOT_WAITING`: This review is not waiting to begin.
+- `review(run: Run, entries: Entries, references: References) : returns (run: Run)`
+  - Refuses `RUN_NOT_RUNNING`: This review is not running.
+
+#### Queries
+
+- `_resume() : one (after: String | null)`
+- `_running() : optional (run: Run)`
+- `_latest() : optional (run: Run, status: RunStatus, startedAt: DateTime, finishedAt: DateTime | null, problem: String | null, reviewed: Number, found: Number)`
+- `_findings(run: Run) : many (kind: String, subject: Subject, other: Subject | null, value: String | null, reason: String)`
+
+#### Instances
+
+- `Reviewing` — instance of `Reviewing` — [Fandom Friends application types](../design/types.md), line 80.
+  - `Subject` is `Tagging.Tag` — [Fandom Friends application types](../design/types.md), line 81.
 
 ### Sessioning
 
@@ -258,8 +352,8 @@ Defined in [Sessioning](../design/concepts/Sessioning.md), line 1.
 
 #### Instances
 
-- `Sessioning` — instance of `Sessioning` — [Fandom Friends application types](../design/types.md), line 25.
-  - `Subject` is `Authenticating.Account` — [Fandom Friends application types](../design/types.md), line 26.
+- `Sessioning` — instance of `Sessioning` — [Fandom Friends application types](../design/types.md), line 31.
+  - `Subject` is `Authenticating.Account` — [Fandom Friends application types](../design/types.md), line 32.
 
 ### Synonymizing
 
@@ -272,6 +366,10 @@ Defined in [Synonymizing](../design/concepts/Synonymizing.md), line 1.
   - Refuses `SYNONYM_ALREADY_LINKED`: The item already has a canonical item.
   - Refuses `SYNONYM_CANONICAL_LINKED`: The canonical item has a canonical item of its own.
   - Refuses `SYNONYM_IS_CANONICAL`: The item is the canonical item of another item.
+- `merge(item: Item, canonical: Item) : returns (item: Item, canonical: Item)`
+  - Refuses `SYNONYM_OF_ITSELF`: An item cannot be its own canonical item.
+  - Refuses `SYNONYM_ALREADY_LINKED`: The item already has a canonical item.
+  - Refuses `SYNONYM_CANONICAL_LINKED`: The canonical item has a canonical item of its own.
 - `unlink(item: Item) : returns (item: Item)`
   - Refuses `SYNONYM_NOT_LINKED`: The item has no canonical item.
 
@@ -279,11 +377,12 @@ Defined in [Synonymizing](../design/concepts/Synonymizing.md), line 1.
 
 - `_same(item: Item) : many (other: Item)`
 - `_canonical(item: Item) : one (canonical: Item)`
+- `_links() : one (links: Links)`
 
 #### Instances
 
-- `Synonymizing` — instance of `Synonymizing` — [Fandom Friends application types](../design/types.md), line 41.
-  - `Item` is `Tagging.Tag` — [Fandom Friends application types](../design/types.md), line 42.
+- `Synonymizing` — instance of `Synonymizing` — [Fandom Friends application types](../design/types.md), line 47.
+  - `Item` is `Tagging.Tag` — [Fandom Friends application types](../design/types.md), line 48.
 
 ### Tagging
 
@@ -294,13 +393,19 @@ Defined in [Tagging](../design/concepts/Tagging.md), line 1.
 - `define(name: String) : returns (tag: Tag)`
   - Refuses `INVALID_TAG_NAME`: A tag name must not be blank and must be at most 64 characters.
 - `defineSourced(source: String, name: String, aliases: Names, qualifier: String, picture?: Picture | null) : returns (tag: Tag, name: String, picture: Picture)`
-- `defineCharacter(source: String, name: String, aliases: Names, qualifier: String, parent?: Tag | null) : returns (tag: Tag, parents: Parents)`
+- `defineCharacter(source: String, name: String, aliases: Names, qualifier: String, parent?: Tag | null) : returns (tag: Tag, parents: Parents, parent: Tag | null)`
   - Refuses `TAG_NOT_FOUND`: There is no such tag.
 - `publishCharacter(tag: Tag) : returns (tag: Tag, name: String, parent: Tag | null)`
   - Refuses `TAG_NOT_FOUND`: There is no such tag.
 - `rename(tag: Tag, name: String) : returns (tag: Tag)`
   - Refuses `TAG_NOT_FOUND`: There is no such tag.
   - Refuses `INVALID_TAG_NAME`: A tag name must not be blank and must be at most 64 characters.
+  - Refuses `TAG_NAME_TAKEN`: Another tag already has this name.
+- `removeAlias(tag: Tag, name: String) : returns (tag: Tag)`
+  - Refuses `TAG_NOT_FOUND`: There is no such tag.
+  - Refuses `ALIAS_NOT_FOUND`: The tag has no such alternate name.
+- `retag(from: Tag, to: Tag) : returns (from: Tag, to: Tag)`
+  - Refuses `TAG_NOT_FOUND`: There is no such tag.
 - `retire(tag: Tag) : returns (tag: Tag)`
   - Refuses `TAG_NOT_FOUND`: There is no such tag.
 - `add(item: Item, tag: Tag) : returns (item: Item, tag: Tag)`
@@ -320,6 +425,8 @@ Defined in [Tagging](../design/concepts/Tagging.md), line 1.
 - `_suggest(text: String, limit?: Number | null) : many (tag: Tag, name: String)`
 - `_named(names: Names) : many (tag: Tag, name: String)`
 - `_withName(name: String) : many (tag: Tag, name: String)`
+- `_taken(name: String) : optional (tag: Tag)`
+- `_catalog() : one (tags: Catalog)`
 - `_catalogCharacter(tag: Tag) : optional (tag: Tag)`
 - `_characters(names: Names, curatedNames: Names) : one (matches: Characters)`
 - `_get(tag: Tag) : optional (name: String)`
@@ -331,9 +438,9 @@ Defined in [Tagging](../design/concepts/Tagging.md), line 1.
 
 #### Instances
 
-- `Tagging` — instance of `Tagging` — [Fandom Friends application types](../design/types.md), line 35.
-  - `Item` is `Drafting.Draft` — [Fandom Friends application types](../design/types.md), line 36.
-  - `ItemList` is `BioItems` — [Fandom Friends application types](../design/types.md), line 37.
+- `Tagging` — instance of `Tagging` — [Fandom Friends application types](../design/types.md), line 41.
+  - `Item` is `Drafting.Draft` — [Fandom Friends application types](../design/types.md), line 42.
+  - `ItemList` is `BioItems` — [Fandom Friends application types](../design/types.md), line 43.
 
 ### Templating
 
@@ -380,15 +487,16 @@ Defined in [Templating](../design/concepts/Templating.md), line 1.
 
 #### Instances
 
-- `Templating` — instance of `Templating` — [Fandom Friends application types](../design/types.md), line 47.
-  - `Item` is `Drafting.Draft` — [Fandom Friends application types](../design/types.md), line 48.
-  - `ItemList` is `BioItems` — [Fandom Friends application types](../design/types.md), line 49.
+- `Templating` — instance of `Templating` — [Fandom Friends application types](../design/types.md), line 53.
+  - `Item` is `Drafting.Draft` — [Fandom Friends application types](../design/types.md), line 54.
+  - `ItemList` is `BioItems` — [Fandom Friends application types](../design/types.md), line 55.
 
 ## Application types
 
 Concrete types:
 
-- `BioItems` — [Fandom Friends application types](../design/types.md), line 18.
+- `BioItems` — [Fandom Friends application types](../design/types.md), line 21.
+- `StaffRole` — [Fandom Friends application types](../design/types.md), line 24.
 
 ## Computations
 
@@ -396,8 +504,11 @@ Concrete types:
 - `pairingDetails(characters: CharacterNames, matches: CharacterMatches) : PairingDetails` — [Pairings](../design/compositions/Pairings.md), line 34.
 - `pairingLookupNames(text?: String, characters?: CharacterNames) : PairingLookup` — [Pairings](../design/compositions/Pairings.md), line 28.
 - `pairingTagSource(first: Tagging.Tag, second: Tagging.Tag, existing: Tagging.Tag) : PairingSource` — [Pairings](../design/compositions/Pairings.md), line 37.
+- `proposalCheck(kind: String, subject: Tagging.Tag, other: Tagging.Tag, value: String, reason: String, tags: TagCatalog, placements: Placements, links: Links) : ProposalCheck` — [Moderation](../design/compositions/Moderation.md), line 150.
+- `reviewVocabulary(tags: TagCatalog, placements: Placements, links: Links, after: String) : ReviewVocabulary` — [Moderation](../design/compositions/Moderation.md), line 147.
 - `searchedTagAt(tags: TagList, at: Number) : SearchedTag` — [Discovery](../design/compositions/Discovery.md), line 30.
 - `searchedTags(tags: TagList) : TagList` — [Discovery](../design/compositions/Discovery.md), line 27.
+- `tagReviewList(tags: TagCatalog, placements: Placements, links: Links, text: String, offset: Number) : TagReviewPage` — [Moderation](../design/compositions/Moderation.md), line 144.
 
 ## Views
 
@@ -489,10 +600,97 @@ Authored path: `Discovery.Matching.LacksASearchedTag`.
     no view "(bio) counts as having (main)" with (bio) has (main)
 ```
 
+### (kind) of (subject) with (other) and (value) still fits the tag list
+
+Authored path: `Moderation.Suggestions.StillFits`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 122.
+
+```view
+(kind) of (subject) with (other) and (value) still fits the tag list — inputs (kind, subject, other, value, reason); outputs (); bindings (tags, placements, links)
+  where
+    Tagging._catalog () has (tags)
+    Grouping._placements () has (placements)
+    Synonymizing._links () has (links)
+    (valid: true) is proposalCheck (kind, links, other, placements, reason, subject, tags, value)
+```
+
+### (suggestion) is pending and proposes (kind) of (subject) with (other) and (value)
+
+Authored path: `Moderation.Suggestions.PendingSuggestion`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 109.
+
+```view
+(suggestion) is pending and proposes (kind) of (subject) with (other) and (value) — inputs (suggestion, kind, subject, other, value); outputs (); bindings ()
+  where Approving._get (proposal: suggestion) has (kind, other, status: "PENDING", subject, value)
+```
+
+### (tag) is a main tag
+
+Authored path: `Moderation.Tags.MainTag`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 22.
+
+```view
+(tag) is a main tag — inputs (tag); outputs (); bindings ()
+  where
+    Tagging._get (tag)
+    Synonymizing._canonical (item: tag) has (canonical: tag)
+```
+
+### (tag) and (other) are main tags
+
+Authored path: `Moderation.Tags.MainTags`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 32.
+
+```view
+(tag) and (other) are main tags — inputs (tag, other); outputs (); bindings ()
+  where
+    view "(tag) is a main tag" with (tag)
+    view "(tag) is a main tag" with (tag: other)
+```
+
+### (tag) and (other) are tags
+
+Authored path: `Moderation.Tags.KnownTags`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 38.
+
+```view
+(tag) and (other) are tags — inputs (tag, other); outputs (); bindings ()
+  where
+    Tagging._get (tag)
+    Tagging._get (tag: other)
+```
+
+### (tag) has tags under it
+
+Authored path: `Moderation.Tags.HasMembers`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 52.
+
+```view
+(tag) has tags under it — inputs (tag); outputs (); bindings (name, member)
+  where
+    view "(tag) is a main tag" with (tag)
+    Synonymizing._same (item: tag) has (other: name)
+    Synonymizing._canonical (item: name) has (canonical: tag)
+    Grouping._under (item: name) has (direct: true, member)
+    view "(tag) is a main tag" with (tag: member)
+```
+
+### (tag) is another name
+
+Authored path: `Moderation.Tags.OtherName`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 25.
+
+```view
+(tag) is another name — inputs (tag); outputs (); bindings ()
+  where
+    Tagging._get (tag)
+    Synonymizing._canonical (item: tag) and not (canonical: tag)
+```
+
 ### (tag) is blank or a fandom tag
 
 Authored path: `Fandoms.Characters.FandomTag`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 16.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 17.
 
 ```view
 (tag) is blank or a fandom tag — inputs (tag); outputs (); bindings ()
@@ -749,6 +947,23 @@ Former "the font and palette overrides of (bio)" — inputs (bio); bindings (fon
     palette
 ```
 
+### the latest tag review
+
+Authored path: `Moderation.Suggestions.LatestReview`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 106.
+
+```former
+Former "the latest tag review" — inputs (); bindings (status, startedAt, finishedAt, problem, reviewed, found); promises at most one record — forms:
+  a record of
+    where Reviewing._latest () has (finishedAt, found, problem, reviewed, startedAt, status)
+    finishedAt
+    found
+    problem
+    reviewed
+    startedAt
+    status
+```
+
 ### the mutual matches with available cards for (viewer)
 
 Authored path: `Matching.Matches`.
@@ -764,6 +979,42 @@ Former "the mutual matches with available cards for (viewer)" — inputs (viewer
       match: other
       notice
       seen
+```
+
+### the pending fandom requests
+
+Authored path: `Moderation.Requests.PendingRequests`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 80.
+
+```former
+Former "the pending fandom requests" — inputs (); bindings (request, name, requestedAt); promises exactly one record — forms:
+  each FandomCataloging._pending () has (name, request, requestedAt)
+    form a record of
+      name
+      request
+      requestedAt
+```
+
+### the pending suggestions
+
+Authored path: `Moderation.Suggestions.PendingSuggestions`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 105.
+
+```former
+Former "the pending suggestions" — inputs (); bindings (suggestion, kind, subject, subjectName, other, otherName, value, reason, proposedAt); promises exactly one record — forms:
+  each Approving._pending () has (kind, other, proposal: suggestion, proposedAt, reason, subject, value)
+    where whether Tagging._get (tag: subject) has (name: subjectName)
+    where whether Tagging._get (tag: other) has (name: otherName)
+    form a record of
+      kind
+      other
+      otherName
+      proposedAt
+      reason
+      subject
+      subjectName
+      suggestion
+      value
 ```
 
 ### the people open to new friends matching (tags) for (viewer)
@@ -870,11 +1121,9 @@ Authored path: `Accounts.Delete`.
 - Covered by [Accounts](../design/compositions/Accounts.md), line 11.
 
 ```reaction
-when Illustrating.clearItems (items), asked by Accounts.Delete#9
-where
-  earlier, Authenticating.beginDeletion (password, username, account), asked by Accounts.Delete
+when Templating.clearItems (items), asked by Accounts.Delete#9
 then
-  Drafting.forget (owner: account)
+  Illustrating.clearItems (items)
 ```
 
 ### Accounts.Delete#11
@@ -884,9 +1133,11 @@ Authored path: `Accounts.Delete`.
 - Covered by [Accounts](../design/compositions/Accounts.md), line 11.
 
 ```reaction
-when Drafting.forget (owner: account), asked by Accounts.Delete#10
+when Illustrating.clearItems (items), asked by Accounts.Delete#10
+where
+  earlier, Authenticating.beginDeletion (password, username, account), asked by Accounts.Delete
 then
-  Sessioning.endAll (subject: account)
+  Drafting.forget (owner: account)
 ```
 
 ### Accounts.Delete#12
@@ -896,9 +1147,9 @@ Authored path: `Accounts.Delete`.
 - Covered by [Accounts](../design/compositions/Accounts.md), line 11.
 
 ```reaction
-when Sessioning.endAll (subject: account), asked by Accounts.Delete#11
+when Drafting.forget (owner: account), asked by Accounts.Delete#11
 then
-  Authenticating.finishDeletion (account)
+  Sessioning.endAll (subject: account)
 ```
 
 ### Accounts.Delete#13
@@ -908,7 +1159,19 @@ Authored path: `Accounts.Delete`.
 - Covered by [Accounts](../design/compositions/Accounts.md), line 11.
 
 ```reaction
-when Authenticating.finishDeletion (account), asked by Accounts.Delete#12
+when Sessioning.endAll (subject: account), asked by Accounts.Delete#12
+then
+  Authenticating.finishDeletion (account)
+```
+
+### Accounts.Delete#14
+
+Authored path: `Accounts.Delete`.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 3.
+- Covered by [Accounts](../design/compositions/Accounts.md), line 11.
+
+```reaction
+when Authenticating.finishDeletion (account), asked by Accounts.Delete#13
 where
   earlier, RequestBoundary.request (password, path: "/account/delete", requestId, username)
 then
@@ -960,7 +1223,7 @@ Authored path: `Accounts.Delete`.
 ```reaction
 when Matching.forget (user: account), asked by Accounts.Delete#4
 then
-  Contacting.set (discord: "", links: [], owner: account)
+  Granting.forget (user: account)
 ```
 
 ### Accounts.Delete#6
@@ -970,11 +1233,9 @@ Authored path: `Accounts.Delete`.
 - Covered by [Accounts](../design/compositions/Accounts.md), line 11.
 
 ```reaction
-when Contacting.set (discord: "", links: [], owner: account), asked by Accounts.Delete#5
-where
-  Drafting._ownedItems (owner: account) has (items)
+when Granting.forget (user: account), asked by Accounts.Delete#5
 then
-  Describing.clearItems (items)
+  Contacting.set (discord: "", links: [], owner: account)
 ```
 
 ### Accounts.Delete#7
@@ -984,9 +1245,11 @@ Authored path: `Accounts.Delete`.
 - Covered by [Accounts](../design/compositions/Accounts.md), line 11.
 
 ```reaction
-when Describing.clearItems (items), asked by Accounts.Delete#6
+when Contacting.set (discord: "", links: [], owner: account), asked by Accounts.Delete#6
+where
+  Drafting._ownedItems (owner: account) has (items)
 then
-  Tagging.clearItems (items)
+  Describing.clearItems (items)
 ```
 
 ### Accounts.Delete#8
@@ -996,9 +1259,9 @@ Authored path: `Accounts.Delete`.
 - Covered by [Accounts](../design/compositions/Accounts.md), line 11.
 
 ```reaction
-when Tagging.clearItems (items), asked by Accounts.Delete#7
+when Describing.clearItems (items), asked by Accounts.Delete#7
 then
-  Templating.clearItems (items)
+  Tagging.clearItems (items)
 ```
 
 ### Accounts.Delete#9
@@ -1008,9 +1271,9 @@ Authored path: `Accounts.Delete`.
 - Covered by [Accounts](../design/compositions/Accounts.md), line 11.
 
 ```reaction
-when Templating.clearItems (items), asked by Accounts.Delete#8
+when Tagging.clearItems (items), asked by Accounts.Delete#8
 then
-  Illustrating.clearItems (items)
+  Templating.clearItems (items)
 ```
 
 ### Bios.Discarding.DiscardBio
@@ -2032,7 +2295,7 @@ then
 
 Authored path: `Fandoms.Catalog.Add`.
 - Covered by [Fandoms](../design/compositions/Fandoms.md), line 5.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 24.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 26.
 
 ```reaction
 when RequestBoundary.request (id, path: "/fandoms/add", requestId, session)
@@ -2044,7 +2307,7 @@ then
 
 Authored path: `Fandoms.Catalog.Add`.
 - Covered by [Fandoms](../design/compositions/Fandoms.md), line 5.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 24.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 26.
 
 ```reaction
 when Sessioning.use (session), asked by Fandoms.Catalog.Add
@@ -2058,7 +2321,7 @@ then
 
 Authored path: `Fandoms.Catalog.Add`.
 - Covered by [Fandoms](../design/compositions/Fandoms.md), line 5.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 24.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 26.
 
 ```reaction
 when FandomCataloging.lookUp (id, aliases, name, picture, qualifier, source), asked by Fandoms.Catalog.Add#2
@@ -2070,7 +2333,7 @@ then
 
 Authored path: `Fandoms.Catalog.Add`.
 - Covered by [Fandoms](../design/compositions/Fandoms.md), line 5.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 24.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 26.
 
 ```reaction
 when Tagging.defineSourced (aliases, name, picture, qualifier, source, result.name: savedName, result.picture: savedPicture, tag), asked by Fandoms.Catalog.Add#3
@@ -2083,8 +2346,8 @@ then
 ### Fandoms.Catalog.Request
 
 Authored path: `Fandoms.Catalog.Request`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 19.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 25.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 21.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 27.
 
 ```reaction
 when RequestBoundary.request (name, path: "/fandoms/request", requestId, session)
@@ -2095,8 +2358,8 @@ then
 ### Fandoms.Catalog.Request#2
 
 Authored path: `Fandoms.Catalog.Request`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 19.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 25.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 21.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 27.
 
 ```reaction
 when Sessioning.use (session), asked by Fandoms.Catalog.Request
@@ -2109,8 +2372,8 @@ then
 ### Fandoms.Catalog.Request#3
 
 Authored path: `Fandoms.Catalog.Request`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 19.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 25.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 21.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 27.
 
 ```reaction
 when FandomCataloging.request (name, requested), asked by Fandoms.Catalog.Request#2
@@ -2124,7 +2387,7 @@ then
 
 Authored path: `Fandoms.Catalog.Search`.
 - Covered by [Fandoms](../design/compositions/Fandoms.md), line 3.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 22.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 24.
 
 ```reaction
 when RequestBoundary.request (path: "/fandoms/search", requestId, session, text)
@@ -2136,7 +2399,7 @@ then
 
 Authored path: `Fandoms.Catalog.Search`.
 - Covered by [Fandoms](../design/compositions/Fandoms.md), line 3.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 22.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 24.
 
 ```reaction
 when Sessioning.use (session), asked by Fandoms.Catalog.Search
@@ -2150,7 +2413,7 @@ then
 
 Authored path: `Fandoms.Catalog.Search`.
 - Covered by [Fandoms](../design/compositions/Fandoms.md), line 3.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 22.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 24.
 
 ```reaction
 when FandomCataloging.search (text, candidates), asked by Fandoms.Catalog.Search#2
@@ -2164,10 +2427,10 @@ then
 
 Authored path: `Fandoms.Catalog.SearchPictures`.
 - Covered by [Fandoms](../design/compositions/Fandoms.md), line 10.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 23.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 25.
 
 ```reaction
-when RequestBoundary.request (path: "/fandoms/pictures/search", requestId, session, text)
+when RequestBoundary.request (path: "/fandoms/pictures/search", requestId, session, source, text)
 then
   Sessioning.use (session)
 ```
@@ -2176,26 +2439,26 @@ then
 
 Authored path: `Fandoms.Catalog.SearchPictures`.
 - Covered by [Fandoms](../design/compositions/Fandoms.md), line 10.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 23.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 25.
 
 ```reaction
 when Sessioning.use (session), asked by Fandoms.Catalog.SearchPictures
 where
-  earlier, RequestBoundary.request (path: "/fandoms/pictures/search", requestId, session, text)
+  earlier, RequestBoundary.request (path: "/fandoms/pictures/search", requestId, session, source, text)
 then
-  FandomCataloging.searchPictures (text)
+  FandomCataloging.searchPictures (source, text)
 ```
 
 ### Fandoms.Catalog.SearchPictures#3
 
 Authored path: `Fandoms.Catalog.SearchPictures`.
 - Covered by [Fandoms](../design/compositions/Fandoms.md), line 10.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 23.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 25.
 
 ```reaction
-when FandomCataloging.searchPictures (text, pictures), asked by Fandoms.Catalog.SearchPictures#2
+when FandomCataloging.searchPictures (source, text, pictures), asked by Fandoms.Catalog.SearchPictures#2
 where
-  earlier, RequestBoundary.request (path: "/fandoms/pictures/search", requestId, session, text)
+  earlier, RequestBoundary.request (path: "/fandoms/pictures/search", requestId, session, source, text)
 then
   RequestBoundary.respond (pictures, requestId)
 ```
@@ -2203,8 +2466,8 @@ then
 ### Fandoms.Characters.AddCharacter
 
 Authored path: `Fandoms.Characters.AddCharacter`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 13.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 26.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 14.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 28.
 
 ```reaction
 when RequestBoundary.request (fandomTag, id, path: "/characters/add", requestId, session)
@@ -2215,8 +2478,8 @@ then
 ### Fandoms.Characters.AddCharacter:catalog-character#2
 
 Authored path: `Fandoms.Characters.AddCharacter`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 13.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 26.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 14.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 28.
 
 ```reaction
 when Sessioning.use (session), asked by Fandoms.Characters.AddCharacter
@@ -2230,8 +2493,8 @@ then
 ### Fandoms.Characters.AddCharacter:catalog-character#3
 
 Authored path: `Fandoms.Characters.AddCharacter`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 13.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 26.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 14.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 28.
 
 ```reaction
 when FandomCataloging.lookUpCharacter (id, aliases, name, qualifier, source), asked by Fandoms.Characters.AddCharacter:catalog-character#2
@@ -2244,11 +2507,11 @@ then
 ### Fandoms.Characters.AddCharacter:catalog-character#4
 
 Authored path: `Fandoms.Characters.AddCharacter`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 13.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 26.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 14.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 28.
 
 ```reaction
-when Tagging.defineCharacter (aliases, name, parent: fandomTag, qualifier, source, parents, tag), asked by Fandoms.Characters.AddCharacter:catalog-character#3
+when Tagging.defineCharacter (aliases, name, parent: fandomTag, qualifier, source, result.parent: chosenParent, parents, tag), asked by Fandoms.Characters.AddCharacter:catalog-character#3
 then
   Grouping.ensureParents (item: tag, parents)
 ```
@@ -2256,8 +2519,8 @@ then
 ### Fandoms.Characters.AddCharacter:catalog-character#5
 
 Authored path: `Fandoms.Characters.AddCharacter`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 13.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 26.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 14.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 28.
 
 ```reaction
 when Grouping.ensureParents (item: tag, parents), asked by Fandoms.Characters.AddCharacter:catalog-character#4
@@ -2268,22 +2531,23 @@ then
 ### Fandoms.Characters.AddCharacter:catalog-character#6
 
 Authored path: `Fandoms.Characters.AddCharacter`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 13.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 26.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 14.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 28.
 
 ```reaction
-when Tagging.publishCharacter (tag, name: savedName, parent: savedParent), asked by Fandoms.Characters.AddCharacter:catalog-character#5
+when Tagging.publishCharacter (tag, name: savedName), asked by Fandoms.Characters.AddCharacter:catalog-character#5
 where
+  earlier, Tagging.defineCharacter (aliases, name, parent: fandomTag, qualifier, source, result.parent: chosenParent, parents, tag), asked by Fandoms.Characters.AddCharacter:catalog-character#3
   earlier, RequestBoundary.request (fandomTag, id, path: "/characters/add", requestId, session)
 then
-  RequestBoundary.respond (fandomTag: savedParent, requestId, tag: (main: tag, mainName: savedName, name: savedName, tag))
+  RequestBoundary.respond (fandomTag: chosenParent, requestId, tag: (main: tag, mainName: savedName, name: savedName, tag))
 ```
 
 ### Fandoms.Characters.AddCharacter:invalid-fandom#2
 
 Authored path: `Fandoms.Characters.AddCharacter`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 13.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 26.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 14.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 28.
 
 ```reaction
 when Sessioning.use (session), asked by Fandoms.Characters.AddCharacter
@@ -2561,6 +2825,2040 @@ then
   RequestBoundary.respond (error: "MATCH_CARD_UNAVAILABLE", requestId)
 ```
 
+### Moderation.Cascades.MergedTagMovesItsBios
+
+Authored path: `Moderation.Cascades.MergedTagMovesItsBios`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 40.
+
+```reaction
+when Synonymizing.merge (canonical, item)
+where
+  Tagging._get (tag: canonical)
+then
+  Tagging.retag (from: item, to: canonical)
+```
+
+### Moderation.Cascades.MergedTagMovesItsMembers
+
+Authored path: `Moderation.Cascades.MergedTagMovesItsMembers`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 41.
+
+```reaction
+when Synonymizing.merge (canonical, item)
+then
+  Grouping.transfer (from: item, to: canonical)
+```
+
+### Moderation.Cascades.RetiredTagLeavesItsPlacements
+
+Authored path: `Moderation.Cascades.RetiredTagLeavesItsPlacements`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 51.
+
+```reaction
+when Tagging.retire (tag)
+then
+  Grouping.forget (item: tag)
+```
+
+### Moderation.Cascades.RetiredTagLosesItsLink
+
+Authored path: `Moderation.Cascades.RetiredTagLosesItsLink`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 50.
+
+```reaction
+when Tagging.retire (tag)
+where
+  Synonymizing._canonical (item: tag) and not (canonical: tag)
+then
+  Synonymizing.unlink (item: tag)
+```
+
+### Moderation.Cascades.RetiredTagTakesItsOtherNames
+
+Authored path: `Moderation.Cascades.RetiredTagTakesItsOtherNames`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 49.
+
+```reaction
+when Tagging.retire (tag)
+where
+  Synonymizing._same (item: tag) has (other)
+  Synonymizing._canonical (item: other) has (canonical: tag)
+  Tagging._get (tag: other)
+then
+  Tagging.retire (tag: other)
+```
+
+### Moderation.Moderators.Status
+
+Authored path: `Moderation.Moderators.Status`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 5.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 11.
+
+```reaction
+when RequestBoundary.request (path: "/moderation/status", requestId, session)
+then
+  Sessioning.use (session)
+```
+
+### Moderation.Moderators.Status#2
+
+Authored path: `Moderation.Moderators.Status`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 5.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 11.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Moderation.Moderators.Status
+where
+  Granting._holds (role: "moderator", user) has (held)
+  earlier, RequestBoundary.request (path: "/moderation/status", requestId, session)
+then
+  RequestBoundary.respond (moderator: held, requestId)
+```
+
+### Moderation.Requests.HandleRequest
+
+Authored path: `Moderation.Requests.HandleRequest`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 81.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 86.
+
+```reaction
+when RequestBoundary.request (path: "/moderation/requests/handle", request, requestId, session)
+then
+  Sessioning.use (session)
+```
+
+### Moderation.Requests.HandleRequest#2
+
+Authored path: `Moderation.Requests.HandleRequest`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 81.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 86.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Moderation.Requests.HandleRequest
+then
+  Granting.confirm (role: "moderator", user)
+```
+
+### Moderation.Requests.HandleRequest#3
+
+Authored path: `Moderation.Requests.HandleRequest`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 81.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 86.
+
+```reaction
+when Granting.confirm (role: "moderator", user), asked by Moderation.Requests.HandleRequest#2
+where
+  earlier, RequestBoundary.request (path: "/moderation/requests/handle", request, requestId, session)
+then
+  FandomCataloging.handle (request)
+```
+
+### Moderation.Requests.HandleRequest#4
+
+Authored path: `Moderation.Requests.HandleRequest`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 81.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 86.
+
+```reaction
+when FandomCataloging.handle (request), asked by Moderation.Requests.HandleRequest#3
+where
+  earlier, RequestBoundary.request (path: "/moderation/requests/handle", request, requestId, session)
+then
+  RequestBoundary.respond (request, requestId)
+```
+
+### Moderation.Requests.ListRequests
+
+Authored path: `Moderation.Requests.ListRequests`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 79.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 85.
+
+```reaction
+when RequestBoundary.request (path: "/moderation/requests/list", requestId, session)
+then
+  Sessioning.use (session)
+```
+
+### Moderation.Requests.ListRequests#2
+
+Authored path: `Moderation.Requests.ListRequests`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 79.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 85.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Moderation.Requests.ListRequests
+then
+  Granting.confirm (role: "moderator", user)
+```
+
+### Moderation.Requests.ListRequests#3
+
+Authored path: `Moderation.Requests.ListRequests`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 79.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 85.
+
+```reaction
+when Granting.confirm (role: "moderator", user), asked by Moderation.Requests.ListRequests#2
+where
+  earlier, RequestBoundary.request (path: "/moderation/requests/list", requestId, session)
+then
+  RequestBoundary.respond (requestId, requests: former "the pending fandom requests")
+```
+
+### Moderation.Review.FindingsBecomeSuggestions
+
+Authored path: `Moderation.Review.FindingsBecomeSuggestions`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 100.
+
+```reaction
+when Reviewing.review (run)
+where
+  Reviewing._findings (run) has (kind, other, reason, subject, value)
+  Tagging._catalog () has (tags)
+  Grouping._placements () has (placements)
+  Synonymizing._links () has (links)
+  (valid: true) is proposalCheck (kind, links, other, placements, reason, subject, tags, value)
+  no Approving._alike (kind, other, subject, value)
+then
+  Approving.propose (kind, other, reason, subject, value)
+```
+
+### Moderation.Review.StartReview
+
+Authored path: `Moderation.Review.StartReview`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 91.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 130.
+
+```reaction
+when RequestBoundary.request (path: "/moderation/review", requestId, session)
+where
+  no Reviewing._running ()
+then
+  Sessioning.use (session)
+```
+
+### Moderation.Review.StartReview#2
+
+Authored path: `Moderation.Review.StartReview`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 91.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 130.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Moderation.Review.StartReview
+then
+  Granting.confirm (role: "moderator", user)
+```
+
+### Moderation.Review.StartReview#3
+
+Authored path: `Moderation.Review.StartReview`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 91.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 130.
+
+```reaction
+when Granting.confirm (role: "moderator", user), asked by Moderation.Review.StartReview#2
+then
+  Reviewing.start ()
+```
+
+### Moderation.Review.StartReview#4
+
+Authored path: `Moderation.Review.StartReview`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 91.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 130.
+
+```reaction
+when Reviewing.start (run), asked by Moderation.Review.StartReview#3
+where
+  earlier, RequestBoundary.request (path: "/moderation/review", requestId, session)
+then
+  RequestBoundary.respond (requestId, run)
+```
+
+### Moderation.Review.StartReviewRefused
+
+Authored path: `Moderation.Review.StartReviewRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 93.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 131.
+
+```reaction
+when RequestBoundary.request (path: "/moderation/review", requestId, session)
+where
+  Reviewing._running ()
+then
+  Sessioning.use (session)
+```
+
+### Moderation.Review.StartReviewRefused#2
+
+Authored path: `Moderation.Review.StartReviewRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 93.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 131.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Moderation.Review.StartReviewRefused
+then
+  Granting.confirm (role: "moderator", user)
+```
+
+### Moderation.Review.StartReviewRefused#3
+
+Authored path: `Moderation.Review.StartReviewRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 93.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 131.
+
+```reaction
+when Granting.confirm (role: "moderator", user), asked by Moderation.Review.StartReviewRefused#2
+where
+  earlier, RequestBoundary.request (path: "/moderation/review", requestId, session)
+then
+  RequestBoundary.respond (error: "REVIEW_RUNNING", requestId)
+```
+
+### Moderation.Review.StartedReviewReadsTheTags
+
+Authored path: `Moderation.Review.StartedReviewReadsTheTags`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 96.
+
+```reaction
+when Reviewing.begin (run)
+where
+  Tagging._catalog () has (tags)
+  Grouping._placements () has (placements)
+  Synonymizing._links () has (links)
+  Reviewing._resume () has (after)
+  (entries, references) is reviewVocabulary (after, links, placements, tags)
+then
+  Reviewing.review (entries, references, run)
+```
+
+### Moderation.Suggestions.AcceptMerge
+
+Authored path: `Moderation.Suggestions.AcceptMerge`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 111.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 133.
+
+```reaction
+when RequestBoundary.request (kind: "merge", other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
+where
+  view "(suggestion) is pending and proposes (kind) of (subject) with (other) and (value)" with (kind: "merge", other, subject, suggestion, value)
+  view "(tag) and (other) are tags" with (other, tag: subject)
+then
+  Sessioning.use (session)
+```
+
+### Moderation.Suggestions.AcceptMerge#2
+
+Authored path: `Moderation.Suggestions.AcceptMerge`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 111.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 133.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Moderation.Suggestions.AcceptMerge
+then
+  Granting.confirm (role: "moderator", user)
+```
+
+### Moderation.Suggestions.AcceptMerge#3
+
+Authored path: `Moderation.Suggestions.AcceptMerge`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 111.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 133.
+
+```reaction
+when Granting.confirm (role: "moderator", user), asked by Moderation.Suggestions.AcceptMerge#2
+where
+  earlier, RequestBoundary.request (kind: "merge", other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
+then
+  Synonymizing.merge (canonical: other, item: subject)
+```
+
+### Moderation.Suggestions.AcceptMerge#4
+
+Authored path: `Moderation.Suggestions.AcceptMerge`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 111.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 133.
+
+```reaction
+when Synonymizing.merge (canonical: other, item: subject), asked by Moderation.Suggestions.AcceptMerge#3
+at the flow's settlement frontier
+where
+  earlier, Sessioning.use (session, subject: user), asked by Moderation.Suggestions.AcceptMerge
+  earlier, RequestBoundary.request (kind: "merge", other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
+then
+  Approving.accept (by: user, proposal: suggestion)
+```
+
+### Moderation.Suggestions.AcceptMerge#5
+
+Authored path: `Moderation.Suggestions.AcceptMerge`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 111.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 133.
+
+```reaction
+when Approving.accept (by: user, proposal: suggestion), asked by Moderation.Suggestions.AcceptMerge#4
+where
+  earlier, RequestBoundary.request (kind: "merge", other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
+then
+  RequestBoundary.respond (requestId, suggestion)
+```
+
+### Moderation.Suggestions.AcceptMove
+
+Authored path: `Moderation.Suggestions.AcceptMove`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 113.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 135.
+
+```reaction
+when RequestBoundary.request (kind: "move", other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
+where
+  view "(suggestion) is pending and proposes (kind) of (subject) with (other) and (value)" with (kind: "move", other, subject, suggestion, value)
+  view "(tag) and (other) are main tags" with (other, tag: subject)
+  Approving._get (proposal: suggestion) has (reason)
+  view "(kind) of (subject) with (other) and (value) still fits the tag list" with (kind: "move", other, reason, subject, value)
+then
+  Sessioning.use (session)
+```
+
+### Moderation.Suggestions.AcceptMove#2
+
+Authored path: `Moderation.Suggestions.AcceptMove`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 113.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 135.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Moderation.Suggestions.AcceptMove
+then
+  Granting.confirm (role: "moderator", user)
+```
+
+### Moderation.Suggestions.AcceptMove#3
+
+Authored path: `Moderation.Suggestions.AcceptMove`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 113.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 135.
+
+```reaction
+when Granting.confirm (role: "moderator", user), asked by Moderation.Suggestions.AcceptMove#2
+where
+  earlier, RequestBoundary.request (kind: "move", other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
+then
+  Grouping.move (item: subject, parent: other)
+```
+
+### Moderation.Suggestions.AcceptMove#4
+
+Authored path: `Moderation.Suggestions.AcceptMove`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 113.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 135.
+
+```reaction
+when Grouping.move (item: subject, parent: other), asked by Moderation.Suggestions.AcceptMove#3
+at the flow's settlement frontier
+where
+  earlier, Sessioning.use (session, subject: user), asked by Moderation.Suggestions.AcceptMove
+  earlier, RequestBoundary.request (kind: "move", other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
+then
+  Approving.accept (by: user, proposal: suggestion)
+```
+
+### Moderation.Suggestions.AcceptMove#5
+
+Authored path: `Moderation.Suggestions.AcceptMove`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 113.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 135.
+
+```reaction
+when Approving.accept (by: user, proposal: suggestion), asked by Moderation.Suggestions.AcceptMove#4
+where
+  earlier, RequestBoundary.request (kind: "move", other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
+then
+  RequestBoundary.respond (requestId, suggestion)
+```
+
+### Moderation.Suggestions.AcceptName
+
+Authored path: `Moderation.Suggestions.AcceptName`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 112.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 134.
+
+```reaction
+when RequestBoundary.request (kind: "name", other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
+where
+  view "(suggestion) is pending and proposes (kind) of (subject) with (other) and (value)" with (kind: "name", other, subject, suggestion, value)
+  view "(tag) is a main tag" with (tag: subject)
+  no Tagging._taken (name: value)
+then
+  Sessioning.use (session)
+```
+
+### Moderation.Suggestions.AcceptName#2
+
+Authored path: `Moderation.Suggestions.AcceptName`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 112.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 134.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Moderation.Suggestions.AcceptName
+then
+  Granting.confirm (role: "moderator", user)
+```
+
+### Moderation.Suggestions.AcceptName#3
+
+Authored path: `Moderation.Suggestions.AcceptName`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 112.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 134.
+
+```reaction
+when Granting.confirm (role: "moderator", user), asked by Moderation.Suggestions.AcceptName#2
+where
+  earlier, RequestBoundary.request (kind: "name", other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
+then
+  Tagging.define (name: value)
+```
+
+### Moderation.Suggestions.AcceptName#4
+
+Authored path: `Moderation.Suggestions.AcceptName`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 112.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 134.
+
+```reaction
+when Tagging.define (name: value, tag: added), asked by Moderation.Suggestions.AcceptName#3
+where
+  earlier, RequestBoundary.request (kind: "name", other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
+then
+  Synonymizing.link (canonical: subject, item: added)
+```
+
+### Moderation.Suggestions.AcceptName#5
+
+Authored path: `Moderation.Suggestions.AcceptName`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 112.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 134.
+
+```reaction
+when Synonymizing.link (canonical: subject, item: added), asked by Moderation.Suggestions.AcceptName#4
+at the flow's settlement frontier
+where
+  earlier, Sessioning.use (session, subject: user), asked by Moderation.Suggestions.AcceptName
+  earlier, RequestBoundary.request (kind: "name", other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
+then
+  Approving.accept (by: user, proposal: suggestion)
+```
+
+### Moderation.Suggestions.AcceptName#6
+
+Authored path: `Moderation.Suggestions.AcceptName`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 112.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 134.
+
+```reaction
+when Approving.accept (by: user, proposal: suggestion), asked by Moderation.Suggestions.AcceptName#5
+where
+  earlier, RequestBoundary.request (kind: "name", other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
+then
+  RequestBoundary.respond (requestId, suggestion)
+```
+
+### Moderation.Suggestions.AcceptPlace
+
+Authored path: `Moderation.Suggestions.AcceptPlace`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 114.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 136.
+
+```reaction
+when RequestBoundary.request (kind: "place", other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
+where
+  view "(suggestion) is pending and proposes (kind) of (subject) with (other) and (value)" with (kind: "place", other, subject, suggestion, value)
+  view "(tag) and (other) are main tags" with (other, tag: subject)
+then
+  Sessioning.use (session)
+```
+
+### Moderation.Suggestions.AcceptPlace#2
+
+Authored path: `Moderation.Suggestions.AcceptPlace`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 114.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 136.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Moderation.Suggestions.AcceptPlace
+then
+  Granting.confirm (role: "moderator", user)
+```
+
+### Moderation.Suggestions.AcceptPlace#3
+
+Authored path: `Moderation.Suggestions.AcceptPlace`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 114.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 136.
+
+```reaction
+when Granting.confirm (role: "moderator", user), asked by Moderation.Suggestions.AcceptPlace#2
+where
+  earlier, RequestBoundary.request (kind: "place", other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
+then
+  Grouping.place (item: subject, parent: other)
+```
+
+### Moderation.Suggestions.AcceptPlace#4
+
+Authored path: `Moderation.Suggestions.AcceptPlace`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 114.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 136.
+
+```reaction
+when Grouping.place (item: subject, parent: other), asked by Moderation.Suggestions.AcceptPlace#3
+at the flow's settlement frontier
+where
+  earlier, Sessioning.use (session, subject: user), asked by Moderation.Suggestions.AcceptPlace
+  earlier, RequestBoundary.request (kind: "place", other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
+then
+  Approving.accept (by: user, proposal: suggestion)
+```
+
+### Moderation.Suggestions.AcceptPlace#5
+
+Authored path: `Moderation.Suggestions.AcceptPlace`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 114.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 136.
+
+```reaction
+when Approving.accept (by: user, proposal: suggestion), asked by Moderation.Suggestions.AcceptPlace#4
+where
+  earlier, RequestBoundary.request (kind: "place", other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
+then
+  RequestBoundary.respond (requestId, suggestion)
+```
+
+### Moderation.Suggestions.AcceptRefused:changed
+
+Authored path: `Moderation.Suggestions.AcceptRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+
+```reaction
+when RequestBoundary.request (kind, other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
+where
+  Approving._get (proposal: suggestion) has (status: "PENDING")
+  no view "(suggestion) is pending and proposes (kind) of (subject) with (other) and (value)" with (kind, other, subject, suggestion, value)
+then
+  Sessioning.use (session)
+```
+
+### Moderation.Suggestions.AcceptRefused:changed#2
+
+Authored path: `Moderation.Suggestions.AcceptRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Moderation.Suggestions.AcceptRefused:changed
+then
+  Granting.confirm (role: "moderator", user)
+```
+
+### Moderation.Suggestions.AcceptRefused:changed#3
+
+Authored path: `Moderation.Suggestions.AcceptRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+
+```reaction
+when Granting.confirm (role: "moderator", user), asked by Moderation.Suggestions.AcceptRefused:changed#2
+where
+  earlier, RequestBoundary.request (kind, other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
+then
+  RequestBoundary.respond (error: "PROPOSAL_NOT_FOUND", requestId)
+```
+
+### Moderation.Suggestions.AcceptRefused:decided
+
+Authored path: `Moderation.Suggestions.AcceptRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+
+```reaction
+when RequestBoundary.request (kind, other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
+where
+  Approving._get (proposal: suggestion) and not (status: "PENDING")
+then
+  Sessioning.use (session)
+```
+
+### Moderation.Suggestions.AcceptRefused:decided#2
+
+Authored path: `Moderation.Suggestions.AcceptRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Moderation.Suggestions.AcceptRefused:decided
+then
+  Granting.confirm (role: "moderator", user)
+```
+
+### Moderation.Suggestions.AcceptRefused:decided#3
+
+Authored path: `Moderation.Suggestions.AcceptRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+
+```reaction
+when Granting.confirm (role: "moderator", user), asked by Moderation.Suggestions.AcceptRefused:decided#2
+where
+  earlier, RequestBoundary.request (kind, other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
+then
+  RequestBoundary.respond (error: "PROPOSAL_DECIDED", requestId)
+```
+
+### Moderation.Suggestions.AcceptRefused:merge-tag-gone
+
+Authored path: `Moderation.Suggestions.AcceptRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+
+```reaction
+when RequestBoundary.request (kind, other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
+where
+  kind is among ["merge"]
+  view "(suggestion) is pending and proposes (kind) of (subject) with (other) and (value)" with (kind, other, subject, suggestion, value)
+  no view "(tag) and (other) are tags" with (other, tag: subject)
+then
+  Sessioning.use (session)
+```
+
+### Moderation.Suggestions.AcceptRefused:merge-tag-gone#2
+
+Authored path: `Moderation.Suggestions.AcceptRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Moderation.Suggestions.AcceptRefused:merge-tag-gone
+then
+  Granting.confirm (role: "moderator", user)
+```
+
+### Moderation.Suggestions.AcceptRefused:merge-tag-gone#3
+
+Authored path: `Moderation.Suggestions.AcceptRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+
+```reaction
+when Granting.confirm (role: "moderator", user), asked by Moderation.Suggestions.AcceptRefused:merge-tag-gone#2
+where
+  earlier, RequestBoundary.request (kind, other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
+then
+  RequestBoundary.respond (error: "SUGGESTION_OUTDATED", requestId)
+```
+
+### Moderation.Suggestions.AcceptRefused:move-parents-changed
+
+Authored path: `Moderation.Suggestions.AcceptRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+
+```reaction
+when RequestBoundary.request (kind, other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
+where
+  kind is among ["move"]
+  view "(suggestion) is pending and proposes (kind) of (subject) with (other) and (value)" with (kind, other, subject, suggestion, value)
+  view "(tag) and (other) are main tags" with (other, tag: subject)
+  Approving._get (proposal: suggestion) has (reason)
+  no view "(kind) of (subject) with (other) and (value) still fits the tag list" with (kind, other, reason, subject, value)
+then
+  Sessioning.use (session)
+```
+
+### Moderation.Suggestions.AcceptRefused:move-parents-changed#2
+
+Authored path: `Moderation.Suggestions.AcceptRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Moderation.Suggestions.AcceptRefused:move-parents-changed
+then
+  Granting.confirm (role: "moderator", user)
+```
+
+### Moderation.Suggestions.AcceptRefused:move-parents-changed#3
+
+Authored path: `Moderation.Suggestions.AcceptRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+
+```reaction
+when Granting.confirm (role: "moderator", user), asked by Moderation.Suggestions.AcceptRefused:move-parents-changed#2
+where
+  earlier, RequestBoundary.request (kind, other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
+then
+  RequestBoundary.respond (error: "SUGGESTION_OUTDATED", requestId)
+```
+
+### Moderation.Suggestions.AcceptRefused:move-tag-gone
+
+Authored path: `Moderation.Suggestions.AcceptRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+
+```reaction
+when RequestBoundary.request (kind, other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
+where
+  kind is among ["move", "place"]
+  view "(suggestion) is pending and proposes (kind) of (subject) with (other) and (value)" with (kind, other, subject, suggestion, value)
+  no view "(tag) and (other) are main tags" with (other, tag: subject)
+then
+  Sessioning.use (session)
+```
+
+### Moderation.Suggestions.AcceptRefused:move-tag-gone#2
+
+Authored path: `Moderation.Suggestions.AcceptRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Moderation.Suggestions.AcceptRefused:move-tag-gone
+then
+  Granting.confirm (role: "moderator", user)
+```
+
+### Moderation.Suggestions.AcceptRefused:move-tag-gone#3
+
+Authored path: `Moderation.Suggestions.AcceptRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+
+```reaction
+when Granting.confirm (role: "moderator", user), asked by Moderation.Suggestions.AcceptRefused:move-tag-gone#2
+where
+  earlier, RequestBoundary.request (kind, other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
+then
+  RequestBoundary.respond (error: "SUGGESTION_OUTDATED", requestId)
+```
+
+### Moderation.Suggestions.AcceptRefused:name-tag-gone
+
+Authored path: `Moderation.Suggestions.AcceptRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+
+```reaction
+when RequestBoundary.request (kind, other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
+where
+  kind is among ["name"]
+  view "(suggestion) is pending and proposes (kind) of (subject) with (other) and (value)" with (kind, other, subject, suggestion, value)
+  no view "(tag) is a main tag" with (tag: subject)
+then
+  Sessioning.use (session)
+```
+
+### Moderation.Suggestions.AcceptRefused:name-tag-gone#2
+
+Authored path: `Moderation.Suggestions.AcceptRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Moderation.Suggestions.AcceptRefused:name-tag-gone
+then
+  Granting.confirm (role: "moderator", user)
+```
+
+### Moderation.Suggestions.AcceptRefused:name-tag-gone#3
+
+Authored path: `Moderation.Suggestions.AcceptRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+
+```reaction
+when Granting.confirm (role: "moderator", user), asked by Moderation.Suggestions.AcceptRefused:name-tag-gone#2
+where
+  earlier, RequestBoundary.request (kind, other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
+then
+  RequestBoundary.respond (error: "SUGGESTION_OUTDATED", requestId)
+```
+
+### Moderation.Suggestions.AcceptRefused:name-taken
+
+Authored path: `Moderation.Suggestions.AcceptRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+
+```reaction
+when RequestBoundary.request (kind, other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
+where
+  kind is among ["name"]
+  view "(suggestion) is pending and proposes (kind) of (subject) with (other) and (value)" with (kind, other, subject, suggestion, value)
+  Tagging._taken (name: value)
+then
+  Sessioning.use (session)
+```
+
+### Moderation.Suggestions.AcceptRefused:name-taken#2
+
+Authored path: `Moderation.Suggestions.AcceptRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Moderation.Suggestions.AcceptRefused:name-taken
+then
+  Granting.confirm (role: "moderator", user)
+```
+
+### Moderation.Suggestions.AcceptRefused:name-taken#3
+
+Authored path: `Moderation.Suggestions.AcceptRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+
+```reaction
+when Granting.confirm (role: "moderator", user), asked by Moderation.Suggestions.AcceptRefused:name-taken#2
+where
+  earlier, RequestBoundary.request (kind, other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
+then
+  RequestBoundary.respond (error: "TAG_NAME_TAKEN", requestId)
+```
+
+### Moderation.Suggestions.AcceptRefused:retire-has-members
+
+Authored path: `Moderation.Suggestions.AcceptRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+
+```reaction
+when RequestBoundary.request (kind, other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
+where
+  kind is among ["retire"]
+  view "(suggestion) is pending and proposes (kind) of (subject) with (other) and (value)" with (kind, other, subject, suggestion, value)
+  view "(tag) has tags under it" with (tag: subject)
+then
+  Sessioning.use (session)
+```
+
+### Moderation.Suggestions.AcceptRefused:retire-has-members#2
+
+Authored path: `Moderation.Suggestions.AcceptRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Moderation.Suggestions.AcceptRefused:retire-has-members
+then
+  Granting.confirm (role: "moderator", user)
+```
+
+### Moderation.Suggestions.AcceptRefused:retire-has-members#3
+
+Authored path: `Moderation.Suggestions.AcceptRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+
+```reaction
+when Granting.confirm (role: "moderator", user), asked by Moderation.Suggestions.AcceptRefused:retire-has-members#2
+where
+  earlier, RequestBoundary.request (kind, other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
+then
+  RequestBoundary.respond (error: "TAG_HAS_MEMBERS", requestId)
+```
+
+### Moderation.Suggestions.AcceptRefused:unknown
+
+Authored path: `Moderation.Suggestions.AcceptRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+
+```reaction
+when RequestBoundary.request (kind, other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
+where
+  no Approving._get (proposal: suggestion)
+then
+  Sessioning.use (session)
+```
+
+### Moderation.Suggestions.AcceptRefused:unknown#2
+
+Authored path: `Moderation.Suggestions.AcceptRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Moderation.Suggestions.AcceptRefused:unknown
+then
+  Granting.confirm (role: "moderator", user)
+```
+
+### Moderation.Suggestions.AcceptRefused:unknown#3
+
+Authored path: `Moderation.Suggestions.AcceptRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+
+```reaction
+when Granting.confirm (role: "moderator", user), asked by Moderation.Suggestions.AcceptRefused:unknown#2
+where
+  earlier, RequestBoundary.request (kind, other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
+then
+  RequestBoundary.respond (error: "PROPOSAL_NOT_FOUND", requestId)
+```
+
+### Moderation.Suggestions.AcceptRename
+
+Authored path: `Moderation.Suggestions.AcceptRename`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 116.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 137.
+
+```reaction
+when RequestBoundary.request (kind: "rename", other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
+where
+  view "(suggestion) is pending and proposes (kind) of (subject) with (other) and (value)" with (kind: "rename", other, subject, suggestion, value)
+then
+  Sessioning.use (session)
+```
+
+### Moderation.Suggestions.AcceptRename#2
+
+Authored path: `Moderation.Suggestions.AcceptRename`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 116.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 137.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Moderation.Suggestions.AcceptRename
+then
+  Granting.confirm (role: "moderator", user)
+```
+
+### Moderation.Suggestions.AcceptRename#3
+
+Authored path: `Moderation.Suggestions.AcceptRename`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 116.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 137.
+
+```reaction
+when Granting.confirm (role: "moderator", user), asked by Moderation.Suggestions.AcceptRename#2
+where
+  earlier, RequestBoundary.request (kind: "rename", other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
+then
+  Tagging.rename (name: value, tag: subject)
+```
+
+### Moderation.Suggestions.AcceptRename#4
+
+Authored path: `Moderation.Suggestions.AcceptRename`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 116.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 137.
+
+```reaction
+when Tagging.rename (name: value, tag: subject), asked by Moderation.Suggestions.AcceptRename#3
+at the flow's settlement frontier
+where
+  earlier, Sessioning.use (session, subject: user), asked by Moderation.Suggestions.AcceptRename
+  earlier, RequestBoundary.request (kind: "rename", other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
+then
+  Approving.accept (by: user, proposal: suggestion)
+```
+
+### Moderation.Suggestions.AcceptRename#5
+
+Authored path: `Moderation.Suggestions.AcceptRename`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 116.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 137.
+
+```reaction
+when Approving.accept (by: user, proposal: suggestion), asked by Moderation.Suggestions.AcceptRename#4
+where
+  earlier, RequestBoundary.request (kind: "rename", other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
+then
+  RequestBoundary.respond (requestId, suggestion)
+```
+
+### Moderation.Suggestions.AcceptRetire
+
+Authored path: `Moderation.Suggestions.AcceptRetire`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 117.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 138.
+
+```reaction
+when RequestBoundary.request (kind: "retire", other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
+where
+  view "(suggestion) is pending and proposes (kind) of (subject) with (other) and (value)" with (kind: "retire", other, subject, suggestion, value)
+  no view "(tag) has tags under it" with (tag: subject)
+then
+  Sessioning.use (session)
+```
+
+### Moderation.Suggestions.AcceptRetire#2
+
+Authored path: `Moderation.Suggestions.AcceptRetire`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 117.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 138.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Moderation.Suggestions.AcceptRetire
+then
+  Granting.confirm (role: "moderator", user)
+```
+
+### Moderation.Suggestions.AcceptRetire#3
+
+Authored path: `Moderation.Suggestions.AcceptRetire`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 117.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 138.
+
+```reaction
+when Granting.confirm (role: "moderator", user), asked by Moderation.Suggestions.AcceptRetire#2
+where
+  earlier, RequestBoundary.request (kind: "retire", other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
+then
+  Tagging.retire (tag: subject)
+```
+
+### Moderation.Suggestions.AcceptRetire#4
+
+Authored path: `Moderation.Suggestions.AcceptRetire`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 117.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 138.
+
+```reaction
+when Tagging.retire (tag: subject), asked by Moderation.Suggestions.AcceptRetire#3
+at the flow's settlement frontier
+where
+  earlier, Sessioning.use (session, subject: user), asked by Moderation.Suggestions.AcceptRetire
+  earlier, RequestBoundary.request (kind: "retire", other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
+then
+  Approving.accept (by: user, proposal: suggestion)
+```
+
+### Moderation.Suggestions.AcceptRetire#5
+
+Authored path: `Moderation.Suggestions.AcceptRetire`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 117.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 138.
+
+```reaction
+when Approving.accept (by: user, proposal: suggestion), asked by Moderation.Suggestions.AcceptRetire#4
+where
+  earlier, RequestBoundary.request (kind: "retire", other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
+then
+  RequestBoundary.respond (requestId, suggestion)
+```
+
+### Moderation.Suggestions.Dismiss
+
+Authored path: `Moderation.Suggestions.Dismiss`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 127.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 140.
+
+```reaction
+when RequestBoundary.request (path: "/moderation/suggestions/dismiss", requestId, session, suggestion)
+then
+  Sessioning.use (session)
+```
+
+### Moderation.Suggestions.Dismiss#2
+
+Authored path: `Moderation.Suggestions.Dismiss`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 127.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 140.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Moderation.Suggestions.Dismiss
+then
+  Granting.confirm (role: "moderator", user)
+```
+
+### Moderation.Suggestions.Dismiss#3
+
+Authored path: `Moderation.Suggestions.Dismiss`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 127.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 140.
+
+```reaction
+when Granting.confirm (role: "moderator", user), asked by Moderation.Suggestions.Dismiss#2
+where
+  earlier, RequestBoundary.request (path: "/moderation/suggestions/dismiss", requestId, session, suggestion)
+then
+  Approving.dismiss (by: user, proposal: suggestion)
+```
+
+### Moderation.Suggestions.Dismiss#4
+
+Authored path: `Moderation.Suggestions.Dismiss`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 127.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 140.
+
+```reaction
+when Approving.dismiss (by: user, proposal: suggestion), asked by Moderation.Suggestions.Dismiss#3
+where
+  earlier, RequestBoundary.request (path: "/moderation/suggestions/dismiss", requestId, session, suggestion)
+then
+  RequestBoundary.respond (requestId, suggestion)
+```
+
+### Moderation.Suggestions.ListSuggestions
+
+Authored path: `Moderation.Suggestions.ListSuggestions`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 104.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 132.
+
+```reaction
+when RequestBoundary.request (path: "/moderation/suggestions/list", requestId, session)
+then
+  Sessioning.use (session)
+```
+
+### Moderation.Suggestions.ListSuggestions#2
+
+Authored path: `Moderation.Suggestions.ListSuggestions`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 104.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 132.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Moderation.Suggestions.ListSuggestions
+then
+  Granting.confirm (role: "moderator", user)
+```
+
+### Moderation.Suggestions.ListSuggestions#3
+
+Authored path: `Moderation.Suggestions.ListSuggestions`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 104.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 132.
+
+```reaction
+when Granting.confirm (role: "moderator", user), asked by Moderation.Suggestions.ListSuggestions#2
+where
+  earlier, RequestBoundary.request (path: "/moderation/suggestions/list", requestId, session)
+then
+  RequestBoundary.respond (requestId, review: former "the latest tag review", suggestions: former "the pending suggestions")
+```
+
+### Moderation.Tags.AddName
+
+Authored path: `Moderation.Tags.AddName`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 21.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 61.
+
+```reaction
+when RequestBoundary.request (name, path: "/moderation/tags/names/add", requestId, session, tag)
+where
+  view "(tag) is a main tag" with (tag)
+  no Tagging._taken (name)
+then
+  Sessioning.use (session)
+```
+
+### Moderation.Tags.AddName#2
+
+Authored path: `Moderation.Tags.AddName`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 21.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 61.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Moderation.Tags.AddName
+then
+  Granting.confirm (role: "moderator", user)
+```
+
+### Moderation.Tags.AddName#3
+
+Authored path: `Moderation.Tags.AddName`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 21.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 61.
+
+```reaction
+when Granting.confirm (role: "moderator", user), asked by Moderation.Tags.AddName#2
+where
+  earlier, RequestBoundary.request (name, path: "/moderation/tags/names/add", requestId, session, tag)
+then
+  Tagging.define (name)
+```
+
+### Moderation.Tags.AddName#4
+
+Authored path: `Moderation.Tags.AddName`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 21.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 61.
+
+```reaction
+when Tagging.define (name, tag: added), asked by Moderation.Tags.AddName#3
+where
+  earlier, RequestBoundary.request (name, path: "/moderation/tags/names/add", requestId, session, tag)
+then
+  Synonymizing.link (canonical: tag, item: added)
+```
+
+### Moderation.Tags.AddName#5
+
+Authored path: `Moderation.Tags.AddName`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 21.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 61.
+
+```reaction
+when Synonymizing.link (canonical: tag, item: added), asked by Moderation.Tags.AddName#4
+where
+  earlier, RequestBoundary.request (name, path: "/moderation/tags/names/add", requestId, session, tag)
+then
+  RequestBoundary.respond (added, requestId, tag)
+```
+
+### Moderation.Tags.AddNameRefused:name-taken
+
+Authored path: `Moderation.Tags.AddNameRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 23.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 62.
+
+```reaction
+when RequestBoundary.request (name, path: "/moderation/tags/names/add", requestId, session, tag)
+where
+  Tagging._taken (name)
+then
+  Sessioning.use (session)
+```
+
+### Moderation.Tags.AddNameRefused:name-taken#2
+
+Authored path: `Moderation.Tags.AddNameRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 23.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 62.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Moderation.Tags.AddNameRefused:name-taken
+then
+  Granting.confirm (role: "moderator", user)
+```
+
+### Moderation.Tags.AddNameRefused:name-taken#3
+
+Authored path: `Moderation.Tags.AddNameRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 23.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 62.
+
+```reaction
+when Granting.confirm (role: "moderator", user), asked by Moderation.Tags.AddNameRefused:name-taken#2
+where
+  earlier, RequestBoundary.request (name, path: "/moderation/tags/names/add", requestId, session, tag)
+then
+  RequestBoundary.respond (error: "TAG_NAME_TAKEN", requestId)
+```
+
+### Moderation.Tags.AddNameRefused:not-main
+
+Authored path: `Moderation.Tags.AddNameRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 23.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 62.
+
+```reaction
+when RequestBoundary.request (name, path: "/moderation/tags/names/add", requestId, session, tag)
+where
+  no view "(tag) is a main tag" with (tag)
+then
+  Sessioning.use (session)
+```
+
+### Moderation.Tags.AddNameRefused:not-main#2
+
+Authored path: `Moderation.Tags.AddNameRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 23.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 62.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Moderation.Tags.AddNameRefused:not-main
+then
+  Granting.confirm (role: "moderator", user)
+```
+
+### Moderation.Tags.AddNameRefused:not-main#3
+
+Authored path: `Moderation.Tags.AddNameRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 23.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 62.
+
+```reaction
+when Granting.confirm (role: "moderator", user), asked by Moderation.Tags.AddNameRefused:not-main#2
+where
+  earlier, RequestBoundary.request (name, path: "/moderation/tags/names/add", requestId, session, tag)
+then
+  RequestBoundary.respond (error: "TAG_NOT_FOUND", requestId)
+```
+
+### Moderation.Tags.AddParent
+
+Authored path: `Moderation.Tags.AddParent`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 29.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 66.
+
+```reaction
+when RequestBoundary.request (parent, path: "/moderation/tags/parents/add", requestId, session, tag)
+where
+  view "(tag) and (other) are main tags" with (other: parent, tag)
+then
+  Sessioning.use (session)
+```
+
+### Moderation.Tags.AddParent#2
+
+Authored path: `Moderation.Tags.AddParent`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 29.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 66.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Moderation.Tags.AddParent
+then
+  Granting.confirm (role: "moderator", user)
+```
+
+### Moderation.Tags.AddParent#3
+
+Authored path: `Moderation.Tags.AddParent`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 29.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 66.
+
+```reaction
+when Granting.confirm (role: "moderator", user), asked by Moderation.Tags.AddParent#2
+where
+  earlier, RequestBoundary.request (parent, path: "/moderation/tags/parents/add", requestId, session, tag)
+then
+  Grouping.place (item: tag, parent)
+```
+
+### Moderation.Tags.AddParent#4
+
+Authored path: `Moderation.Tags.AddParent`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 29.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 66.
+
+```reaction
+when Grouping.place (item: tag, parent), asked by Moderation.Tags.AddParent#3
+where
+  earlier, RequestBoundary.request (parent, path: "/moderation/tags/parents/add", requestId, session, tag)
+then
+  RequestBoundary.respond (requestId, tag)
+```
+
+### Moderation.Tags.AddParentRefused
+
+Authored path: `Moderation.Tags.AddParentRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 33.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 67.
+
+```reaction
+when RequestBoundary.request (parent, path: "/moderation/tags/parents/add", requestId, session, tag)
+where
+  no view "(tag) and (other) are main tags" with (other: parent, tag)
+then
+  Sessioning.use (session)
+```
+
+### Moderation.Tags.AddParentRefused#2
+
+Authored path: `Moderation.Tags.AddParentRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 33.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 67.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Moderation.Tags.AddParentRefused
+then
+  Granting.confirm (role: "moderator", user)
+```
+
+### Moderation.Tags.AddParentRefused#3
+
+Authored path: `Moderation.Tags.AddParentRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 33.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 67.
+
+```reaction
+when Granting.confirm (role: "moderator", user), asked by Moderation.Tags.AddParentRefused#2
+where
+  earlier, RequestBoundary.request (parent, path: "/moderation/tags/parents/add", requestId, session, tag)
+then
+  RequestBoundary.respond (error: "TAG_NOT_FOUND", requestId)
+```
+
+### Moderation.Tags.ListTags
+
+Authored path: `Moderation.Tags.ListTags`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 16.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 59.
+
+```reaction
+when RequestBoundary.request (offset, path: "/moderation/tags/list", requestId, session, text)
+then
+  Sessioning.use (session)
+```
+
+### Moderation.Tags.ListTags#2
+
+Authored path: `Moderation.Tags.ListTags`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 16.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 59.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Moderation.Tags.ListTags
+then
+  Granting.confirm (role: "moderator", user)
+```
+
+### Moderation.Tags.ListTags#3
+
+Authored path: `Moderation.Tags.ListTags`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 16.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 59.
+
+```reaction
+when Granting.confirm (role: "moderator", user), asked by Moderation.Tags.ListTags#2
+where
+  Tagging._catalog () has (tags: catalog)
+  Grouping._placements () has (placements)
+  Synonymizing._links () has (links)
+  earlier, RequestBoundary.request (offset, path: "/moderation/tags/list", requestId, session, text)
+  (more, offset, tags: listed, total) is tagReviewList (links, offset, placements, tags: catalog, text)
+then
+  RequestBoundary.respond (more, offset, requestId, tags: listed, total)
+```
+
+### Moderation.Tags.Merge
+
+Authored path: `Moderation.Tags.Merge`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 36.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 71.
+
+```reaction
+when RequestBoundary.request (into, path: "/moderation/tags/merge", requestId, session, tag)
+where
+  view "(tag) and (other) are tags" with (other: into, tag)
+then
+  Sessioning.use (session)
+```
+
+### Moderation.Tags.Merge#2
+
+Authored path: `Moderation.Tags.Merge`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 36.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 71.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Moderation.Tags.Merge
+then
+  Granting.confirm (role: "moderator", user)
+```
+
+### Moderation.Tags.Merge#3
+
+Authored path: `Moderation.Tags.Merge`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 36.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 71.
+
+```reaction
+when Granting.confirm (role: "moderator", user), asked by Moderation.Tags.Merge#2
+where
+  earlier, RequestBoundary.request (into, path: "/moderation/tags/merge", requestId, session, tag)
+then
+  Synonymizing.merge (canonical: into, item: tag)
+```
+
+### Moderation.Tags.Merge#4
+
+Authored path: `Moderation.Tags.Merge`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 36.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 71.
+
+```reaction
+when Synonymizing.merge (canonical: into, item: tag), asked by Moderation.Tags.Merge#3
+at the flow's settlement frontier
+where
+  earlier, RequestBoundary.request (into, path: "/moderation/tags/merge", requestId, session, tag)
+then
+  RequestBoundary.respond (into, requestId, tag)
+```
+
+### Moderation.Tags.MergeRefused
+
+Authored path: `Moderation.Tags.MergeRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 39.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 72.
+
+```reaction
+when RequestBoundary.request (into, path: "/moderation/tags/merge", requestId, session, tag)
+where
+  no view "(tag) and (other) are tags" with (other: into, tag)
+then
+  Sessioning.use (session)
+```
+
+### Moderation.Tags.MergeRefused#2
+
+Authored path: `Moderation.Tags.MergeRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 39.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 72.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Moderation.Tags.MergeRefused
+then
+  Granting.confirm (role: "moderator", user)
+```
+
+### Moderation.Tags.MergeRefused#3
+
+Authored path: `Moderation.Tags.MergeRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 39.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 72.
+
+```reaction
+when Granting.confirm (role: "moderator", user), asked by Moderation.Tags.MergeRefused#2
+where
+  earlier, RequestBoundary.request (into, path: "/moderation/tags/merge", requestId, session, tag)
+then
+  RequestBoundary.respond (error: "TAG_NOT_FOUND", requestId)
+```
+
+### Moderation.Tags.Move
+
+Authored path: `Moderation.Tags.Move`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 31.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 69.
+
+```reaction
+when RequestBoundary.request (parent, path: "/moderation/tags/move", requestId, session, tag)
+where
+  view "(tag) and (other) are main tags" with (other: parent, tag)
+then
+  Sessioning.use (session)
+```
+
+### Moderation.Tags.Move#2
+
+Authored path: `Moderation.Tags.Move`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 31.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 69.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Moderation.Tags.Move
+then
+  Granting.confirm (role: "moderator", user)
+```
+
+### Moderation.Tags.Move#3
+
+Authored path: `Moderation.Tags.Move`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 31.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 69.
+
+```reaction
+when Granting.confirm (role: "moderator", user), asked by Moderation.Tags.Move#2
+where
+  earlier, RequestBoundary.request (parent, path: "/moderation/tags/move", requestId, session, tag)
+then
+  Grouping.move (item: tag, parent)
+```
+
+### Moderation.Tags.Move#4
+
+Authored path: `Moderation.Tags.Move`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 31.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 69.
+
+```reaction
+when Grouping.move (item: tag, parent), asked by Moderation.Tags.Move#3
+where
+  earlier, RequestBoundary.request (parent, path: "/moderation/tags/move", requestId, session, tag)
+then
+  RequestBoundary.respond (requestId, tag)
+```
+
+### Moderation.Tags.MoveRefused
+
+Authored path: `Moderation.Tags.MoveRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 34.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 70.
+
+```reaction
+when RequestBoundary.request (parent, path: "/moderation/tags/move", requestId, session, tag)
+where
+  no view "(tag) and (other) are main tags" with (other: parent, tag)
+then
+  Sessioning.use (session)
+```
+
+### Moderation.Tags.MoveRefused#2
+
+Authored path: `Moderation.Tags.MoveRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 34.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 70.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Moderation.Tags.MoveRefused
+then
+  Granting.confirm (role: "moderator", user)
+```
+
+### Moderation.Tags.MoveRefused#3
+
+Authored path: `Moderation.Tags.MoveRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 34.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 70.
+
+```reaction
+when Granting.confirm (role: "moderator", user), asked by Moderation.Tags.MoveRefused#2
+where
+  earlier, RequestBoundary.request (parent, path: "/moderation/tags/move", requestId, session, tag)
+then
+  RequestBoundary.respond (error: "TAG_NOT_FOUND", requestId)
+```
+
+### Moderation.Tags.RemoveAlias
+
+Authored path: `Moderation.Tags.RemoveAlias`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 27.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 65.
+
+```reaction
+when RequestBoundary.request (name, path: "/moderation/tags/aliases/remove", requestId, session, tag)
+then
+  Sessioning.use (session)
+```
+
+### Moderation.Tags.RemoveAlias#2
+
+Authored path: `Moderation.Tags.RemoveAlias`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 27.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 65.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Moderation.Tags.RemoveAlias
+then
+  Granting.confirm (role: "moderator", user)
+```
+
+### Moderation.Tags.RemoveAlias#3
+
+Authored path: `Moderation.Tags.RemoveAlias`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 27.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 65.
+
+```reaction
+when Granting.confirm (role: "moderator", user), asked by Moderation.Tags.RemoveAlias#2
+where
+  earlier, RequestBoundary.request (name, path: "/moderation/tags/aliases/remove", requestId, session, tag)
+then
+  Tagging.removeAlias (name, tag)
+```
+
+### Moderation.Tags.RemoveAlias#4
+
+Authored path: `Moderation.Tags.RemoveAlias`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 27.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 65.
+
+```reaction
+when Tagging.removeAlias (name, tag), asked by Moderation.Tags.RemoveAlias#3
+where
+  earlier, RequestBoundary.request (name, path: "/moderation/tags/aliases/remove", requestId, session, tag)
+then
+  RequestBoundary.respond (requestId, tag)
+```
+
+### Moderation.Tags.RemoveName
+
+Authored path: `Moderation.Tags.RemoveName`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 24.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 63.
+
+```reaction
+when RequestBoundary.request (path: "/moderation/tags/names/remove", requestId, session, tag)
+where
+  view "(tag) is another name" with (tag)
+then
+  Sessioning.use (session)
+```
+
+### Moderation.Tags.RemoveName#2
+
+Authored path: `Moderation.Tags.RemoveName`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 24.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 63.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Moderation.Tags.RemoveName
+then
+  Granting.confirm (role: "moderator", user)
+```
+
+### Moderation.Tags.RemoveName#3
+
+Authored path: `Moderation.Tags.RemoveName`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 24.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 63.
+
+```reaction
+when Granting.confirm (role: "moderator", user), asked by Moderation.Tags.RemoveName#2
+where
+  earlier, RequestBoundary.request (path: "/moderation/tags/names/remove", requestId, session, tag)
+then
+  Tagging.retire (tag)
+```
+
+### Moderation.Tags.RemoveName#4
+
+Authored path: `Moderation.Tags.RemoveName`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 24.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 63.
+
+```reaction
+when Tagging.retire (tag), asked by Moderation.Tags.RemoveName#3
+at the flow's settlement frontier
+where
+  earlier, RequestBoundary.request (path: "/moderation/tags/names/remove", requestId, session, tag)
+then
+  RequestBoundary.respond (requestId, tag)
+```
+
+### Moderation.Tags.RemoveNameRefused
+
+Authored path: `Moderation.Tags.RemoveNameRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 26.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 64.
+
+```reaction
+when RequestBoundary.request (path: "/moderation/tags/names/remove", requestId, session, tag)
+where
+  no view "(tag) is another name" with (tag)
+then
+  Sessioning.use (session)
+```
+
+### Moderation.Tags.RemoveNameRefused#2
+
+Authored path: `Moderation.Tags.RemoveNameRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 26.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 64.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Moderation.Tags.RemoveNameRefused
+then
+  Granting.confirm (role: "moderator", user)
+```
+
+### Moderation.Tags.RemoveNameRefused#3
+
+Authored path: `Moderation.Tags.RemoveNameRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 26.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 64.
+
+```reaction
+when Granting.confirm (role: "moderator", user), asked by Moderation.Tags.RemoveNameRefused#2
+where
+  earlier, RequestBoundary.request (path: "/moderation/tags/names/remove", requestId, session, tag)
+then
+  RequestBoundary.respond (error: "SYNONYM_NOT_LINKED", requestId)
+```
+
+### Moderation.Tags.RemoveParent
+
+Authored path: `Moderation.Tags.RemoveParent`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 30.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 68.
+
+```reaction
+when RequestBoundary.request (parent, path: "/moderation/tags/parents/remove", requestId, session, tag)
+then
+  Sessioning.use (session)
+```
+
+### Moderation.Tags.RemoveParent#2
+
+Authored path: `Moderation.Tags.RemoveParent`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 30.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 68.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Moderation.Tags.RemoveParent
+then
+  Granting.confirm (role: "moderator", user)
+```
+
+### Moderation.Tags.RemoveParent#3
+
+Authored path: `Moderation.Tags.RemoveParent`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 30.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 68.
+
+```reaction
+when Granting.confirm (role: "moderator", user), asked by Moderation.Tags.RemoveParent#2
+where
+  earlier, RequestBoundary.request (parent, path: "/moderation/tags/parents/remove", requestId, session, tag)
+then
+  Grouping.remove (item: tag, parent)
+```
+
+### Moderation.Tags.RemoveParent#4
+
+Authored path: `Moderation.Tags.RemoveParent`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 30.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 68.
+
+```reaction
+when Grouping.remove (item: tag, parent), asked by Moderation.Tags.RemoveParent#3
+where
+  earlier, RequestBoundary.request (parent, path: "/moderation/tags/parents/remove", requestId, session, tag)
+then
+  RequestBoundary.respond (requestId, tag)
+```
+
+### Moderation.Tags.Rename
+
+Authored path: `Moderation.Tags.Rename`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 20.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 60.
+
+```reaction
+when RequestBoundary.request (name, path: "/moderation/tags/rename", requestId, session, tag)
+then
+  Sessioning.use (session)
+```
+
+### Moderation.Tags.Rename#2
+
+Authored path: `Moderation.Tags.Rename`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 20.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 60.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Moderation.Tags.Rename
+then
+  Granting.confirm (role: "moderator", user)
+```
+
+### Moderation.Tags.Rename#3
+
+Authored path: `Moderation.Tags.Rename`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 20.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 60.
+
+```reaction
+when Granting.confirm (role: "moderator", user), asked by Moderation.Tags.Rename#2
+where
+  earlier, RequestBoundary.request (name, path: "/moderation/tags/rename", requestId, session, tag)
+then
+  Tagging.rename (name, tag)
+```
+
+### Moderation.Tags.Rename#4
+
+Authored path: `Moderation.Tags.Rename`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 20.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 60.
+
+```reaction
+when Tagging.rename (name, tag), asked by Moderation.Tags.Rename#3
+where
+  earlier, RequestBoundary.request (name, path: "/moderation/tags/rename", requestId, session, tag)
+then
+  RequestBoundary.respond (requestId, tag)
+```
+
+### Moderation.Tags.Retire
+
+Authored path: `Moderation.Tags.Retire`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 47.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 73.
+
+```reaction
+when RequestBoundary.request (path: "/moderation/tags/retire", requestId, session, tag)
+where
+  no view "(tag) has tags under it" with (tag)
+then
+  Sessioning.use (session)
+```
+
+### Moderation.Tags.Retire#2
+
+Authored path: `Moderation.Tags.Retire`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 47.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 73.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Moderation.Tags.Retire
+then
+  Granting.confirm (role: "moderator", user)
+```
+
+### Moderation.Tags.Retire#3
+
+Authored path: `Moderation.Tags.Retire`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 47.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 73.
+
+```reaction
+when Granting.confirm (role: "moderator", user), asked by Moderation.Tags.Retire#2
+where
+  earlier, RequestBoundary.request (path: "/moderation/tags/retire", requestId, session, tag)
+then
+  Tagging.retire (tag)
+```
+
+### Moderation.Tags.Retire#4
+
+Authored path: `Moderation.Tags.Retire`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 47.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 73.
+
+```reaction
+when Tagging.retire (tag), asked by Moderation.Tags.Retire#3
+at the flow's settlement frontier
+where
+  earlier, RequestBoundary.request (path: "/moderation/tags/retire", requestId, session, tag)
+then
+  RequestBoundary.respond (requestId, tag)
+```
+
+### Moderation.Tags.RetireRefused
+
+Authored path: `Moderation.Tags.RetireRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 53.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 74.
+
+```reaction
+when RequestBoundary.request (path: "/moderation/tags/retire", requestId, session, tag)
+where
+  view "(tag) has tags under it" with (tag)
+then
+  Sessioning.use (session)
+```
+
+### Moderation.Tags.RetireRefused#2
+
+Authored path: `Moderation.Tags.RetireRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 53.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 74.
+
+```reaction
+when Sessioning.use (session, subject: user), asked by Moderation.Tags.RetireRefused
+then
+  Granting.confirm (role: "moderator", user)
+```
+
+### Moderation.Tags.RetireRefused#3
+
+Authored path: `Moderation.Tags.RetireRefused`.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 53.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 74.
+
+```reaction
+when Granting.confirm (role: "moderator", user), asked by Moderation.Tags.RetireRefused#2
+where
+  earlier, RequestBoundary.request (path: "/moderation/tags/retire", requestId, session, tag)
+then
+  RequestBoundary.respond (error: "TAG_HAS_MEMBERS", requestId)
+```
+
 ### Pairings.Tags.Add
 
 Authored path: `Pairings.Tags.Add`.
@@ -2735,6 +5033,17 @@ then
   Illustrating.remove (item: bio, tag)
 ```
 
+### Pictures.MergedTagMovesPictures
+
+Authored path: `Pictures.MergedTagMovesPictures`.
+- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 38.
+
+```reaction
+when Tagging.retag (from, to)
+then
+  Illustrating.retag (from, to)
+```
+
 ### Pictures.Remove
 
 Authored path: `Pictures.Remove`.
@@ -2800,6 +5109,17 @@ Authored path: `Pictures.RemovedTagLosesPicture`.
 when Tagging.remove (item: bio, tag)
 then
   Illustrating.remove (item: bio, tag)
+```
+
+### Pictures.RetiredTagLosesPictures
+
+Authored path: `Pictures.RetiredTagLosesPictures`.
+- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 40.
+
+```reaction
+when Tagging.retire (tag)
+then
+  Illustrating.forgetTag (tag)
 ```
 
 ### Pictures.Set
@@ -3405,7 +5725,7 @@ not listed here have no explicit input contract.
 - `/contacts/set` — requires `session`, `links`, `discord`
 - `/contacts/view` — requires `session`
 - `/fandoms/add` — requires `session`, `id`
-- `/fandoms/pictures/search` — requires `session`, `text`
+- `/fandoms/pictures/search` — requires `session`, `text`; fills `source` with "commons" when absent
 - `/fandoms/request` — requires `session`, `name`
 - `/fandoms/search` — requires `session`, `text`
 - `/match/choose` — requires `session`, `handle`, `bio`, `interested`
@@ -3414,6 +5734,23 @@ not listed here have no explicit input contract.
 - `/match/undo` — requires `session`, `handle`, `bio`
 - `/match/undo-choice` — requires `session`, `choice`
 - `/match/updates` — requires `session`
+- `/moderation/requests/handle` — requires `session`, `request`
+- `/moderation/requests/list` — requires `session`
+- `/moderation/review` — requires `session`
+- `/moderation/status` — requires `session`
+- `/moderation/suggestions/accept` — requires `session`, `suggestion`, `kind`, `subject`, `other`, `value`
+- `/moderation/suggestions/dismiss` — requires `session`, `suggestion`
+- `/moderation/suggestions/list` — requires `session`
+- `/moderation/tags/aliases/remove` — requires `session`, `tag`, `name`
+- `/moderation/tags/list` — requires `session`; fills `offset` with 0 when absent; fills `text` with "" when absent
+- `/moderation/tags/merge` — requires `session`, `tag`, `into`
+- `/moderation/tags/move` — requires `session`, `tag`, `parent`
+- `/moderation/tags/names/add` — requires `session`, `tag`, `name`
+- `/moderation/tags/names/remove` — requires `session`, `tag`
+- `/moderation/tags/parents/add` — requires `session`, `tag`, `parent`
+- `/moderation/tags/parents/remove` — requires `session`, `tag`, `parent`
+- `/moderation/tags/rename` — requires `session`, `tag`, `name`
+- `/moderation/tags/retire` — requires `session`, `tag`
 - `/pairings/add` — requires `session`, `characters`
 - `/pairings/suggest` — requires `session`, `text`
 - `/search` — requires `session`, `tags`

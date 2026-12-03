@@ -20,6 +20,8 @@ means the same only as itself.
 ```types
 external Item
   The thing that can mean the same as other items.
+opaque Links
+  Every item that has a canonical item, with that canonical item.
 ```
 
 ## State
@@ -52,6 +54,22 @@ link (item: Item, canonical: Item) : returns (item: Item, canonical: Item)
     set item's canonical item to canonical
     returns item, canonical
 
+merge (item: Item, canonical: Item) : returns (item: Item, canonical: Item)
+  where item and canonical are the same item
+  then
+    refuses SYNONYM_OF_ITSELF "An item cannot be its own canonical item."
+  where item already has a canonical item
+  then
+    refuses SYNONYM_ALREADY_LINKED "The item already has a canonical item."
+  where canonical has a canonical item of its own
+  then
+    refuses SYNONYM_CANONICAL_LINKED "The canonical item has a canonical item of its own."
+  where the two differ and neither has a canonical item
+  then
+    give every item whose canonical item is item the canonical item canonical instead
+    set item's canonical item to canonical
+    returns item, canonical
+
 unlink (item: Item) : returns (item: Item)
   where item has no canonical item
   then
@@ -72,4 +90,6 @@ _same (item: Item) : many (other: Item)
 _canonical (item: Item) : one (canonical: Item)
   answers item's canonical item
   answers item itself when it has no canonical item
+_links () : one (links: Links)
+  answers every item that has a canonical item, with that canonical item, ordered by item identity
 ```

@@ -14,9 +14,15 @@ under that same draft.
 The tags are one shared list. Other names for a tag and the broader tags it lies
 under are both relations between tags.
 
+A moderator is an account holding the moderator role. Suggested changes and tag
+reviews are about tags.
+
 ```types
 concrete BioItems
   A list of saved bio identities returned by Drafting for coordinated cleanup.
+
+concrete StaffRole
+  A role an account can hold. There is one: "moderator", for looking after the shared tags.
 ```
 
 ```instances
@@ -62,4 +68,15 @@ instantiate Illustrating with
 
 instantiate Contacting with
   Owner is Authenticating.Account
+
+instantiate Granting with
+  User is Authenticating.Account
+  Role is StaffRole
+
+instantiate Approving with
+  User is Authenticating.Account
+  Subject is Tagging.Tag
+
+instantiate Reviewing with
+  Subject is Tagging.Tag
 ```

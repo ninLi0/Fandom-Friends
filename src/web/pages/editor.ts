@@ -7,12 +7,13 @@ import { api, codeOf, reason, refused, type SavedBio, type Suggestion, type Temp
 import type { Page } from "../client.ts";
 import { createContactEditor } from "../contact-editor.ts";
 import { createCardExport } from "../card-export.ts";
-import { createPictureEditor } from "../picture-editor.ts";
+import { createTagUpload } from "../picture-editor.ts";
 import { h } from "../dom.ts";
 import { categories, editorView, pairingChoiceKey, renderEditorPreview, tagSearchView, type EditorTagSearch } from "../editor-view.ts";
+import { cardTagGroup } from "../card.ts";
 import { effectiveLook, escapeHtml } from "../mvp-card.ts";
 import { canChooseTagArtwork, isSourcedCharacter, isSourcedFandom, isSourcedPairing, type Bio, type Catalog, type Category, type Draft, type Publication, type Tag, type User } from "../mvp-types.ts";
-import { chooseTagPicture } from "../picture-picker.ts";
+import { chooseTagPicture, type PictureSource } from "../picture-picker.ts";
 
 type BioID = SavedBio["bio"];
 type TagID = Suggestion["tag"];
@@ -54,13 +55,12 @@ export const editorPage: Page = (context) => {
   let draft: Draft | null = null;
   const exports = createCardExport(() => ({ draft: draft!, catalog, preview: root.querySelector<HTMLElement>("#card-preview [data-bio-card]") }));
   context.onLeave(exports.dispose);
-  const pictures = createPictureEditor(() => ({ draft: draft!, catalog }), () => { dirty = true; updateEditor(); });
-  context.onLeave(pictures.dispose);
   let dirty = false;
   let busy = false;
   let editorQuery = "";
   let searchRevision = 0;
   let suggestionTimer: ReturnType<typeof setTimeout> | undefined;
+  const characterFandoms = new Map<string, string[]>();
   let localTags: EditorTagSearch["local"] = { status: "idle" };
   let pairingMatches: EditorTagSearch["pairings"] = { status: "idle" };
   let fandomMatches: EditorTagSearch["fandoms"] = { status: "idle" };
@@ -86,19 +86,14 @@ export const editorPage: Page = (context) => {
   }
 
   const hasUnsavedChanges = () => dirty || (nameInput !== undefined && nameInput.value.trim() !== draft?.name);
-  const pictureReady = () => {
-    if (!pictures.isReading()) return true;
-    toast("Wait for your picture to finish loading.");
-    return false;
-  };
-  const mayDiscard = () => pictureReady() && (!hasUnsavedChanges() || window.confirm("You have unsaved changes. Leave without saving them?"));
+  const mayDiscard = () => !hasUnsavedChanges() || window.confirm("You have unsaved changes. Leave without saving them?");
   context.beforeLeave(() => {
-    if (busy || contacts.isSaving() || !pictureReady()) return false;
+    if (busy || contacts.isSaving()) return false;
     nameInput?.blur();
     return !(hasUnsavedChanges() || contacts.isDirty()) || window.confirm("You have unsaved changes. Leave without saving them?");
   });
   window.addEventListener("beforeunload", (event) => {
-    if (hasUnsavedChanges() || contacts.isDirty() || busy || contacts.isSaving() || pictures.isReading()) { event.preventDefault(); event.returnValue = ""; }
+    if (hasUnsavedChanges() || contacts.isDirty() || busy || contacts.isSaving()) { event.preventDefault(); event.returnValue = ""; }
   }, { signal: lifetime.signal });
 
   function newDraft(): Draft {
@@ -160,8 +155,7 @@ export const editorPage: Page = (context) => {
       for (const tag of viewed.card.tags) {
         if (catalog.tags.some((item) => item.id === tag.tag) || (tag.name === interestsGroup && !isSourcedFandom(tag.tag) && !isSourcedCharacter(tag.tag))) continue;
         const parents = tag.under.filter((parent) => parent.direct).map((parent) => parent.name);
-        const category = isSourcedCharacter(tag.tag) ? "character" : categoryOf(parents);
-        catalog.tags.push({ id: tag.tag, name: tag.name, aliases: [], parents, category, picture: tag.picture });
+        catalog.tags.push({ id: tag.tag, name: tag.name, aliases: [], parents, category: cardTagGroup(tag), picture: tag.picture });
       }
       bios.push(fromViewed(viewed));
     }
@@ -233,6 +227,12 @@ export const editorPage: Page = (context) => {
         if (suggestion.name !== suggestion.mainName) tag.aliases.push(suggestion.name);
         matches.set(tag.id, tag);
       }
+      // An imported character's fandom tells characters with the same name apart in the list.
+      await Promise.all([...matches.values()].filter(({ id, parents }) => isSourcedCharacter(id) && !parents.length).slice(0, 12).map(async (tag) => {
+        const known = characterFandoms.get(tag.id) ?? await answer(api.tags.details({ tag: tag.id as TagID })).then(({ parents }) => parents.map(({ name }) => name), () => undefined);
+        if (known) characterFandoms.set(tag.id, tag.parents = known);
+      }));
+      if (revision !== searchRevision || lifetime.signal.aborted) return;
       localTags = { status: "ready", matches: [...matches.values()] };
     } else {
       const error: unknown = tags.reason;
@@ -409,8 +409,6 @@ export const editorPage: Page = (context) => {
     }
     root.querySelector(".editor-aside")!.append(contacts.element);
     root.querySelector("#card-preview")!.after(exports.element);
-    root.querySelector(".editor-intro")!.after(pictures.element);
-    pictures.render();
     if (scrollToContacts) {
       scrollToContacts = false;
       contacts.element.scrollIntoView({ block: "start" });
@@ -493,7 +491,6 @@ export const editorPage: Page = (context) => {
       drawTagSearch(view.search);
       searchInput().value = editorQuery;
       if (focusSearch) searchInput().focus({ preventScroll: true });
-      pictures.render();
     }
     const publish = root.querySelector<HTMLButtonElement>('[data-action="publish"]');
     if (publish) publish.textContent = publication?.item === draft.id ? "Save public changes" : "Save & display this bio";
@@ -547,21 +544,26 @@ export const editorPage: Page = (context) => {
     root.querySelector<HTMLButtonElement>(`[data-action="${action}"][data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
   }
 
+  /** One dialog per starred tag: a catalog picture where one is allowed, or the person's own upload. */
   async function findTagArtwork(tag: Tag, returnTo: "toggle-favorite" | "choose-tag-picture") {
     const active = draft;
     if (!active) return;
+    const searchCatalog = async (text: string, source: PictureSource) =>
+      (await answer(api.fandoms.pictures.search({ text, source }))).pictures;
     const selected = await chooseTagPicture({
       name: tag.name,
       query: tag.name.replace(/\s+\([^()]+\)$/u, ""),
       signal: lifetime.signal,
-      search: async (text) => (await answer(api.fandoms.pictures.search({ text }))).pictures,
+      search: canChooseTagArtwork(tag.id) ? searchCatalog : undefined,
+      upload: createTagUpload(tag, () => active, () => { dirty = true; updateEditor(); }),
+      startOnUpload: active.pictures.some(picture => picture.tag === tag.id),
     });
     if (draft !== active || lifetime.signal.aborted) return;
     if (selected) {
       active.artwork.set(tag.id, selected);
       dirty = true;
-      updateEditor(true, false);
     }
+    updateEditor(true, false);
     focusTagAction(returnTo, tag.id);
   }
 
@@ -704,7 +706,7 @@ export const editorPage: Page = (context) => {
     }
     if (name === "choose-tag-picture") {
       const tag = catalog.tags.find(tag => tag.id === id);
-      if (tag && canChooseTagArtwork(id) && draft.starredTagIds.includes(id)) await findTagArtwork(tag, "choose-tag-picture");
+      if (tag && draft.starredTagIds.includes(id)) await findTagArtwork(tag, "choose-tag-picture");
       return;
     }
     if (name === "add-pairing") return addPairing(id);
@@ -744,7 +746,7 @@ export const editorPage: Page = (context) => {
   }
 
   async function run(task: () => Promise<void>, lock = true) {
-    if (busy || !pictureReady()) return;
+    if (busy) return;
     // Some browsers leave a text input focused when the user clicks a button.
     nameInput?.blur();
     busy = true;
@@ -769,7 +771,6 @@ export const editorPage: Page = (context) => {
     const control = event.target.closest<HTMLElement>("[data-action]");
     if (!control || busy || control instanceof HTMLButtonElement && control.disabled) return;
     event.preventDefault();
-    if (!pictureReady()) return;
     const name = control.dataset.action ?? "";
     if (name === "retry") { void run(loadAll); return; }
     if (name === "search-fandoms") { void searchFandoms(); return; }

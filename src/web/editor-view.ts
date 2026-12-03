@@ -2,13 +2,17 @@
 import { CARD_COLOR_ROWS, paletteColor, swatchCheckColor } from "../client/color.ts";
 import { catalogPictureCredit, catalogPictureImage } from "./card-pictures.ts";
 import { effectiveLook, escapeHtml as e, renderCard } from "./mvp-card.ts";
-import { canChooseTagArtwork, type Bio, type Catalog, type CatalogPicture, type Category, type Draft, type Publication, type Tag, type User } from "./mvp-types.ts";
+import { type Bio, type Catalog, type CatalogPicture, type Category, type Draft, type Publication, type Tag, type User } from "./mvp-types.ts";
+import { fandomList } from "./tag-picker.ts";
 
 /** `label` names a category in the suggestion list; `title` heads a person's chosen tags, in the card's own words. */
 export const categories = [
   { id: "fandom", label: "Fandoms", title: "My fandoms" }, { id: "character", label: "Characters", title: "Favorite characters" },
   { id: "pairing", label: "Pairings", title: "Pairings I love" }, { id: "interest", label: "Interests & activities", title: "Let’s connect over" },
 ] as const;
+
+/** The layouts the editor offers, in the order it shows them. A bio saved with an older layout keeps it until its owner picks one of these. */
+const offeredLayouts = ["poster", "columns", "minimal", "badge", "snapshot", "ticket"];
 
 type CatalogChoice = { id: string; name: string; description: string; kind: "fandom" | "character"; picture: CatalogPicture | null };
 type PairingChoice = { name: string; characters: string[] };
@@ -62,7 +66,8 @@ export function tagSearchView({ query, examples, local, pairings, selectedPairin
       const { id, name, category, aliases } = tag;
       const alias = name.toLocaleLowerCase().includes(text) ? undefined : aliases[0];
       const isPairingMatch = category === "pairing" && offeredPairings.some((pairing) => matchesPairing(pairing, tag));
-      return { isPairingMatch, markup: option("add-tag", id, name, alias ? `Also known as ${alias}` : "", categoryLabel(category)) };
+      const fandom = category === "character" ? fandomList(tag.parents) : undefined;
+      return { isPairingMatch, markup: option("add-tag", id, name, [alias && aliases.filter((other) => other.toLocaleLowerCase().includes(text)).map((other) => `Also known as ${other}`)[0], fandom].filter(Boolean).join(" · "), categoryLabel(category)) };
     });
     suggestions = [
       ...existing.filter(({ isPairingMatch }) => isPairingMatch).map(({ markup }) => markup),
@@ -185,7 +190,7 @@ function renderFields(search: ReturnType<typeof tagSearchView>): string {
   return `<section class="panel editor-intro">
     ${current ? '<p class="editor-public-note">Saving updates your public card.</p>' : ''}
     <div class="field"><label class="field-label" for="display-name">Display name</label><input class="input" id="display-name" data-field="displayName" value="${e(draft.displayName)}" maxlength="60" required autocomplete="nickname"></div><div class="field"><label class="field-label" for="bio-note">A little about you <span class="help-inline">Optional</span></label><textarea class="textarea" id="bio-note" data-field="note" rows="3" maxlength="280" placeholder="Currently thinking about…">${e(draft.note)}</textarea><p class="help-text">Skip sensitive details such as your exact age or location. <span id="note-count">${draft.note.length}</span>/280</p></div>
-    <div class="section-heading"><h2>Your very specific interests</h2><p class="panel-description">Fandom and character artwork shows by default. Star fandoms, characters, or pairings to show only their artwork. Any starred tag can also have your own uploaded picture.</p></div><div id="editor-tags">${tagSelection(draft.tagIds, 'editor')}</div>
+    <div class="section-heading"><h2>Your very specific interests</h2><p class="panel-description">Fandom and character artwork shows by default. Star fandoms, characters, or pairings to show only their artwork. Each starred tag has an Image button for choosing its picture or uploading your own.</p></div><div id="editor-tags">${tagSelection(draft.tagIds, 'editor')}</div>
     <div class="tag-picker">
       <label class="field-label" for="editor-search">Find a tag</label>
       <input class="input tag-search" id="editor-search" type="search" maxlength="200" autocomplete="off" placeholder="Try Fern Stark, sketch swaps, or 葬送…" value="${e(tagSearch.query)}" aria-controls="editor-suggestions editor-fandoms">
@@ -202,7 +207,7 @@ function renderFields(search: ReturnType<typeof tagSearchView>): string {
     </section>
     <section class="panel">
       <div class="panel-heading"><div><h2>Layout</h2></div><button class="button ghost small" data-action="reset-style">Reset font & color</button></div>
-      <p class="field-label">Layout</p><div class="template-options" role="group" aria-label="Card layout">${catalog.templates.filter((item) => ["poster", "columns", "minimal"].includes(item.layout)).map((item) => `<button id="template-${e(item.id)}" class="template-option ${draft.templateId === item.id ? 'selected' : ''}" data-action="template" data-id="${e(item.id)}" aria-pressed="${draft.templateId === item.id}"><span class="template-mini ${e(item.layout)}" aria-hidden="true"><span></span><span></span><span></span></span><span class="template-name">${e(item.name)}</span></button>`).join('')}</div>
+      <p class="field-label">Layout</p><div class="template-options" role="group" aria-label="Card layout">${offeredLayouts.flatMap((layout) => catalog.templates.filter((item) => item.layout === layout)).map((item) => `<button id="template-${e(item.id)}" class="template-option ${draft.templateId === item.id ? 'selected' : ''}" data-action="template" data-id="${e(item.id)}" aria-pressed="${draft.templateId === item.id}"><span class="template-mini ${e(item.layout)}" aria-hidden="true"><span></span><span></span><span></span></span><span class="template-name">${e(item.name)}</span></button>`).join('')}</div>
       <p class="field-label">Font</p><div class="choice-row font-choices" role="group" aria-label="Card font">${catalog.fonts.map((font) => `<button id="font-${e(font)}" class="choice-button ${look.font === font ? 'selected' : ''}" data-action="font" data-id="${e(font)}" data-font="${e(font)}" aria-pressed="${look.font === font}">${e(font)}</button>`).join('')}</div>
       ${cardColorPicker(look.palette)}
       <p class="help-text">Your font and color choices carry over when you switch layouts.</p>
@@ -231,9 +236,12 @@ function tagSelection(ids: string[], context: 'editor' | 'discover'): string {
       const starred = favorites.has(tag.id);
       const star =
         `<button type="button" class="tag-favorite" data-action="toggle-favorite" data-id="${id}" aria-label="${starred ? 'Unstar' : 'Star'} ${name}" aria-pressed="${starred}"><span aria-hidden="true">${starred ? '★' : '☆'}</span></button>`;
-      const pictureAction = draft.artwork.has(tag.id) || tag.picture ? 'Change image' : 'Find image';
-      const pictureButton = starred && canChooseTagArtwork(tag.id)
-        ? `<button type="button" class="tag-artwork" data-action="choose-tag-picture" data-id="${id}" title="${pictureAction}" aria-label="${pictureAction} for ${name}">Image</button>`
+      // The check mark means this bio gives the tag a picture of its own: an upload or a chosen catalog picture.
+      const uploaded = draft.pictures.some((picture) => picture.tag === tag.id);
+      const pictureState = uploaded ? 'your own picture is set' : draft.artwork.has(tag.id) ? 'a catalog picture is chosen' : 'no picture chosen';
+      const hasPicture = uploaded || draft.artwork.has(tag.id);
+      const pictureButton = starred
+        ? `<button type="button" class="tag-artwork" data-action="choose-tag-picture" data-id="${id}" title="Image: ${pictureState}" aria-label="Image for ${name}, ${pictureState}">Image${hasPicture ? '<span aria-hidden="true"> ✓</span>' : ''}</button>`
         : '';
       return `<span class="tag-chip ${tag.category}">
         <span class="tag-chip-name">${name}</span>

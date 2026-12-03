@@ -3,7 +3,7 @@ import { refreshMatchUpdates, watchMatchUpdates } from "./match-updates.ts";
 import { createNotificationList } from "./notification-list.ts";
 
 /** Small local line icons; the header needs no external image or icon request. */
-function icon(name: "bell" | "close" | "chevron" | "settings" | "sign-out") {
+function icon(name: "bell" | "close" | "chevron" | "settings" | "shield" | "sign-out") {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   for (const [key, value] of Object.entries({ viewBox: "0 0 24 24", width: "20", height: "20", fill: "none", stroke: "currentColor", "stroke-width": "1.7", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", focusable: "false" })) svg.setAttribute(key, value);
   const paths = {
@@ -11,6 +11,7 @@ function icon(name: "bell" | "close" | "chevron" | "settings" | "sign-out") {
     close: ["m6 6 12 12M18 6 6 18"],
     chevron: ["m6 9 6 6 6-6"],
     settings: ["M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1 1-3Z", "M15 12a3 3 0 1 0-6 0 3 3 0 0 0 6 0"],
+    shield: ["M12 3 19 6v5c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6l7-3Z", "m9 12 2 2 4-4"],
     "sign-out": ["M9 4H4v16h5M10 12h11m-4-4 4 4-4 4"],
   }[name];
   for (const d of paths) {
@@ -21,10 +22,12 @@ function icon(name: "bell" | "close" | "chevron" | "settings" | "sign-out") {
 }
 
 /** The two disclosures share one open state, and never navigate just by opening. */
-export function headerActions({ username, go, signOut }: {
+export function headerActions({ username, go, signOut, moderator = false }: {
   username: string;
   go(path: string): void;
   signOut(): Promise<void>;
+  /** A moderator's account menu also leads to the moderators' page. */
+  moderator?: boolean;
 }) {
   const root = h("div", { className: "header-actions" });
   const notices = createNotificationList({ go: navigate, compact: true });
@@ -40,12 +43,14 @@ export function headerActions({ username, go, signOut }: {
   const notificationPanel = h("section", { id: "header-notifications", className: "header-popover header-notifications", ariaLabel: "Notifications", hidden: true },
     h("div", { className: "header-popover-heading" }, h("h2", {}, "Notifications"), close), notices.element, all,
   );
+  const moderate = moderator ? makeLink("Moderate tags", "/moderate", "header-account-action") : undefined;
+  moderate?.prepend(icon("shield"));
   const settings = makeLink("Account settings", "/account", "header-account-action");
   settings.prepend(icon("settings"));
   const logout = button("", signOut, { className: "header-account-action" });
   fill(logout, icon("sign-out"), "Sign out");
   const accountPanel = h("div", { id: "header-account-menu", className: "header-popover header-account-menu", ariaLabel: "Account", hidden: true },
-    h("div", { className: "header-account-identity" }, h("strong", {}, username), h("span", {}, "Signed in")), settings, logout,
+    h("div", { className: "header-account-identity" }, h("strong", {}, username), h("span", {}, moderator ? "Signed in · Moderator" : "Signed in")), moderate, settings, logout,
   );
   let open: "notifications" | "account" | undefined;
   function toggle(next?: typeof open, restoreFocus = false) {

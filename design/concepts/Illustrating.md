@@ -68,6 +68,17 @@ clearItems (items: ItemList) : returns (items: ItemList)
   then
     remove all pictures for every item in items
     returns items
+retag (from: Tag, to: Tag) : returns (from: Tag, to: Tag)
+  where true
+  then
+    on each item with a picture for from and none for to, make that picture and credit the picture for to
+    on each item with pictures for both, remove the picture for from and keep the one for to
+    returns from, to
+forgetTag (tag: Tag) : returns (tag: Tag)
+  where true
+  then
+    remove tag's picture from every item
+    returns tag
 ```
 
 ## Queries

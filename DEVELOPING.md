@@ -32,7 +32,7 @@ bun run check
 
 ## Testing
 
-`bun run test` runs the concept, HTTP, host, storage, vocabulary, and export regression checks. The [latest integration output](tests/results-f5-integration.txt) records **561 pass, 0 fail, 3,444 assertions across 38 files**. `bun run generate`, `bun run check`, and `bun run build` pass; checks cover 13 concepts with 57 advisories and no errors. Tests use temporary databases:
+`bun run test` runs the concept, HTTP, host, storage, vocabulary, and export regression checks. The [latest output](tests/results-f5-submission.txt) records **729 pass, 0 fail across 57 files**. `bun run generate`, `bun run check`, and `bun run build` pass; checks cover 16 concepts with 76 advisories and no errors. Tests use temporary databases:
 
 - `tests/concepts/` runs each concept alone: its principle, variants, and refusals.
 - `tests/http/` calls endpoints the way a browser does, including authorization, refusals, matching/Undo, private contacts, public tag preferences, pictures, and account deletion.
@@ -51,7 +51,7 @@ Checked on the deployed app (https://fandom-friends.mit-sdg.dev) the same day:
 - Search finds people by tag and by another name, leaves out the searcher, and says so when nobody matches.
 - The editor, the search page, and the public page fit a phone-width screen without sideways scrolling.
 
-The beta browser checks are documented in the dated `design/f5-*.md` notes. Browser QA of the combined teammate design and local features is incomplete; earlier checks do not establish that the merged design has been fully exercised. Saved pictures and PNG/text export were exercised, including linked-art embedding failure. Native file selection remains unverified by browser automation because of the Chrome extension's file permission. Deployment verification must be repeated for the final beta commit. At the historical alpha deployment, a malformed address such as `/u/%` received the hosting platform's error page.
+The beta browser checks are documented in the dated `design/f5-*.md` notes. Saved pictures and PNG/text export were exercised, including linked-art embedding failure. Native file selection remains unverified by browser automation because of the Chrome extension's file permission. At the historical alpha deployment, a malformed address such as `/u/%` received the hosting platform's error page.
 
 ## What is where
 
@@ -65,9 +65,10 @@ The beta browser checks are documented in the dated `design/f5-*.md` notes. Brow
 | `src/seed/vocabulary.ts` | The starter tag list, other names, groups, templates, fonts, and color schemes. |
 | `src/seed/pictures.ts` | The picture of each series and character tag, by the tag's main name: a link to an image at AniList. Nothing is copied or stored. |
 | `src/web/` | The pages. `pages/` has one file per page; `card.ts` draws a bio card and `card-pictures.ts` places the pictures on it; `api.ts` is the typed client; `card-styles.ts` styles the foil card; `editor-styles.ts` holds editor/tag-picker styles; `site-styles.ts` and `skin-styles.ts` style the surrounding pages; `header-actions.ts` and `header-styles.ts` implement the bell preview and account menu. |
+| `src/moderation/` | Who the moderators are, the calculations over the whole tag list, and the Claude tag reviewer. |
 | `src/host/` | The server: HTTP, the session cookie, and the sentence shown for each refusal. |
 | `src/storage/` | The MongoDB connection, and the lock that keeps two starting servers from loading the tag list twice. |
-| `tests/` | `concepts/` tests each concept alone. `http/` tests the endpoints the way a browser calls them. `seed/` tests the tag list and its loader. `storage/` tests the startup lock. |
+| `tests/` | `concepts/` tests each concept alone. `http/` tests the endpoints the way a browser calls them. `seed/` tests the tag list and its loader. `storage/` tests the startup lock. `moderation/` tests the tag calculations and the Claude reviewer, against a local stand-in for the API. |
 | `generated/` | Written by `bun run generate`. Never edit it by hand. |
 
 ## The concepts
@@ -87,6 +88,9 @@ The beta browser checks are documented in the dated `design/f5-*.md` notes. Brow
 | Matching | private choices, undo receipts, mutual pairs, notice identities, and each participant's seen flag | recommendations flow, Undo, and notifications |
 | Contacting | optional labeled URLs and a Discord username for an owner | contact methods shared only after mutual interest |
 | Illustrating | bounded normalized pictures and credits keyed by bio and tag | personal art on starred tags |
+| Granting | who holds a role | moderators |
+| Approving | proposed changes waiting for a decision | tag suggestions |
+| Reviewing | review runs and what each found | the tag review with Claude |
 
 ## The API
 
@@ -107,7 +111,7 @@ Every call is a `POST` under `/api` with a JSON body. The session is a cookie th
 | `/bios/discard` | `bio` | `bio` | the bio's owner |
 | `/bios/tags/add`, `/bios/tags/remove` | `bio`, `tag` | `bio`, `card` | the bio's owner |
 | `/bios/tags/favorite` | `bio`, `tag`, `favorite` | `bio`, `card` | the bio's owner; tag must be attached |
-| `/bios/tags/picture` | `bio`, `tag`, Commons file `title` | `bio`, `card` | the bio's owner; imported tag must be attached |
+| `/bios/tags/picture` | `bio`, `tag`, Commons file or AniList entry `title` | `bio`, `card` | the bio's owner; imported tag must be attached |
 | `/bios/pictures/set` | `bio`, `tag`, `data`, `credit` | `bio` | the bio's owner; tag must be starred |
 | `/bios/pictures/remove` | `bio`, `tag` | `bio` | the bio's owner |
 | `/bios/look/template` | `bio`, `template` | `bio`, `card` | the bio's owner |
@@ -132,7 +136,7 @@ Every call is a `POST` under `/api` with a JSON body. The session is a cookie th
 | `/match/undo` | `handle`, `bio` | `saved` | legacy Pass-only endpoint; only the caller's Pass |
 | `/tags/suggest` | `text`, optional `limit` | `tags`: each `tag`, `name`, `main`, `mainName` | anyone |
 | `/tags/details` | `tag` | `picture`, `parents` | anyone |
-| `/fandoms/pictures/search` | `text` | `pictures`: Commons file titles, images, sources, and credits | signed in |
+| `/fandoms/pictures/search` | `text`, optional `source` (`anilist` or `commons`, the default) | `pictures`: titles, images, sources, credits, and for AniList a `label` | signed in |
 | `/fandoms/search` | `text` | `candidates`: catalog titles, characters, and available picture credits | signed in |
 | `/fandoms/add` | Wikidata `id` | `tag`, `picture` | signed in |
 | `/characters/add` | Wikidata `id`, optional `fandomTag` | `tag`, `fandomTag` | signed in |
@@ -140,10 +144,25 @@ Every call is a `POST` under `/api` with a JSON body. The session is a cookie th
 | `/pairings/suggest` | `text` | `candidates`: each `name`, `characters` | signed in |
 | `/pairings/add` | `characters`: two canonical character names | `tag`: the shared pairing tag | signed in |
 | `/templates/list` | | `templates` | anyone |
+| `/moderation/status` | | `moderator`: true or false | signed in |
+| `/moderation/tags/list` | `text`, `offset` | `tags` (each `tag`, `name`, `kind`, `otherNames`, `parents`, `members`, `source`, `qualifier`, `bios`), `total`, `offset`, `more` | a moderator |
+| `/moderation/tags/rename` | `tag`, `name` | `tag` | a moderator |
+| `/moderation/tags/names/add` | `tag`, `name` | `tag`, `added` | a moderator |
+| `/moderation/tags/names/remove` | `tag`: the other name's own tag | `tag` | a moderator |
+| `/moderation/tags/aliases/remove` | `tag`, `name` | `tag` | a moderator |
+| `/moderation/tags/parents/add`, `/moderation/tags/parents/remove`, `/moderation/tags/move` | `tag`, `parent` | `tag` | a moderator |
+| `/moderation/tags/merge` | `tag`, `into` | `tag`, `into` | a moderator |
+| `/moderation/tags/retire` | `tag` | `tag` | a moderator |
+| `/moderation/requests/list` | | `requests`: each `request`, `name`, `requestedAt` | a moderator |
+| `/moderation/requests/handle` | `request` | `request` | a moderator |
+| `/moderation/suggestions/list` | | `suggestions` (each `suggestion`, `kind`, `subject`, `subjectName`, `other`, `otherName`, `value`, `reason`, `proposedAt`), `review` | a moderator |
+| `/moderation/suggestions/accept` | `suggestion`, and its `kind`, `subject`, `other`, `value` as listed | `suggestion` | a moderator |
+| `/moderation/suggestions/dismiss` | `suggestion` | `suggestion` | a moderator |
+| `/moderation/review` | | `run` | a moderator |
 
 A `card` contains `displayName`, `note`, public `boundaries`, uploaded `pictures` (each `tag`, `url`, `credit`), `tags` (each with `name`, default catalog `picture`, per-bio `artwork`, `favorite`, and the broader tags it lies `under`), and `look` (`template`, `layout`, `font`, `palette`). It never contains contact details. The owner's `overrides` distinguish chosen font/palette values from a template's defaults. Contact settings belong to the signed-in account, independently of bios; the HTTP API does not accept a target owner. Saving replaces all methods together, and sending `links: []` and `discord: ""` clears them. Contacting accepts at most five labeled HTTPS URLs and an optional Discord username. The Matching composition supplies these details only after checking mutual interest and a currently published bio.
 
-A refused request answers with a status of 400, 401, 404, or 409 and a body like this. Show `detail` to the person as it is.
+A refused request answers with a status of 400, 401, 403, 404, or 409 and a body like this. Show `detail` to the person as it is.
 
 ```json
 { "error": "CONFLICT", "code": "HANDLE_REQUIRED", "detail": "Claim a handle before you display a bio." }
@@ -169,9 +188,13 @@ The call names follow the paths, and TypeScript knows every input and answer.
 - **An endpoint:** edit its file in `src/compositions/`, say what it does in the matching file in `design/compositions/`, then run `bun run generate` and `bun run check`.
 - **A refusal message:** `applicationSentences` in `src/host/http-policy.ts`.
 
+## Prefilled fandoms
+
+Popular fandoms and about 20 main characters each, a character shared by several fandoms listed under each, come from Wikidata through `src/seed/prefilled-fandoms.json`, which the server loads in the background after it is ready, once per version of the file. To change the list, edit the titles in `scripts/prefill/titles.txt` (add ` => Q123` after a title to pin one of the search's results), run `bun scripts/prefill-fandoms.ts`, read the summary it prints, review the diff of the data file, and restart; answers are cached in `node_modules/.cache/fandom-prefill`, so a rerun only asks Wikidata about what changed. To keep a character out of one fandom's list, add `Title: Name` under `## Not listed under these fandoms` at the end of `scripts/prefill/titles.txt`.
+
 ## How the editor saves
 
-Edits stay in the browser's draft and live preview until **Save bio** or **Save & display this bio**. **Save as new** makes a copy, Ctrl/Cmd+S saves, and the page asks before discarding unsaved changes. The editor offers three layouts (Convention poster, Side by side, and Quiet notes) and three fonts. **Card color** opens preset swatches and accepts a custom HEX, RGB, or HSL color.
+Edits stay in the browser's draft and live preview until **Save bio** or **Save & display this bio**. **Save as new** makes a copy, Ctrl/Cmd+S saves, and the page asks before discarding unsaved changes. The editor offers six layouts (Convention poster, Side by side, Quiet notes, Con badge, Snapshot, and Ticket stub) and three fonts. **Card color** opens preset swatches and accepts a custom HEX, RGB, or HSL color.
 
 The **Contact details** form has its own Save and Discard actions. Its draft survives switching or saving bios, and Ctrl/Cmd+S inside that form saves only contact details. Navigation warns when either form has unsaved changes. Existing matches see saved edits or removals on their next read; automatic checks on the Match page replace the contact section without discarding the intro draft.
 
@@ -181,7 +204,7 @@ Stars belong to a bio's tag placements. The foil card initially shows available 
 
 The canonical API/storage preference is `favorite`: `/bios/tags/favorite` accepts `bio`, `tag`, and `favorite`, and card tags expose `favorite`. Existing saved placements read `favorite ?? starred ?? false`; setting or clearing a favorite removes the legacy `starred` field. The browser draft keeps `starredTagIds` as a UI adapter for this same preference. There are no independent star/favorite states.
 
-The picture editor attaches one uploaded picture to a starred tag, with up to five per bio. PNG, JPEG, and WebP input is bounded to 2 MB and 16 megapixels. Illustrating decodes and normalizes images to WebP, at most 1280 pixels and 256 KB, with metadata removed. Files remain local until Save; the API checks ownership and the starred prerequisite. Unstarring/removing a tag removes its picture on Save. Bio and account deletion clear stored pictures.
+Every starred tag in the editor has an Image button that opens one picture dialog for that tag; its "Upload your own" view attaches one uploaded picture to the tag, with up to five per bio, and there is no separate pictures panel. PNG, JPEG, and WebP input is bounded to 2 MB and 16 megapixels. Illustrating decodes and normalizes images to WebP, at most 1280 pixels and 256 KB, with metadata removed. Files remain local until Save; the API checks ownership and the starred prerequisite. Unstarring/removing a tag removes its picture on Save. Bio and account deletion clear stored pictures.
 
 The current foil renderer and its consumers share `data-bio-card`, `data-card-content`, and `data-card-identity` hooks. Match visibility tracking, integrated contacts, uploaded pictures, boundaries, and export use this combined card. [Integration notes](design/f5-teammate-integration-notes.md) record the reconciled checkpoints.
 
@@ -203,15 +226,27 @@ Notice identity changes when a withdrawn match is formed again, while the matche
 
 An interrupted deletion can be retried with the same credentials, including after its sessions have been revoked. Draft ownership remains available until associated cleanup finishes. Bulk cleanup keeps the number of concept actions constant for larger accounts. The host drains existing requests and holds later requests while deletion runs; this gate is process-local. Multiple server processes require distributed coordination before offering the same guarantee against concurrent edits recreating deleted data.
 
-Choosing a Wikidata result creates or reuses the shared tag immediately. Saving the bio attaches it to that bio. If a work is missing, **Request a fandom** records it for team review. To see requests in MongoDB, run `db.getCollection("fandomcataloging.requests").find().sort({ requestedAt: 1 })` in the app database. The team can add reviewed titles to the starter vocabulary.
+Choosing a Wikidata result creates or reuses the shared tag immediately. Saving the bio attaches it to that bio. If a work is missing, **Request a fandom** records it for team review. Moderators see the requests at `/moderate`. The team can add reviewed titles to the starter vocabulary.
 
 Choose a character result to add it to the bio draft. A fandom result with a reusable Wikimedia Commons picture shows its picture and credit in the picker and on the bio card. Selecting an earlier fandom result again can add its picture to existing bios.
 
-The image picker on a starred imported fandom or character searches Wikimedia Commons. Its selected artwork belongs to that saved bio; saving verifies the source, credit, and reuse metadata again on the server. It stays distinct from personal uploads, and changing it does not overwrite an uploaded picture. Catalog artwork remains saved when unstarred; personal uploads are removed on unstar as described above.
+The image picker on a starred imported fandom or character searches AniList (anime, manga, and characters, without adult works; `src/catalog/anilist.ts`) or Wikimedia Commons. It opens on AniList and moves to Wikimedia Commons when no AniList result's name is close to the tag's name. An AniList result is titled by its kind and id, such as `AniList:anime/154587`, and is credited "Picture from AniList" with a link to its page. Its selected artwork belongs to that saved bio; saving fetches the picture again by its title on the server and verifies the source, credit, and reuse metadata. It stays distinct from personal uploads, and changing it does not overwrite an uploaded picture. Catalog artwork remains saved when unstarred; personal uploads are removed on unstar as described above.
 
 Typing two character names such as `Fern Stark` suggests `Fern/Stark`. Both starter and imported characters work. Choosing a pairing creates the shared tag if needed and places it under both characters. The same tag works in discovery once the bio is saved and listed.
 
 A bio's saved name stays private; its display name and note are what other people see. Saved names must be unique, so **Save as new** gives a copy with the same name a `(copy)` suffix. A bio keeps its look until its owner changes it. Saving calls one endpoint per change; if a request fails midway, the draft stays unsaved, and the next save reads the server's current state before retrying.
+
+## Moderators and the tag review
+
+A moderator looks after the shared tag list at `/moderate`. Only moderators see its link, **Moderate tags**, in the account menu at the top right, and the server refuses everyone else.
+
+- **Naming moderators.** Set `MODERATORS` to usernames separated by commas, such as `MODERATORS=mod-mika,zoe`, and restart. Every start applies the list: a name added gains the role, and a name removed loses it. A name with no account yet counts as soon as someone registers it, so register the moderators' accounts before adding their names. On 6.1040 Apps, set it with the app's other environment variables.
+- **The tag review.** Set `ANTHROPIC_API_KEY` to turn on **Review tags with Claude**; without it, the button says review is not set up. `TAG_REVIEW_MODEL` picks another model than `claude-opus-5-5`. A review reads the next 600 main tags in name order and sends Claude only their names, other names, kinds, parents, sources, and qualifiers, 150 at a time. A suggestion can merge two tags, add another name, move a character to a new only parent, also place it under a second work while keeping its parent, rename, or retire. It keeps at most 25 suggestions, and nothing changes until a moderator accepts one. Accepting a move is refused when the tag has gained a second parent since it was suggested, or already lies under the target. Never commit the key.
+- **Trying it without a key.** `bun scripts/fake-tag-review.ts` adds a few tags with mistakes to a local database and reviews them with a scripted stand-in, so the page has suggestions. Set `MONGODB_URI` to the database the dev server uses. The script refuses any database that is not on this computer.
+- **Undo.** A merge or a retirement cannot be undone, so the page asks before either.
+- **What a merge or retirement does to bios.** A merge moves each bio's star to the tag it joins. A chosen catalog artwork moves along when that tag is an imported fandom or character and the bio chose none for it, and is dropped otherwise. An uploaded picture moves along unless the bio already has one for that tag. Retiring a tag removes it from every bio with its star, artwork, and picture. A tag with tags under it is not retired: move or retire those first.
+- **Deleting a moderator's account** revokes the role. Suggestions they decided keep their name as the one who decided. Also remove the name from `MODERATORS`, or the next start grants the role to the deleted name again (nobody can sign in as it).
+- **The starter list after moderation.** Every start loads `src/seed/vocabulary.ts` again. If a moderator's change makes the concepts refuse one of its links or placements, that one is skipped and logged as `Vocabulary: skipped …`, and the server still starts. The loader still adds back a starter name a moderator removed or renamed.
 
 ## Deployment on 6.1040 Apps
 
@@ -234,10 +269,9 @@ This app serves its pages and API from one server. The guide's two-server plain-
 
 ## Remaining work before F5 submission
 
-- Deploy the selected beta commit, verify the full journey on that deployment, and link its narrated recording and exact commit.
 - Complete a manual native-file-picker check; automated selection is currently blocked by the browser extension's file permission. Saved rendering, server upload validation/storage, and exports were checked separately.
 - Review curated tag names and recruit testers across the available fandoms.
-- Reporting and moderation remain future work. Public boundary labels do not implement blocking or reporting.
+- Reporting remains future work. Moderators can fix tags at `/moderate` but cannot act on people or bios. Public boundary labels do not implement blocking or reporting.
 - If hosting more than one server process, add distributed account-deletion coordination before relying on the deletion/edit exclusion guarantee.
 
-The original alpha checklist is preserved in [development-plan.md](development-plan.md). Stars, personal pictures, PNG/text export, and account deletion are now implemented locally.
+The original alpha checklist is preserved in [development-plan.md](development-plan.md). Stars, personal pictures, PNG/text export, and account deletion are now implemented.

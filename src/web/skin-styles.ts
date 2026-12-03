@@ -113,10 +113,10 @@ body > #status[role="status"]:not(:empty) { margin-top: 12px; padding: 10px 14px
 .editor-page .template-option:hover { border-color: var(--ff-line-hover); }
 .editor-page .template-option.selected { border-color: var(--ff-accent); background: #fff; box-shadow: 0 0 0 1px var(--ff-accent); }
 .editor-page .template-option.selected .template-name { color: var(--ff-accent-ink); }
-.editor-page .template-mini, .editor-page .template-mini.poster, .editor-page .template-mini.columns, .editor-page .template-mini.minimal { height: 70px; border: 0; border-radius: 8px; background: var(--ff-hover); }
-.editor-page .template-mini > span, .editor-page .template-mini.poster::before, .editor-page .template-mini.columns::before, .editor-page .template-mini.minimal::before { content: ""; position: absolute; display: block; }
-.editor-page .template-mini.poster::before, .editor-page .template-mini.columns::before, .editor-page .template-mini.minimal::before { top: 4px; left: calc(50% - 23px); width: 46px; height: 62px; border-radius: 6px; background: #fff; box-shadow: 0 0 0 1.5px var(--ff-shape); }
-.editor-page .template-mini.poster::after, .editor-page .template-mini.columns::after, .editor-page .template-mini.minimal::after { content: none; }
+.editor-page .template-mini, .editor-page .template-mini:is(.poster, .columns, .minimal, .badge, .snapshot, .ticket) { height: 70px; border: 0; border-radius: 8px; background: var(--ff-hover); }
+.editor-page .template-mini > span, .editor-page .template-mini:is(.poster, .columns, .minimal, .badge, .snapshot, .ticket)::before { content: ""; position: absolute; display: block; }
+.editor-page .template-mini:is(.poster, .columns, .minimal, .badge, .snapshot, .ticket)::before { top: 4px; left: calc(50% - 23px); width: 46px; height: 62px; border-radius: 6px; background: #fff; box-shadow: 0 0 0 1.5px var(--ff-shape); }
+.editor-page .template-mini:is(.poster, .columns, .minimal, .snapshot)::after { content: none; }
 .editor-page .template-mini > span:nth-child(1) { background: var(--ff-accent); }
 .editor-page .template-mini > span:nth-child(2) { height: 4px; border-radius: 2px; background: var(--ff-accent); }
 .editor-page .template-mini > span:nth-child(3) { height: 3px; border-radius: 2px; background: var(--ff-shape); }
@@ -132,6 +132,20 @@ body > #status[role="status"]:not(:empty) { margin-top: 12px; padding: 10px 14px
 .editor-page .template-mini.minimal > span:nth-child(1) { top: 10px; left: calc(50% - 18px); width: 6px; height: 9px; border-radius: 1.5px; box-shadow: 10px 0 0 var(--ff-accent), 20px 0 0 var(--ff-accent), 30px 0 0 var(--ff-accent); }
 .editor-page .template-mini.minimal > span:nth-child(2) { top: 25px; left: calc(50% - 18px); width: 20px; }
 .editor-page .template-mini.minimal > span:nth-child(3) { top: 35px; left: calc(50% - 18px); width: 36px; box-shadow: 0 7px 0 var(--ff-shape), 0 14px 0 var(--ff-shape), 0 21px 0 var(--ff-shape); }
+/* Con badge: a slot, a round picture, the name centered. */
+.editor-page .template-mini.badge::after { content: ""; position: absolute; top: 8px; left: calc(50% - 6px); right: auto; bottom: auto; width: 12px; height: 3px; border-radius: 2px; background: var(--ff-shape); }
+.editor-page .template-mini.badge > span:nth-child(1) { top: 15px; left: calc(50% - 10px); width: 20px; height: 20px; border-radius: 50%; }
+.editor-page .template-mini.badge > span:nth-child(2) { top: 40px; left: calc(50% - 10px); width: 20px; }
+.editor-page .template-mini.badge > span:nth-child(3) { top: 48px; left: calc(50% - 17px); width: 34px; box-shadow: 0 6px 0 var(--ff-shape); }
+/* Snapshot: a tilted photo with a wide lower margin. */
+.editor-page .template-mini.snapshot > span:nth-child(1) { top: 9px; left: calc(50% - 12px); width: 24px; height: 27px; border: 2px solid #fff; border-bottom-width: 7px; border-radius: 1px; box-shadow: 0 0 0 1px var(--ff-shape); transform: rotate(-5deg); }
+.editor-page .template-mini.snapshot > span:nth-child(2) { top: 42px; left: calc(50% - 10px); width: 20px; }
+.editor-page .template-mini.snapshot > span:nth-child(3) { top: 50px; left: calc(50% - 17px); width: 34px; box-shadow: 0 6px 0 var(--ff-shape); }
+/* Ticket stub: a printed band, a picture beside the name, a tear line. */
+.editor-page .template-mini.ticket::after { content: ""; position: absolute; top: 41px; left: calc(50% - 23px); right: auto; bottom: auto; width: 46px; height: 0; border-radius: 0; background: none; border-top: 1.5px dashed var(--ff-shape); }
+.editor-page .template-mini.ticket > span:nth-child(1) { top: 14px; left: calc(50% - 18px); width: 14px; height: 21px; border-radius: 2px; box-shadow: -5px -10px 0 0 transparent; }
+.editor-page .template-mini.ticket > span:nth-child(2) { top: 17px; left: calc(50% + 1px); width: 17px; }
+.editor-page .template-mini.ticket > span:nth-child(3) { top: 26px; left: calc(50% + 1px); width: 13px; box-shadow: -19px 22px 0 var(--ff-shape), -6px 22px 0 var(--ff-shape), 4px 22px 0 var(--ff-shape), -19px 28px 0 var(--ff-shape), -6px 28px 0 var(--ff-shape); }
 
 /* Font choices and the color button, as pills. Each font is shown in the card's own lettering for it. */
 .editor-page .choice-button { padding: 8px 14px; border-color: var(--ff-line-strong); border-radius: 999px; color: var(--ff-ink); }
@@ -203,6 +217,52 @@ body > #status[role="status"]:not(:empty) { margin-top: 12px; padding: 10px 14px
 
 /* The public page of one handle: the card on its own, with room above and below it. */
 #view > section:has(> .fan-card) { padding: 28px 0 64px; }
+
+/* On a phone, less to scroll. The top bar takes two rows, the page headings and the editor's rows sit closer, and
+   on the match page the two answers stay in reach. A screen wider than a phone is not touched. */
+@media (max-width: 540px) {
+  /* The name and the account buttons share the first row, and the pages take the second. */
+  #bar { gap: 2px 10px; padding-block: 6px; }
+  #bar .site-nav { order: 3; flex-basis: 100%; }
+
+  .search-page { padding: 16px 16px 40px; }
+  .search-page > h1 { margin-bottom: 6px; font-size: 26px; }
+  .search-page .search-intro { margin-bottom: 12px; font-size: 14px; line-height: 1.45; }
+  .search-page .tag-picker-heading { margin-bottom: 6px; }
+  .search-page .search-result-count { margin: 10px 0 8px; }
+  .search-page .results { gap: 18px; }
+  .match-page .match-list { margin-top: 24px; }
+  .match-page .match-list .results { margin-top: 14px; }
+  /* Interested and Pass stay at the bottom of the screen while their card is on it, so a tall card needs no scrolling to answer. */
+  .match-page .match-actions { position: sticky; bottom: 0; z-index: 5; margin: 8px -16px 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--ff-line);
+    background: color-mix(in srgb, var(--ff-page) 94%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  #view > section:has(> .fan-card) { padding: 14px 0 32px; }
+
+  .page.editor-page { padding: 12px 14px 32px; }
+  .editor-page .editor-layout { gap: 18px; }
+  .editor-page .panel { padding: 16px 14px; }
+  .editor-page .editor-fields > .editor-intro { padding-top: 14px; }
+  .editor-page .panel + .panel, .editor-page .publish-panel { margin-top: 12px; }
+  .editor-page .field { gap: 6px; margin-bottom: 14px; }
+  .editor-page .textarea { min-height: 76px; }
+  .editor-page .editor-main .section-heading { margin: 16px 0 10px; }
+  .editor-page .section-heading h2 { margin-bottom: 4px; }
+  .editor-page .tag-group + .tag-group { margin-top: 10px; }
+  .editor-page .tag-group > .selected-tags { gap: 6px; margin-top: 4px; }
+  .editor-page .tag-picker { margin-top: 14px; }
+  .editor-page #editor-suggestions { max-height: 148px; }
+  .editor-page .panel-heading { margin-bottom: 10px; }
+  .editor-page .template-options { margin: 8px 0 14px; }
+  .editor-page .template-option { gap: 5px; padding: 6px; }
+  .editor-page .template-mini, .editor-page .template-mini:is(.poster, .columns, .minimal, .badge, .snapshot, .ticket) { zoom: .78; }
+  .editor-page .template-name { font-size: 13px; line-height: 1.3; }
+  .editor-page .choice-row + .field-label { margin-top: 14px; }
+  .editor-page .card-color-picker { margin: 12px 0 8px; }
+  .editor-page .save-bar { margin-top: 12px; }
+  .editor-page .preview-label { margin-bottom: 8px; }
+  .editor-page .preview-footer { margin: 10px 0 0; }
+  .editor-page .toggle-row { margin-top: 14px; padding-top: 14px; }
+}
 
 @media (prefers-reduced-motion: no-preference) {
   body { transition: background-color .25s ease; }

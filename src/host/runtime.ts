@@ -7,6 +7,8 @@ import { assembleApplication, createInstances, executionLimits } from "../assemb
 import { createWikidataCatalog, type FandomCatalog } from "../catalog/wikidata.ts";
 import type { PasswordHashing } from "../concepts/Authenticating/Authenticating.ts";
 import { createRequestGate } from "./request-gate.ts";
+import { beginReviewsInTheirOwnFlow } from "../moderation/review-runner.ts";
+import type { Reviewer } from "../moderation/reviewer.ts";
 import { fandomFriendsPolicy, publicErrors, refusalSentence } from "./http-policy.ts";
 
 /** What is added to a refused request's answer: the refusal's code, and a sentence a page can show. */
@@ -27,17 +29,20 @@ export function explanationOf(code: string): Explanation {
  * Assembles the application on one database and binds it to HTTP.
  * Tests call this with their own database and origin; the server calls it once at startup.
  */
-export function createRuntime({ database, publicOrigin, clock = () => new Date(), passwordHashing, fandomCatalog }: {
+export function createRuntime({ database, publicOrigin, clock = () => new Date(), passwordHashing, fandomCatalog, tagReviewer = null }: {
   database: Db;
   publicOrigin: string;
   clock?: () => Date;
   /** Only tests pass this, to make registering many people quick. */
   passwordHashing?: PasswordHashing;
   fandomCatalog?: FandomCatalog;
+  /** The tag reviewer. The server passes Claude when it has a key; tests pass their own. None turns review off. */
+  tagReviewer?: Reviewer | null;
 }) {
   const instances = createInstances(database, clock, {
     passwordHashing,
     fandomCatalog: fandomCatalog ?? createWikidataCatalog({ userAgent: `FandomFriends/1.0 (${publicOrigin}; https://github.com/ninLi0/Fandom-Friends)` }),
+    tagReviewer,
   });
   const application = assembleApplication(instances, clock);
   const gateway = createGateway<FandomFriendsWire>({ application, executionLimits });
@@ -61,6 +66,8 @@ export function createRuntime({ database, publicOrigin, clock = () => new Date()
     }
     return result;
   }) as typeof gateway.invoke;
+
+  beginReviewsInTheirOwnFlow(gateway, application);
 
   const gate = createRequestGate();
   const answer = createHttpHandler({ application, gateway, policy: fandomFriendsPolicy(publicOrigin) });

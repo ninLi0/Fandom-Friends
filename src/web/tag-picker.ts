@@ -7,6 +7,11 @@ import { button, fill, h } from "./dom.ts";
 import { isSourcedCharacter, isSourcedFandom, isSourcedPairing } from "./mvp-types.ts";
 
 let nextId = 0;
+const characterFandoms = new Map<string, string[]>();
+
+/** A character's fandoms in a suggestion: up to three names, then how many more. */
+export const fandomList = (names: readonly string[]) =>
+  names.length > 3 ? `${names.slice(0, 3).join(", ")} +${names.length - 3} more` : names.join(", ");
 
 const categories = [
   { key: "fandom", label: "Fandoms" },
@@ -119,6 +124,11 @@ export function tagPicker({ label, selectedTags, pick, say, selected }: {
           (mainName === name || (isSourcedPairing(main) && mainName.startsWith(`${name} (`))));
       }),
     ]);
+    // An imported character's fandom tells characters with the same name apart in the list.
+    if (!refused(result)) await Promise.all(result.tags.filter(({ main }) => isSourcedCharacter(main) && !characterFandoms.has(main)).slice(0, 12).map(async ({ main }) => {
+      const details = await api.tags.details({ tag: main }).catch(() => null);
+      if (details && !refused(details)) characterFandoms.set(main, details.parents.map(({ name }) => name));
+    }));
     // Slower answers and answers from before a selection cannot replace the current list.
     if (asked !== latest) return;
     list.hidden = false;
@@ -168,7 +178,7 @@ export function tagPicker({ label, selectedTags, pick, say, selected }: {
           "span",
           {},
           h("span", { className: "tag-option-name", textContent: tag.mainName }),
-          tag.name !== tag.mainName ? h("span", { className: "tag-alias", textContent: `Also known as ${tag.name}` }) : null,
+          tag.name !== tag.mainName || characterFandoms.get(tag.main)?.length ? h("span", { className: "tag-alias", textContent: [tag.name !== tag.mainName && `Also known as ${tag.name}`, fandomList(characterFandoms.get(tag.main) ?? [])].filter(Boolean).join(" · ") }) : null,
         ),
         category ? h("span", { className: "tag-category", textContent: category.label }) : null,
         h("span", { ariaHidden: "true", textContent: "+" }),

@@ -42,6 +42,8 @@ opaque Picture
   An image with its source and credit, or an empty value.
 opaque Artwork
   A chosen Commons file title and its image, source, and credit.
+opaque Catalog
+  Every tag with its names, source, qualifier, and how many items have it.
 ```
 
 ## State
@@ -56,8 +58,9 @@ a set of Items with
 
 Rule: Favorites are a subset of the tags attached to an item. New attachments start unmarked.
 Rule: Each attachment of a sourced fandom or character can have its own artwork for that item.
-Rule: A sourced tag has an external identity and may have alternate names. That identity selects one tag.
+Rule: A sourced tag has an external identity and may have alternate names and a qualifier. That identity selects one tag.
 Rule: A sourced character can have an initial parent. Reads and attachment ignore the character until it is published.
+Rule: Defining an existing character with another parent returns that parent too, so the character can lie under several fandoms.
 ```
 
 ## Actions
@@ -79,21 +82,23 @@ defineSourced (source: String, name: String, aliases: Names, qualifier: String, 
     returns tag, name, picture
   where no tag exists for source
   then
-    add a new tag with source, name, aliases, and its picture when supplied
+    add a new tag with source, name, aliases, qualifier, and its picture when supplied
     if the name is taken, add the qualifier or source identifier to the displayed name and keep name as an alias
     returns tag, name, picture
 
-defineCharacter (source: String, name: String, aliases: Names, qualifier: String, parent?: Tag | null) : returns (tag: Tag, parents: Parents)
+defineCharacter (source: String, name: String, aliases: Names, qualifier: String, parent?: Tag | null) : returns (tag: Tag, parents: Parents, parent: Tag | null)
   where the source belongs to another type of tag
   then
     refuses TAG_NOT_FOUND "There is no such tag."
   where the source has a character
   then
-    returns tag, parents
+    list its initial parent, then the supplied parent when that differs
+    name the supplied parent, or the initial one when none is supplied
+    returns tag, parents, parent
   where no tag exists for source
   then
     reserve a sourced character tag and any supplied parent, leaving the character pending
-    returns tag, parents
+    returns tag, parents, parent
 
 publishCharacter (tag: Tag) : returns (tag: Tag, name: String, parent: Tag | null)
   where tag is unknown or is another type of tag
@@ -111,10 +116,37 @@ rename (tag: Tag, name: String) : returns (tag: Tag)
   where name is blank or longer than 64 characters
   then
     refuses INVALID_TAG_NAME "A tag name must not be blank and must be at most 64 characters."
+  where another tag has name, ignoring case
+  then
+    refuses TAG_NAME_TAKEN "Another tag already has this name."
   where tag is known and name is accepted
   then
     set the tag's name to name
     returns tag
+
+removeAlias (tag: Tag, name: String) : returns (tag: Tag)
+  where tag is unknown
+  then
+    refuses TAG_NOT_FOUND "There is no such tag."
+  where name is not among the tag's alternate names
+  then
+    refuses ALIAS_NOT_FOUND "The tag has no such alternate name."
+  where name is among the tag's alternate names
+  then
+    remove name from the tag's alternate names
+    returns tag
+
+retag (from: Tag, to: Tag) : returns (from: Tag, to: Tag)
+  where to is unknown
+  then
+    refuses TAG_NOT_FOUND "There is no such tag."
+  where to is known
+  then
+    give every item that has from the tag to in its place, keeping an attachment of to the item already has
+    make to a favorite of each item that had from as a favorite
+    when to is a sourced fandom or character, carry from's artwork choice to to on each item that has no artwork choice for to
+    otherwise discard from's artwork choices
+    returns from, to
 
 retire (tag: Tag) : returns (tag: Tag)
   where tag is unknown
@@ -183,11 +215,18 @@ _suggest (text: String, limit?: Number | null) : many (tag: Tag, name: String)
   answers every tag when text is empty and there is no limit, and no rows when no name contains text
   without a limit, orders rows by name ignoring case, then by name, then by tag identity
   with a limit, returns at most that many rows, with one matching name per tag and exact matches before prefixes, followed by other matches
+  with a limit, fills any places left with tags whose name is close to text of three or more letters, even when no name contains it, closest first: the same ignoring accents, spacing, and punctuation, or with a typo or two swapped letters
   orders equally ranked rows by name ignoring case, then by tag identity
 _named (names: Names) : many (tag: Tag, name: String)
   answers tags with an exact stored name in names, in identity order
 _withName (name: String) : many (tag: Tag, name: String)
   answers tags with the exact stored name, in identity order
+_taken (name: String) : optional (tag: Tag)
+  answers a tag whose name is name, ignoring case
+  answers no row when no tag has that name
+_catalog () : one (tags: Catalog)
+  answers every tag with its name, alternate names, source and qualifier when it has them, and how many items have it
+  orders tags by identity
 _catalogCharacter (tag: Tag) : optional (tag: Tag)
   answers the tag identity for a published character from the catalog
 _characters (names: Names, curatedNames: Names) : one (matches: Characters)

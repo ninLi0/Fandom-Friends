@@ -3,12 +3,15 @@ import type { CatalogArtwork } from "../../catalog/picture.ts";
 import type { CatalogPicture } from "../../catalog/wikidata.ts";
 import { normalizeCharacterName } from "../../pairings.ts";
 import { isDuplicateKey } from "../../storage/mongo.ts";
+import { withCloseNames } from "./closeNames.ts";
 
 export class InvalidTagName extends Error {}
 export class TagNotFound extends Error {}
 export class TagAlreadyAdded extends Error {}
 export class TagNotAdded extends Error {}
 export class ArtworkTagUnavailable extends Error {}
+export class TagNameTaken extends Error {}
+export class AliasNotFound extends Error {}
 
 export type Tag = string & { readonly __brand: "Tag" };
 
@@ -21,6 +24,8 @@ interface TagDocument {
   name: string;
   aliases?: string[];
   importedName?: string;
+  /** What tells a sourced tag apart from others of the same name, such as "2023 anime". */
+  qualifier?: string;
   picture?: CatalogPicture;
   characterParent?: Tag;
   characterNames?: string[];
@@ -51,7 +56,10 @@ const NOT_FOUND = "There is no such tag.";
 const NOT_ADDED = "The item does not have this tag.";
 const ARTWORK_TAG_UNAVAILABLE = "Choose an imported fandom or character attached to this bio.";
 const artworkTag = /^source:wikidata(?:-character)?:Q[1-9][0-9]*$/u;
+const NAME_TAKEN = "Another tag already has this name.";
 const active = { pending: { $ne: true } } as const;
+/** Compares names ignoring case, as people read them. */
+const ignoringCase = { locale: "en", strength: 2 } as const;
 
 function validName(name: string): boolean {
   return name.trim().length > 0 && name.length <= 64;
@@ -152,6 +160,7 @@ export class TaggingConcept<Item extends string = string> {
       const otherNames = displayName === name ? aliases : [...new Set([name, ...aliases])];
       const importedName = displayName.normalize("NFKC").toLowerCase();
       const fields: Omit<TagDocument, "_id"> = { name: displayName, aliases: otherNames, importedName };
+      if (qualifier.trim()) fields.qualifier = qualifier.trim();
       if (picture) fields.picture = picture;
       if (character) {
         if (character.parent) fields.characterParent = character.parent;
@@ -179,11 +188,20 @@ export class TaggingConcept<Item extends string = string> {
     return { tag: saved._id, name: saved.name, picture: saved.picture ?? null };
   }
 
-  /** Reserve the tag and any initial fandom. A retry uses the same identity and parent. */
+  /**
+   * Reserve the tag and any initial fandom. A retry uses the same identity and initial parent; a different
+   * requested parent is returned after it, so an existing character can also be placed under another fandom.
+   * `parent` is the requested parent, or the initial one when none was requested.
+   */
   async defineCharacter({ parent, ...definition }: Omit<SourcedDefinition, "picture" | "character"> & { parent?: Tag | null }) {
     const saved = await this.#storeSourced({ ...definition, character: { parent: parent ?? null } });
     if (!saved.characterNames) throw new TagNotFound(NOT_FOUND);
-    return { tag: saved._id, parents: saved.characterParent ? [saved.characterParent] : [] };
+    const stored = saved.characterParent ? [saved.characterParent] : [];
+    return {
+      tag: saved._id,
+      parents: parent && !stored.includes(parent) ? [...stored, parent] : stored,
+      parent: parent ?? saved.characterParent ?? null,
+    };
   }
 
   async publishCharacter({ tag }: { tag: Tag }) {
@@ -202,6 +220,30 @@ export class TaggingConcept<Item extends string = string> {
 
   async _withName({ name }: { name: string }): Promise<Array<{ tag: Tag; name: string }>> {
     return this._named({ names: [name] });
+  }
+
+  async _taken({ name }: { name: string }): Promise<Array<{ tag: Tag }>> {
+    const holder = await this.#holderOf(name);
+    return holder ? [{ tag: holder._id }] : [];
+  }
+
+  /** Every visible tag for the people who look after the list. There are a few thousand at most. */
+  async _catalog(_: Record<string, never>) {
+    const [tags, counts] = await Promise.all([
+      this.tags.find(active, { projection: { name: 1, aliases: 1, qualifier: 1 } }).sort({ _id: 1 }).toArray(),
+      this.added.aggregate<{ _id: Tag; uses: number }>([{ $group: { _id: "$tag", uses: { $sum: 1 } } }]).toArray(),
+    ]);
+    const uses = new Map(counts.map(({ _id, uses }) => [_id, uses]));
+    return {
+      tags: tags.map(({ _id, name, aliases = [], qualifier }) => ({
+        tag: _id,
+        name,
+        aliases,
+        source: _id.startsWith("source:") ? _id.slice("source:".length) : null,
+        qualifier: qualifier ?? null,
+        uses: uses.get(_id) ?? 0,
+      })),
+    };
   }
 
   async _catalogCharacter({ tag }: { tag: Tag }): Promise<Array<{ tag: Tag }>> {
@@ -224,10 +266,19 @@ export class TaggingConcept<Item extends string = string> {
     })) };
   }
 
+  /** Another visible tag whose name is `name`, ignoring case. */
+  async #holderOf(name: string, except?: Tag) {
+    return this.tags.findOne(
+      { ...active, name, ...(except === undefined ? {} : { _id: { $ne: except } }) },
+      { collation: ignoringCase, projection: { _id: 1 } },
+    );
+  }
+
   async rename({ tag, name }: { tag: Tag; name: string }) {
     const current = await this.tags.findOne({ _id: tag, ...active });
     if (!current) throw new TagNotFound(NOT_FOUND);
     if (!validName(name)) throw new InvalidTagName(INVALID_NAME);
+    if (await this.#holderOf(name, tag)) throw new TagNameTaken(NAME_TAKEN);
     const names = current.characterNames
       ? { characterNames: characterNameKeys(name, current.aliases ?? []) }
       : {};
@@ -243,6 +294,59 @@ export class TaggingConcept<Item extends string = string> {
     if (retired.deletedCount === 0) throw new TagNotFound(NOT_FOUND);
     await this.added.deleteMany({ tag });
     return { tag };
+  }
+
+  async removeAlias({ tag, name }: { tag: Tag; name: string }) {
+    const current = await this.tags.findOne({ _id: tag, ...active });
+    if (!current) throw new TagNotFound(NOT_FOUND);
+    const aliases = current.aliases ?? [];
+    if (!aliases.includes(name)) throw new AliasNotFound("The tag has no such alternate name.");
+    const rest = aliases.filter((alias) => alias !== name);
+    const names = current.characterNames ? { characterNames: characterNameKeys(current.name, rest) } : {};
+    await this.tags.updateOne({ _id: tag }, { $set: { aliases: rest, ...names } });
+    return { tag };
+  }
+
+  /**
+   * Moves every item from one tag to another, as when two tags are merged. A star moves with the item. A chosen
+   * artwork moves only to a sourced fandom or character, which is the only kind of tag that can carry one, and
+   * never replaces an artwork the item already chose for `to`.
+   */
+  async retag({ from, to }: { from: Tag; to: Tag }) {
+    if ((await this.tags.countDocuments({ _id: to, ...active }, { limit: 1 })) === 0) throw new TagNotFound(NOT_FOUND);
+    if (from === to) return { from, to };
+    await this.#ready();
+    const moving = await this.added.find({ tag: from }).toArray();
+    if (moving.length === 0) return { from, to };
+    const keepsArtwork = artworkTag.test(to);
+    const already = new Map(
+      (await this.added.find({ tag: to, item: { $in: moving.map(({ item }) => item) } } as never).toArray())
+        .map((attachment) => [attachment.item, attachment]),
+    );
+    for (const { item, favorite, starred, artwork } of moving) {
+      const kept = already.get(item);
+      if (kept === undefined) {
+        try {
+          await this.added.updateOne(
+            { item, tag: from } as AddedDocument<Item>,
+            keepsArtwork ? { $set: { tag: to } } : { $set: { tag: to }, $unset: { artwork: "" } },
+          );
+          continue;
+        } catch (error) {
+          // The item was given `to` since the read above. Its own attachment stays, as below.
+          if (!isDuplicateKey(error)) throw error;
+        }
+      }
+      const wasStarred = (favorite ?? starred) === true;
+      if (wasStarred && (kept?.favorite ?? kept?.starred) !== true) {
+        await this.added.updateOne({ item, tag: to } as AddedDocument<Item>, { $set: { favorite: true }, $unset: { starred: "" } });
+      }
+      if (artwork && keepsArtwork) {
+        await this.added.updateOne({ item, tag: to, artwork: { $exists: false } } as Filter<AddedDocument<Item>>, { $set: { artwork } });
+      }
+      await this.added.deleteOne({ item, tag: from } as AddedDocument<Item>);
+    }
+    return { from, to };
   }
 
   async add({ item, tag }: { item: Item; tag: Tag }) {
@@ -310,7 +414,8 @@ export class TaggingConcept<Item extends string = string> {
       { $limit: limit },
       { $project: { name: "$best.name" } },
     ], { collation: { locale: "en", strength: 2 } }).toArray();
-    return found.map(({ _id, name }) => ({ tag: _id, name }));
+    return withCloseNames(text, limit, found.map(({ _id, name }) => ({ tag: _id, name })), (answered) =>
+      this.tags.find({ ...active, _id: { $nin: answered } }, { projection: { name: 1, aliases: 1 } }).toArray());
   }
 
   async _get({ tag }: { tag: Tag }): Promise<Array<{ name: string }>> {
