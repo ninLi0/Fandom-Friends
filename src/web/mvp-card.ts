@@ -82,11 +82,15 @@ export function renderCard(card: Pick<PublicCard, 'displayName' | 'note' | 'tagI
   // With the window on top, a short list of fandoms and one of pairings share a row.
   const fits = (key: string) => { const names = tagsIn(key).map((tag) => tag.name); return names.length > 0 && names.length <= 2 && names.join('').length <= 12; };
   const two = !quiet && !side && fits('fandom') && fits('pairing');
+  const separator = (index: number, count: number) => quiet && index < count - 1 ? ', ' : '';
+  const favoriteMarker = quiet
+    ? '<span class="fc-favorite-label">Current favorite, </span>'
+    : '<span class="fc-star" aria-label="Current favorite">★</span>';
   const sections = groups.map(({ key, label, mark }) => {
     const tags = tagsIn(key);
-    return tags.length ? `<section class="fc-row" data-group="${key}"><h3 class="fc-label">${icon(mark)}${label}</h3><div class="fc-chips">${tags.map((tag) => {
+    return tags.length ? `<section class="fc-row" data-group="${key}"><h3 class="fc-label">${icon(mark)}${label}</h3><div class="fc-chips">${tags.map((tag, index) => {
       const favorite = favorites.has(tag.id);
-      return `<span class="fc-tag${favorite ? ' starred' : ''}">${favorite ? '<span class="fc-star" aria-label="Current favorite">★</span>' : ''}${e(tag.name)}</span>${favorite ? personalPicture(personal.get(tag.id), tag.name) : ''}`;
+      return `<span class="fc-tag${favorite ? ' starred' : ''}">${favorite ? favoriteMarker : ''}${e(tag.name)}</span>${separator(index, tags.length)}${favorite ? personalPicture(personal.get(tag.id), tag.name) : ''}`;
     }).join('')}</div></section>` : '';
   }).join('');
   const name = card.displayName || 'Your name here';
@@ -99,7 +103,9 @@ export function renderCard(card: Pick<PublicCard, 'displayName' | 'note' | 'tagI
   // A ticket prints the note across its full width, under the picture and the name.
   const below = arrangement === 'ticket' ? penned : '';
   const pictures = renderCardPictures(pictured, edition, arrangement, caption);
-  const boundaries = card.boundaries?.length ? `<section class="fc-row fc-boundaries"><h3 class="fc-label">Do Not Interact</h3><ul>${card.boundaries.map(label => `<li class="fc-tag">${e(label)}</li>`).join('')}</ul></section>` : '';
+  const boundaries = card.boundaries?.length ? `<section class="fc-row fc-boundaries"><h3 class="fc-label">Do Not Interact</h3><ul>${card.boundaries.map((label, index, labels) =>
+    `<li class="fc-tag">${e(label)}${separator(index, labels.length)}</li>`
+  ).join('')}</ul></section>` : '';
   return `<article class="fan-card" data-bio-card data-layout="${e(layout)}" data-font="${e(card.look.font)}" data-palette="${e(edition)}"${customStyle} aria-label="${e(card.displayName || 'Your')} bio card"><div class="fc-face"><div class="fc-paper" data-card-content>
     <div class="fc-top"><span>Fandom Friends</span></div>
     ${pictures.window}

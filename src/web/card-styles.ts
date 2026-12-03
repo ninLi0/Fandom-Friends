@@ -1,5 +1,5 @@
 /**
- * The look of a bio card: a collectible card with a foil border, a picture window, and outlined tag groups.
+ * A collectible bio card with a foil border, a picture window, and tags grouped by interest.
  *
  * mvp-card.ts writes the markup and card-pictures.ts fills the window. Every rule here starts with `.fan-card`,
  * so nothing leaks onto the pages around the card. The card sizes itself wherever it is shown (the editor's
@@ -95,18 +95,19 @@ export const cardStyles = `
 .fan-card .fc-note { margin: .7em .3em 0; padding: 0 .3em; font-family: 'Caveat', 'Bradley Hand', 'Segoe Print', var(--fc-df); font-weight: 600; font-style: normal; font-size: 1.24em; line-height: 1.2; letter-spacing: .005em; color: var(--fc-ink); white-space: pre-line; overflow-wrap: anywhere; word-break: break-word; transform: rotate(-.6deg);
   background: repeating-linear-gradient(transparent 0 calc(1.2em - 1px), var(--fc-line) calc(1.2em - 1px) 1.2em); }
 
-/* The tags, in outlined groups with the group's name on the border. */
-.fan-card .fc-attrs { display: grid; grid-template-columns: minmax(0, 1fr); gap: .95em; align-content: start; margin-top: .3em; }
+/* Space and headings separate the tag groups. */
+.fan-card .fc-attrs { display: grid; grid-template-columns: minmax(0, 1fr); gap: .95em; align-content: start; margin: .3em .3em 0; }
 .fan-card .fc-attrs.fc-two { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: .6em; }
 .fan-card .fc-attrs.fc-two .fc-row { grid-column: 1 / -1; }
 .fan-card .fc-attrs.fc-two .fc-row[data-group="fandom"] { grid-column: 1; grid-row: 1; }
 .fan-card .fc-attrs.fc-two .fc-row[data-group="pairing"] { grid-column: 2; grid-row: 1; }
-.fan-card .fc-row { position: relative; min-width: 0; padding: .8em .55em .5em; border: 1px solid var(--fc-line); border-radius: .8em; }
-.fan-card .fc-label { position: absolute; top: -.8em; left: .65em; max-width: calc(100% - 1.3em); display: inline-flex; align-items: center; gap: .35em; padding: 0 .45em; background: var(--fc-paper); font-family: var(--fc-df); font-size: max(.7em, 10.5px); font-weight: var(--fc-tw); font-style: italic; line-height: 1.5; letter-spacing: 0; color: var(--fc-soft); white-space: nowrap; }
+.fan-card .fc-row { min-width: 0; }
+.fan-card .fc-label { display: flex; align-items: center; gap: .35em; margin: 0 0 .35em; font-family: var(--fc-df); font-size: max(.7em, 10.5px); font-weight: var(--fc-tw); font-style: italic; line-height: 1.5; letter-spacing: 0; color: var(--fc-soft); }
 .fan-card .fc-chips { display: flex; flex-wrap: wrap; gap: .32em; }
 .fan-card .fc-tag { max-width: 100%; padding: .22em .65em .26em; border: 1px solid var(--fc-line); border-radius: 999px; background: var(--fc-chip); font-size: max(.8em, 12px); line-height: 1.25; overflow-wrap: anywhere; }
 .fan-card .fc-tag.starred { display: inline-flex; align-items: center; gap: .3em; border-color: var(--fc-f3); font-weight: 700; }
 .fan-card .fc-star { flex: none; color: var(--fc-soft); font-size: .85em; }
+.fan-card .fc-favorite-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .fan-card .fc-boundaries ul { display: flex; flex-wrap: wrap; gap: .32em; margin: 0; padding: 0; list-style: none; }
 .fan-card .fc-empty { padding: .4em .4em .2em; text-align: center; font-size: .82em; font-style: italic; line-height: 1.5; color: var(--fc-soft); }
 
@@ -129,7 +130,6 @@ export const cardStyles = `
   .fan-card .fc-open { margin-top: .4em; }
   .fan-card .fc-note { margin-top: .45em; }
   .fan-card .fc-attrs { gap: .8em; margin-top: .2em; }
-  .fan-card .fc-row { padding: .68em .5em .4em; }
 }
 
 /* Layout: side by side. The name leads, then the first picture in an arch (with up to two small portraits under it) beside the tag groups. */
@@ -141,15 +141,20 @@ export const cardStyles = `
 .fan-card:is([data-layout="columns"], [data-layout="Two columns"]) .fc-attrs { grid-area: attrs; margin-top: .8em; }
 .fan-card:is([data-layout="columns"], [data-layout="Two columns"]) .fc-foot { grid-column: 1 / -1; }
 
-/* Layout: quiet. A row of small portraits (or a slim strip of foil art), the name set left, and the groups as plain ruled rows. */
+/* Quiet notes pairs a row of portraits with comma-separated lists and marker strokes on favorites. */
 .fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-win { width: auto; height: 4.8em; justify-self: stretch; border-radius: .9em; }
 .fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-stamps + .fc-win { display: none; }
 .fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-head { text-align: left; padding: 0 .4em; }
 .fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-name { font-size: calc(var(--fc-ns, 2em) * .86); }
 .fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-note { margin-left: 0; margin-right: 0; padding: 0; }
-.fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-attrs { gap: .6em; margin: 0 .4em; }
-.fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-row { padding: .55em 0 0; border: 0; border-top: 1px dashed var(--fc-line); border-radius: 0; }
-.fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-label { position: static; display: flex; max-width: none; margin-bottom: .4em; padding: 0; background: none; }
+.fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-attrs { margin: .3em .4em 0; }
+.fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) :is(.fc-chips, .fc-boundaries ul) { display: block; font-size: max(.82em, 12px); line-height: 1.65; overflow-wrap: anywhere; }
+.fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-tag { display: inline; padding: 0; border: 0; border-radius: 0; background: none; font-size: inherit; line-height: inherit; }
+.fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-tag.starred {
+  padding-inline: .12em; border-radius: .1em .04em; color: #392d19;
+  background: linear-gradient(105deg, #ffe99b, #ffda65);
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
 
 /* Layout: con badge. A slot for the lanyard, the first picture in a round medallion with up to three more as glossy pins on its rim, and the name under it. */
 .fan-card[data-layout="badge"] .fc-paper::before { content: ""; position: absolute; top: .74em; left: 50%; width: 4.4em; height: 1.05em; transform: translateX(-50%); border-radius: 999px; background: var(--fc-hole);
