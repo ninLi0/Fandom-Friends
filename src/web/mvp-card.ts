@@ -1,7 +1,7 @@
 /** Card markup retained from local MVP commit 89c72bf. */
 import { customCardPalette, normalizeColor, paletteColor } from '../client/color.ts';
 import { renderCardPictures } from './card-pictures.ts';
-import type { Catalog, Draft, Look, PublicCard } from './mvp-types.ts';
+import { cardTagLabel, type Catalog, type Draft, type Look, type PublicCard } from './mvp-types.ts';
 import { maxBioPictures } from '../pictures.ts';
 import { personalPicture } from './personal-picture.ts';
 
@@ -29,6 +29,7 @@ const editionOf = (palette: string): string | undefined => {
 const arrangements: Record<string, 'columns' | 'minimal' | 'badge' | 'snapshot' | 'ticket'> = {
   columns: 'columns', 'Two columns': 'columns', minimal: 'minimal', Spotlight: 'minimal', badge: 'badge', snapshot: 'snapshot', ticket: 'ticket',
 };
+const stackedPictureTagThreshold = 10;
 
 /** The ticket's barcode: bars whose widths come from the letters of the card's address. Decoration, not a code a scanner reads. */
 const barcode = (text: string): string => {
@@ -58,10 +59,12 @@ const nameSize = (name: string): string => {
 export function renderCard(card: Pick<PublicCard, 'displayName' | 'note' | 'tagIds' | 'starredTagIds' | 'boundaries' | 'pictures' | 'look'> & { handle?: string | null; listed?: boolean; artwork?: Draft['artwork'] }, catalog: Catalog, example = false): string {
   void example;
   const favorites = new Set(card.starredTagIds ?? []);
-  const tagsIn = (key: string) => catalog.tags.filter((tag) => tag.category === key && card.tagIds.includes(tag.id))
+  const selectedIds = new Set(card.tagIds);
+  const selectedTags = catalog.tags.filter(tag => selectedIds.has(tag.id));
+  const tagsIn = (key: string) => selectedTags.filter(tag => tag.category === key)
     .sort((a, b) => Number(favorites.has(b.id)) - Number(favorites.has(a.id)));
   const personal = new Map((card.pictures ?? [])
-    .filter(picture => favorites.has(picture.tag) && card.tagIds.includes(picture.tag))
+    .filter(picture => favorites.has(picture.tag) && selectedIds.has(picture.tag))
     .slice(0, maxBioPictures).map(picture => [picture.tag, picture]));
   // Default to fandom/character art until picture-bearing tags are starred. Interests keep their own uploads.
   const pictureTags = groups.filter(({ key }) => key !== 'interest').flatMap(({ key }) => tagsIn(key));
@@ -78,16 +81,29 @@ export function renderCard(card: Pick<PublicCard, 'displayName' | 'note' | 'tagI
   const customStyle = custom ? ` data-custom-color style="${Object.entries(custom).map(([name, value]) => `--card-${name}: ${value}`).join('; ')}"` : '';
   const arrangement = Object.hasOwn(arrangements, layout) ? arrangements[layout]! : 'poster';
   const quiet = arrangement === 'minimal';
+  const baseline = quiet ? '<span class="fc-baseline" aria-hidden="true"></span>' : '';
   const separator = (index: number, count: number) => quiet && index < count - 1 ? ', ' : '';
   const favoriteMarker = quiet
     ? '<span class="fc-favorite-label">Current favorite, </span>'
     : '<span class="fc-star" aria-label="Current favorite">★</span>';
   const sections = groups.map(({ key, label, mark }) => {
     const tags = tagsIn(key);
-    return tags.length ? `<section class="fc-row" data-group="${key}"><h3 class="fc-label">${icon(mark)}${label}</h3><div class="fc-chips">${tags.map((tag, index) => {
+    if (!tags.length) return '';
+    const content: string[] = [];
+    let chips = '';
+    for (const [index, tag] of tags.entries()) {
       const favorite = favorites.has(tag.id);
-      return `<span class="fc-tag${favorite ? ' starred' : ''}">${favorite ? favoriteMarker : ''}${e(tag.name)}</span>${separator(index, tags.length)}${favorite ? personalPicture(personal.get(tag.id), tag.name) : ''}`;
-    }).join('')}</div></section>` : '';
+      const tagLabel = cardTagLabel(tag);
+      chips += `<span class="fc-tag${favorite ? ' starred' : ''}">${favorite ? favoriteMarker : ''}${e(tagLabel)}</span>${separator(index, tags.length)}`;
+      const picture = favorite ? personalPicture(personal.get(tag.id), tagLabel) : '';
+      if (quiet && picture) {
+        // Resume writing on a fresh rule after a photo of any height.
+        content.push(`<div class="fc-chips">${baseline}${chips}</div>`, picture);
+        chips = '';
+      } else chips += picture;
+    }
+    if (chips) content.push(`<div class="fc-chips">${baseline}${chips}</div>`);
+    return `<section class="fc-row" data-group="${key}"><h3 class="fc-label">${baseline}${icon(mark)}${label}</h3>${content.join('')}</section>`;
   }).join('');
   const name = card.displayName || 'Your name here';
   const handle = card.handle ? String(card.handle) : '';
@@ -95,22 +111,23 @@ export function renderCard(card: Pick<PublicCard, 'displayName' | 'note' | 'tagI
   const openLabel = card.listed ? `<span class="fc-open">${icon(heart)}open to new friends</span>` : '';
   // Line breaks are kept; a run of blank lines counts as one.
   const note = String(card.note ?? '').replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
-  const penned = note ? `<p class="fc-note">${e(note)}</p>` : '';
+  const penned = note ? `<p class="fc-note">${baseline}${e(note)}</p>` : '';
   // A snapshot carries a short note as the caption written under its photo. A long one stays under the name.
   const caption = arrangement === 'snapshot' && [...note].length <= 64 && !note.includes('\n') ? e(note) : '';
   // A ticket prints the note across its full width, under the picture and the name.
   const below = arrangement === 'ticket' ? penned : '';
-  const pictures = renderCardPictures(pictured, edition, arrangement, caption);
+  const pictureLayout = arrangement === 'columns' && selectedTags.length >= stackedPictureTagThreshold ? 'stacked-columns' : arrangement;
+  const pictures = renderCardPictures(pictured, edition, pictureLayout, caption);
   const ticketBarcode = arrangement === 'ticket' && handle ? barcode(`/u/${handle}`) : '';
-  const boundaries = card.boundaries?.length ? `<section class="fc-row fc-boundaries"><h3 class="fc-label">Do Not Interact</h3><ul>${card.boundaries.map((label, index, labels) =>
-    `<li class="fc-tag">${e(label)}${separator(index, labels.length)}</li>`
+  const boundaries = card.boundaries?.length ? `<section class="fc-row fc-boundaries"><h3 class="fc-label">${baseline}Do Not Interact</h3><ul>${card.boundaries.map((label, index, labels) =>
+    `<li class="fc-tag">${index === 0 ? baseline : ''}${e(label)}${separator(index, labels.length)}</li>`
   ).join('')}</ul></section>` : '';
   return `<article class="fan-card" data-bio-card data-layout="${e(layout)}" data-font="${e(card.look.font)}" data-palette="${e(edition)}"${customStyle} aria-label="${e(card.displayName || 'Your')} bio card"><div class="fc-face"><div class="fc-paper" data-card-content>
     ${pictures.window}
     <div class="fc-head" data-card-identity><h2 class="fc-name" style="--fc-ns:${nameSize(name)}"><span>${e(name)}</span>${icon(sparkle)}</h2>
       ${handleLabel || openLabel ? `<div class="fc-byline">${handleLabel}${openLabel}</div>` : ''}
-      ${caption || below ? '' : penned}</div>${below}
-    <div class="fc-attrs">${sections || '<p class="fc-empty">A favorite character. A niche pairing.<br>Add some tags and make yourself at home.</p>'}${boundaries}</div>
+      ${caption || below || quiet ? '' : penned}</div>${below}
+    <div class="fc-attrs">${quiet ? penned : ''}${sections || `<p class="fc-empty">${baseline}A favorite character. A niche pairing.<br>Add some tags and make yourself at home.</p>`}${boundaries}</div>
     ${ticketBarcode || pictures.credit ? `<div class="fc-foot">${ticketBarcode}${pictures.credit}</div>` : ''}
   </div><div class="fc-foil" aria-hidden="true"></div></div></article>`;
 }

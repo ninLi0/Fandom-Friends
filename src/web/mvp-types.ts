@@ -24,6 +24,12 @@ export function canChooseTagArtwork(id: string): boolean {
 }
 
 export interface Tag { id: string; name: string; category: Category; aliases: string[]; parents: string[]; picture?: CatalogPicture | null }
+
+/** The category heading already identifies characters on the bio card. */
+export function cardTagLabel(tag: Tag): string {
+  return tag.category === 'character' ? tag.name.replace(/\s+\(character\)$/i, '') : tag.name;
+}
+
 export interface Template { id: string; name: string; layout: string; font: string; palette: string }
 export interface Catalog { tags: Tag[]; templates: Template[]; fonts: string[]; palettes: string[] }
 export interface User { id: string; username: string; handle: string | null }

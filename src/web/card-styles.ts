@@ -11,6 +11,9 @@
  */
 import { personalPictureStyles } from "./personal-picture.ts";
 
+// Tile one opaque, device-snapped stroke at each baseline.
+const notebookRule = (hex: string) => `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' shape-rendering='crispEdges'%3E%3Crect width='100%25' height='1' fill='%23${hex}'/%3E%3C/svg%3E")`;
+
 export const cardStyles = `
 .fan-card {
   --fc-paper: #EEF7FB; --fc-ink: #123247; --fc-soft: #3A667C; --fc-line: #B3D8E8; --fc-chip: #FFFFFF;
@@ -76,7 +79,7 @@ export const cardStyles = `
 /* A picture imported with a tag may be a wide logo: it is shown whole on a mat. An upright one fills its frame like the rest. */
 .fan-card .fc-pic.fc-imported { object-fit: contain; object-position: center; padding: .55em; background: var(--fc-chip); }
 .fan-card .fc-pic.fc-imported.fc-fill { object-fit: cover; object-position: center 18%; padding: 0; }
-/* Small upright portraits: beside the tag groups (side by side) or in a row like stamps (quiet). Always 2:3. */
+/* Small upright portraits beside the tag groups or in a row like stamps. */
 .fan-card .fc-mini, .fan-card .fc-stamp { position: relative; aspect-ratio: 2 / 3; min-width: 0; overflow: hidden; border-radius: .55em; background: linear-gradient(165deg, var(--fc-w1), var(--fc-w2)); box-shadow: 0 0 0 .1em var(--fc-paper), 0 0 0 .2em var(--fc-f1), 0 0 0 .25em var(--fc-f3); }
 .fan-card .fc-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8em; min-width: 0; }
 .fan-card .fc-minis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7em; padding: 0 .12em; }
@@ -134,19 +137,72 @@ export const cardStyles = `
 .fan-card:is([data-layout="columns"], [data-layout="Two columns"]) .fc-win, .fan-card:is([data-layout="columns"], [data-layout="Two columns"]) .fc-win[data-n] { width: auto; height: auto; aspect-ratio: 2 / 3; justify-self: stretch; margin: 0; border-radius: 5em 5em .9em .9em; }
 .fan-card:is([data-layout="columns"], [data-layout="Two columns"]) .fc-attrs { grid-area: attrs; display: grid; grid-template-columns: minmax(0, 1fr); align-self: center; margin: .25em .3em; }
 .fan-card:is([data-layout="columns"], [data-layout="Two columns"]) .fc-foot { grid-column: 1 / -1; }
+.fan-card .fc-paper:has(> .fc-side-stack) { grid-template-columns: var(--fc-stack-width, 27%) minmax(0, 1fr); }
+/* A long stack uses compact thumbnails so its height stays closer to the list of tags. */
+.fan-card .fc-paper:has(> .fc-side-stack .fc-mini:nth-child(6)) { --fc-stack-width: min(19%, 3.4em); --fc-stack-ratio: 1; --fc-stack-gap: .5em; }
+.fan-card .fc-side-stack .fc-minis { grid-template-columns: minmax(0, 1fr); gap: var(--fc-stack-gap, .7em); padding: 0; }
+.fan-card .fc-side-stack .fc-mini { aspect-ratio: var(--fc-stack-ratio, 3 / 4); }
+.fan-card .fc-side-stack .fc-minis + .fc-win { display: none; }
+.fan-card .fc-side-stack ~ .fc-attrs { align-self: start; }
 
-/* Quiet notes pairs a row of portraits with comma-separated lists and marker strokes on favorites. */
-.fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-win { width: auto; height: 4.8em; justify-self: stretch; border-radius: .9em; }
+/* Quiet notes uses a ruled sheet, with the artwork and writing inside the notebook margin. */
+.fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) { --fc-marker: #ffe287; --fc-marker-ink: #392d19; --fc-ruling: ${notebookRule("cbd3d8")}; }
+.fan-card:is([data-layout="minimal"], [data-layout="Spotlight"])[data-palette="Midnight"] { --fc-marker: rgb(255 204 65 / 28%); --fc-marker-ink: var(--fc-ink); --fc-ruling: ${notebookRule("3b476d")}; }
+.fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-face { background: var(--fc-paper); box-shadow: none; }
+.fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-foil { display: none; background: none; }
+.fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-paper {
+  --fc-rule-step: 24px;
+  --fc-margin-color: color-mix(in srgb, #d67783 62%, var(--fc-paper));
+  --fc-margin-x: clamp(12px, 3.8cqw, 17px);
+  --fc-writing-inset: calc(var(--fc-margin-x) + clamp(9px, 3cqw, 13px));
+  padding-inline: 0;
+  box-shadow: none;
+}
+.fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-paper::before { content: ""; position: absolute; inset-block: 1px; left: var(--fc-margin-x); width: 1px; background: var(--fc-margin-color); pointer-events: none; }
+@container (max-width: 360px) {
+  .fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-paper { --fc-rule-step: 20px; }
+}
+@container (min-width: 434px) {
+  .fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-paper { --fc-rule-step: 28px; }
+}
+.fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) :is(.fc-head, .fc-win, .fc-stamps, .fc-foot) { margin-inline: var(--fc-writing-inset) 1em; }
+.fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) :is(.fc-stamp, .fc-win) { box-shadow: none; border-radius: .2em; }
+.fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-stamp,
+.fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-stamp .fc-imported { background: transparent; padding: 0; }
+.fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-win { width: auto; height: 4.8em; justify-self: stretch; background: var(--fc-w1); }
 .fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-stamps + .fc-win { display: none; }
-.fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-head { text-align: left; padding: 0 .4em; }
+.fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-head { text-align: left; }
 .fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-name { font-size: calc(var(--fc-ns, 2em) * .86); }
-.fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-note { margin-left: 0; margin-right: 0; padding: 0; }
-.fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-attrs { display: grid; grid-template-columns: minmax(0, 1fr); margin: .2em .4em 0; }
-.fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) :is(.fc-chips, .fc-boundaries ul) { display: block; font-size: max(.92em, 14px); line-height: 1.5; overflow-wrap: anywhere; }
+.fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-name span { background: none; box-shadow: inset 0 -.18em var(--fc-h2); }
+.fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-open { background: var(--fc-f2); }
+.fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-attrs {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; margin: 0;
+}
+.fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) :is(.fc-note, .fc-label, .fc-chips, .fc-boundaries :where(ul), .fc-empty) {
+  position: relative; isolation: isolate; overflow: clip; background: none;
+  margin: 0; padding: 0 1em 0 var(--fc-writing-inset); line-height: var(--fc-rule-step);
+}
+.fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-label { display: block; }
+.fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-label .fc-ico { vertical-align: -.1em; margin-right: .3em; }
+/* The empty inline box sits on the font's actual baseline. Its decoration spans the writing block
+   and starts one row earlier to include the blank ruled line before a section heading. */
+.fan-card .fc-baseline { display: inline-block; width: 0; height: 0; vertical-align: baseline; }
+.fan-card .fc-baseline::before {
+  content: ""; position: absolute; inset-inline: 0; margin-top: calc(0px - var(--fc-rule-step));
+  height: calc(100% + var(--fc-rule-step)); z-index: -1; pointer-events: none;
+  background: var(--fc-ruling) left top / 100% var(--fc-rule-step) repeat-y;
+}
+.fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-note { padding-bottom: var(--fc-rule-step); transform: none; }
+.fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-row + .fc-row > .fc-label { padding-top: var(--fc-rule-step); }
+.fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-personal-picture {
+  /* Reserve a few pixels below the caption so the next run of rules starts on the same pixel grid. */
+  margin-block: 4px; margin-inline: var(--fc-writing-inset) 1em;
+  block-size: calc-size(auto, round(up, size, 4px));
+}
+.fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) :is(.fc-chips, .fc-boundaries ul) { display: block; font-size: max(.92em, 14px); overflow-wrap: anywhere; }
 .fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-tag { display: inline; padding: 0; border: 0; border-radius: 0; background: none; font-size: inherit; line-height: inherit; }
 .fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-tag.starred {
-  padding-inline: .12em; border-radius: .1em .04em; color: #392d19;
-  background: linear-gradient(105deg, #ffe99b, #ffda65);
+  padding-inline: .12em; border-radius: .1em .04em; color: var(--fc-marker-ink); background: var(--fc-marker);
   -webkit-box-decoration-break: clone; box-decoration-break: clone;
 }
 

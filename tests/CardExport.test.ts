@@ -45,6 +45,23 @@ describe("foil card integration", () => {
   const fullCatalog: Catalog = { ...catalog, templates: [], fonts: [], palettes: [] };
   const base = { displayName: "Maya", note: "Hello!", tagIds: ["art", "fandom"], starredTagIds: ["art"], look: { template: "poster", layout: "poster", font: "Sans", palette: "Ocean" } };
 
+  test("Favorite characters omits the character suffix in the card and copied bio", () => {
+    const tags: Catalog["tags"] = [
+      { id: "frieren", name: "Frieren (character)", category: "character", parents: [], aliases: [] },
+      { id: "harry", name: "Harry Potter (character)", category: "character", parents: [], aliases: [] },
+      { id: "rem", name: "Rem (Death Note)", category: "character", parents: [], aliases: [] },
+      { id: "study", name: "Art study (character)", category: "interest", parents: [], aliases: [] },
+    ];
+    const draft = { ...base, tagIds: tags.map(tag => tag.id), starredTagIds: ["frieren"] };
+    const markup = renderCard(draft, { ...fullCatalog, tags });
+    expect(markup).toContain("★</span>Frieren</span>");
+    expect(markup).toContain('class="fc-tag">Harry Potter</span>');
+    expect(markup).toContain('class="fc-tag">Rem (Death Note)</span>');
+    expect(markup).toContain('class="fc-tag">Art study (character)</span>');
+    expect(cardAsText(draft, { tags })).toContain("Favorite characters: ★ Frieren, Harry Potter, Rem (Death Note)");
+    expect(tags[0]!.name).toBe("Frieren (character)");
+  });
+
   test("keeps foil layouts, stable hooks, public boundaries and credited favorite uploads together", () => {
     for (const layout of ["poster", "columns", "minimal"]) {
       const markup = renderCard({ ...base, look: { ...base.look, layout }, handle: "maya", listed: true,
@@ -124,6 +141,26 @@ describe("foil card integration", () => {
     }
   });
 
+  test("Side by Side stacks every selected portrait at ten visible tags, including on older bios", () => {
+    const portraits = ["Frieren", "Fern", "Stark", "Himmel"];
+    const tags: Catalog["tags"] = [
+      ...portraits.map(name => ({ id: name, name, category: "character" as const, parents: [], aliases: [] })),
+      ...Array.from({ length: 6 }, (_, i) => ({ id: `i${i}`, name: `Interest ${i}`, category: "interest" as const, parents: [], aliases: [] })),
+    ];
+    const ids = tags.map(tag => tag.id);
+    for (const layout of ["columns", "Two columns"]) {
+      const card = { ...base, look: { ...base.look, layout }, starredTagIds: portraits };
+      const render = (tagIds: string[]) => renderCard({ ...card, tagIds }, { ...fullCatalog, tags });
+      const short = render([...ids.slice(0, 9), ids[0]!, "removed"]);
+      expect(short).not.toContain("fc-side-stack");
+      expect(short.match(/<img /g)).toHaveLength(3);
+      const dense = render(ids);
+      expect(dense).toContain("fc-side-stack");
+      expect(dense.match(/<figure class="fc-mini">/g)).toHaveLength(4);
+      expect(dense).toContain('alt="Himmel"');
+    }
+  });
+
   test("limits personal art and hides images for removed or unstarred tags", () => {
     const tags: Catalog["tags"] = Array.from({ length: 7 }, (_, i) => ({ id: `art-${i}`, name: `Sketch ${i}`, category: "interest", parents: [], aliases: [] }));
     const pictures = tags.map(tag => ({ tag: tag.id, url: image, credit: tag.name }));
@@ -134,6 +171,18 @@ describe("foil card integration", () => {
     expect(unstarred).not.toContain("Hidden art credit");
     const removed = renderCard({ ...base, tagIds: [], pictures: [{ tag: "art", url: image, credit: "Removed tag credit" }] }, fullCatalog);
     expect(removed).not.toContain("Removed tag credit");
+  });
+
+  test("Quiet Notes resumes its ruled tag list after a personal picture and credit", () => {
+    const tags: Catalog["tags"] = ["Sketch swaps", "Cosplay"].map(name => ({ id: name, name, category: "interest", parents: [], aliases: [] }));
+    for (const layout of ["minimal", "Spotlight"]) {
+      const markup = renderCard({
+        ...base, look: { ...base.look, layout }, tagIds: tags.map(tag => tag.id), starredTagIds: ["Sketch swaps"],
+        pictures: [{ tag: "Sketch swaps", url: image, credit: "My sketch" }],
+      }, { ...fullCatalog, tags });
+      expect(markup).toContain('</div><figure class="fc-personal-picture"');
+      expect(markup).toContain('My sketch</figcaption></figure><div class="fc-chips"><span class="fc-baseline" aria-hidden="true"></span><span class="fc-tag">Cosplay</span>');
+    }
   });
 
   test("private account fields and unsafe uploaded sources never enter card markup", () => {

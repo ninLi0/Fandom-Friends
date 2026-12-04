@@ -160,7 +160,7 @@ async function cardPng(source: HTMLElement, signal: AbortSignal, omitLinked = fa
     card.querySelectorAll(".fc-win").forEach(node => { node.classList.remove("has-pics"); node.removeAttribute("data-n"); });
     card.querySelectorAll(".fc-tag").forEach(node => node.classList.remove("has-pic"));
   }
-  const width = Math.ceil(source.getBoundingClientRect().width);
+  const width = source.getBoundingClientRect().width;
   if (!width) throw new Error("The preview isn’t ready. Try again in a moment.");
   const holder = h("div", { ariaHidden: "true", inert: true });
   Object.assign(holder.style, { position: "fixed", left: "-10000px", top: "0", width: `${width}px`, pointerEvents: "none" });
@@ -175,8 +175,15 @@ async function cardPng(source: HTMLElement, signal: AbortSignal, omitLinked = fa
     await untilAborted(document.fonts.ready, signal);
     const fontEmbedCSS = await embedCardFonts(card, signal);
     inlineSvgPaint(card);
+    // html-to-image rounds font sizes down when copying computed styles. Preserve their exact sizes
+    // on the clone so wrapped lines occupy the same space in the PNG as they do in the preview.
+    for (const node of [card, ...card.querySelectorAll<HTMLElement | SVGElement>("*")]) {
+      node.style.fontSize = getComputedStyle(node).fontSize;
+    }
+    const includeStyleProperties = Array.from(getComputedStyle(document.documentElement))
+      .filter(property => property !== "font-size");
     const result = await untilAborted(toBlob(card, {
-      pixelRatio: 2, fontEmbedCSS, includeQueryParams: true,
+      width, canvasWidth: Math.ceil(width), pixelRatio: 2, fontEmbedCSS, includeStyleProperties, includeQueryParams: true,
       fetchRequestInit: { mode: "cors", credentials: "omit", referrerPolicy: "no-referrer", signal },
     }), signal);
     signal.throwIfAborted();

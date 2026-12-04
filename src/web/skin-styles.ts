@@ -94,10 +94,13 @@ body > #status[role="status"]:not(:empty) { margin-top: 12px; padding: 10px 14px
 .editor-page .template-mini.columns > span:nth-child(1) { top: 20px; left: calc(50% - 18px); width: 16px; height: 26px; border-radius: 8px 8px 2px 2px; }
 .editor-page .template-mini.columns > span:nth-child(2) { top: 10px; left: calc(50% - 10px); width: 20px; }
 .editor-page .template-mini.columns > span:nth-child(3) { top: 21px; left: calc(50% + 3px); width: 15px; box-shadow: 0 7px 0 var(--ff-shape), 0 14px 0 var(--ff-shape), 0 21px 0 var(--ff-shape), 0 28px 0 var(--ff-shape), 0 35px 0 var(--ff-shape); }
-/* Quiet notes: a row of small upright portraits like stamps, the name set left, then the tag lines. */
-.editor-page .template-mini.minimal > span:nth-child(1) { top: 10px; left: calc(50% - 18px); width: 6px; height: 9px; border-radius: 1.5px; box-shadow: 10px 0 0 var(--ff-accent), 20px 0 0 var(--ff-accent), 30px 0 0 var(--ff-accent); }
-.editor-page .template-mini.minimal > span:nth-child(2) { top: 25px; left: calc(50% - 18px); width: 20px; }
-.editor-page .template-mini.minimal > span:nth-child(3) { top: 35px; left: calc(50% - 18px); width: 36px; box-shadow: 0 7px 0 var(--ff-shape), 0 14px 0 var(--ff-shape), 0 21px 0 var(--ff-shape); }
+/* Quiet notes: a row of portraits and writing on notebook paper. */
+.editor-page .template-mini.minimal::before { box-shadow: inset 4px 0 #fff, inset 5px 0 #dfa2aa; }
+.editor-page .template-mini.minimal::after { content: ""; top: 39px; bottom: auto; left: calc(50% - 22px); width: 44px; height: 1px;
+  border-radius: 0; background: #d2e0ed; box-shadow: 0 8px #d2e0ed, 0 16px #d2e0ed, 0 24px #d2e0ed; }
+.editor-page .template-mini.minimal > span:nth-child(1) { top: 10px; left: calc(50% - 16px); width: 6px; height: 9px; border-radius: 1px; box-shadow: 9px 0 0 var(--ff-accent), 18px 0 0 var(--ff-accent), 27px 0 0 var(--ff-accent); }
+.editor-page .template-mini.minimal > span:nth-child(2) { top: 25px; left: calc(50% - 16px); width: 20px; }
+.editor-page .template-mini.minimal > span:nth-child(3) { top: 36px; left: calc(50% - 16px); width: 24px; height: 2px; box-shadow: 0 8px 0 var(--ff-shape), 0 16px 0 var(--ff-shape); }
 /* Con badge: a slot, a round picture, the name centered. */
 .editor-page .template-mini.badge::after { content: ""; position: absolute; top: 8px; left: calc(50% - 6px); right: auto; bottom: auto; width: 12px; height: 3px; border-radius: 2px; background: var(--ff-shape); }
 .editor-page .template-mini.badge > span:nth-child(1) { top: 15px; left: calc(50% - 10px); width: 20px; height: 20px; border-radius: 50%; }
