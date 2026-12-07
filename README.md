@@ -4,6 +4,12 @@
 
 Fandom Friends helps people in online fandoms introduce themselves with a bio card built from tags and find fans who share their specific interests. The Match page recommends profiles and reveals a match only when both people choose Interested.
 
+## User testing (F6)
+
+- [Task list and session plan](user-testing/task-list.md)
+- [Study 1 report](user-testing/study-1.md) and [Study 2 report](user-testing/study-2.md)
+
+
 ## The beta (F5)
 
 - **Updated designs:** [Concept design](concept-design.md), [Design summary](design-summary.md) and [User journey](user-journey.md), updated for the beta.
