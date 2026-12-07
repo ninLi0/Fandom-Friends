@@ -17,6 +17,12 @@ body {
   --ff-line-hover: #abb6d2;
   font-family: var(--ff-font); color: var(--ff-ink);
 }
+body:lang(zh-Hans) {
+  --ff-han-sans: 'Fandom Han Sans', 'Source Han Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --ff-han-serif: 'Fandom Han Serif', 'Source Han Serif SC', 'Songti SC', SimSun, serif;
+  --ff-han-mono: 'Fandom Han Mono', 'Source Han Mono SC', ui-monospace, 'PingFang SC', monospace;
+  --ff-font: var(--ff-han-sans);
+}
 body, body:has(.editor-page), body:has(.sign-in-page), body:has(.search-page) { background: var(--ff-page); }
 #bar ::selection, #status::selection, .editor-page ::selection, .tag-picker ::selection, .sign-in-page ::selection, .search-page ::selection { background: color-mix(in srgb, var(--ff-accent) 24%, #fff); color: var(--ff-ink); }
 
@@ -66,6 +72,8 @@ body > #status[role="status"]:not(:empty) { margin-top: 12px; padding: 10px 14px
 .editor-page .tag-group-label { margin-bottom: 0; color: var(--ff-muted); font-size: 13px; font-weight: 600; letter-spacing: 0; line-height: 1.4; text-transform: none; }
 .editor-page .tag-chip { min-height: 34px; gap: 6px; padding: 2px 2px 2px 12px; border-radius: 999px; font-size: 14px; font-weight: 550; line-height: 1.3; }
 .editor-page .tag-chip-name { min-width: 0; overflow-wrap: anywhere; }
+.editor-page:lang(zh-Hans) .tag-chip-name { font-weight: 400; }
+.editor-page:lang(zh-Hans) .tag-chip:has(.tag-favorite[aria-pressed="true"]) .tag-chip-name { font-weight: 700; }
 .editor-page :is(.tag-favorite, .tag-remove) { flex: none; width: 28px; height: 28px; border-radius: 50%; font-size: 18px; }
 .editor-page .tag-artwork { border-radius: 999px; }
 .editor-page .tag-favorite { margin-right: -4px; font-size: 16px; }
@@ -123,6 +131,10 @@ body > #status[role="status"]:not(:empty) { margin-top: 12px; padding: 10px 14px
 .editor-page [id="font-Serif"] { font-family: 'Fraunces', Georgia, 'Times New Roman', serif; }
 .editor-page [id="font-Rounded"] { font-family: 'M PLUS Rounded 1c', ui-rounded, 'Arial Rounded MT Bold', 'Trebuchet MS', sans-serif; }
 .editor-page [id="font-Mono"] { font-family: 'DM Mono', ui-monospace, Menlo, Consolas, monospace; font-weight: 500; }
+/* Load the other Chinese families when chosen; the live card previews the selection. */
+.editor-page:lang(zh-Hans) .font-choices [data-font] { font-family: var(--ff-han-sans); }
+.editor-page:lang(zh-Hans) .font-choices [data-font="Serif"][aria-pressed="true"] { font-family: var(--ff-han-serif); }
+.editor-page:lang(zh-Hans) .font-choices [data-font="Mono"][aria-pressed="true"] { font-family: var(--ff-han-mono); }
 /* Sharing. */
 .editor-page .public-link { background: var(--ff-page); border-color: var(--ff-line); color: var(--ff-muted); }
 .editor-page .notice { border-color: var(--ff-line); background: var(--ff-tint); color: var(--ff-ink); }

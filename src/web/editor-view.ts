@@ -128,12 +128,9 @@ export interface EditorViewState {
   previewColor?: string;
 }
 
-export function renderEditorPreview(draft: Draft, catalog: Catalog, handle: string | null, publication: Publication | null, previewColor?: string): string {
+export function renderEditorPreview(draft: Draft, catalog: Catalog, handle: string | null, previewColor?: string): string {
   const look = effectiveLook(previewColor ? { ...draft, palette: previewColor } : draft, catalog);
-  return renderCard({
-    ...draft, look, handle,
-    listed: publication?.item === draft.id && publication?.listed,
-  }, catalog);
+  return renderCard({ ...draft, look, handle }, catalog);
 }
 
 export function editorView({ draft, catalog, bios, publication, user, dirty, tagSearch, previewColor }: EditorViewState) {
@@ -260,7 +257,7 @@ function tagSelection(ids: string[], context: 'editor' | 'discover'): string {
 
   const search = tagSearchView(tagSearch, draft.tagIds);
   const fields = renderFields(search);
-  const preview = renderEditorPreview(draft, catalog, user.handle, publication, previewColor);
+  const preview = renderEditorPreview(draft, catalog, user.handle, previewColor);
   const aside = `<div class="preview-label"><span>${t("Live preview")}</span></div><div id="card-preview" class="preview-stage">${preview}</div><p class="preview-footer">${t("Only one saved bio is public at a time. The rest stay yours.")}</p><section class="panel publish-panel">${publishingPanel()}</section>`;
   return {
     html: `<div class="page editor-page"><div class="editor-layout"><div class="editor-main">${renderBioTabs()}<div class="editor-fields">${fields}</div></div><aside class="editor-aside">${aside}</aside></div></div>`,

@@ -11,6 +11,7 @@ const e = escapeHtml;
 const icon = (path: string): string => `<svg class="fc-ico" viewBox="0 0 20 20" aria-hidden="true"><path d="${path}"/></svg>`;
 const sparkle = 'M10 0Q10 10 20 10Q10 10 10 20Q10 10 0 10Q10 10 10 0Z';
 const heart = 'M10 17.5S2 12.6 2 7.2A4.2 4.2 0 0 1 10 5.3 4.2 4.2 0 0 1 18 7.2C18 12.6 10 17.5 10 17.5z';
+const ban = 'M5 3.5 10 8.5 15 3.5 16.5 5 11.5 10 16.5 15 15 16.5 10 11.5 5 16.5 3.5 15 8.5 10 3.5 5Z';
 const groups = [
   { key: 'fandom', label: 'My fandoms', mark: sparkle },
   { key: 'character', label: 'Favorite characters', mark: 'M10 1l2.6 5.6 6.1.7-4.5 4.2 1.2 6L10 14.6l-5.4 2.9 1.2-6L1.3 7.3l6.1-.7z' },
@@ -57,7 +58,7 @@ const nameSize = (name: string): string => {
  * scheme's foil art), the name, the note in pen, and the tags in their four groups. Its color scheme is a named
  * edition or a color the person picked (../client/color.ts works out readable shades of it).
  */
-export function renderCard(card: Pick<PublicCard, 'displayName' | 'note' | 'tagIds' | 'starredTagIds' | 'boundaries' | 'pictures' | 'look'> & { handle?: string | null; listed?: boolean; artwork?: Draft['artwork'] }, catalog: Catalog, example = false): string {
+export function renderCard(card: Pick<PublicCard, 'displayName' | 'note' | 'tagIds' | 'starredTagIds' | 'boundaries' | 'pictures' | 'look'> & { handle?: string | null; artwork?: Draft['artwork'] }, catalog: Catalog, example = false): string {
   void example;
   const favorites = new Set(card.starredTagIds ?? []);
   const selectedIds = new Set(card.tagIds);
@@ -110,7 +111,6 @@ export function renderCard(card: Pick<PublicCard, 'displayName' | 'note' | 'tagI
   const name = card.displayName || t('Your name here');
   const handle = card.handle ? String(card.handle) : '';
   const handleLabel = handle && name !== `@${handle}` ? `<span class="fc-handle">@${e(handle)}</span>` : '';
-  const openLabel = card.listed ? `<span class="fc-open">${icon(heart)}${t("open to new friends")}</span>` : '';
   // Line breaks are kept; a run of blank lines counts as one.
   const note = String(card.note ?? '').replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
   const penned = note ? `<p class="fc-note">${baseline}${e(note)}</p>` : '';
@@ -121,13 +121,13 @@ export function renderCard(card: Pick<PublicCard, 'displayName' | 'note' | 'tagI
   const pictureLayout = arrangement === 'columns' && selectedTags.length >= stackedPictureTagThreshold ? 'stacked-columns' : arrangement;
   const pictures = renderCardPictures(pictured, edition, pictureLayout, caption);
   const ticketBarcode = arrangement === 'ticket' && handle ? barcode(`/u/${handle}`) : '';
-  const boundaries = card.boundaries?.length ? `<section class="fc-row fc-boundaries"><h3 class="fc-label">${baseline}${t("Do Not Interact")}</h3><ul>${card.boundaries.map((label, index, labels) =>
+  const boundaries = card.boundaries?.length ? `<section class="fc-row fc-boundaries"><h3 class="fc-label">${baseline}${icon(ban)}${t("Do Not Interact")}</h3><ul>${card.boundaries.map((label, index, labels) =>
     `<li class="fc-tag">${index === 0 ? baseline : ''}${e(label)}${separator(index, labels.length)}</li>`
   ).join('')}</ul></section>` : '';
   return `<article class="fan-card" data-bio-card data-layout="${e(layout)}" data-font="${e(card.look.font)}" data-palette="${e(edition)}"${customStyle} aria-label="${e(t("{name} bio card", { name: card.displayName || t("Your") }))}"><div class="fc-face"><div class="fc-paper" data-card-content>
     ${pictures.window}
     <div class="fc-head" data-card-identity><h2 class="fc-name" style="--fc-ns:${nameSize(name)}"><span>${e(name)}</span></h2>
-      ${handleLabel || openLabel ? `<div class="fc-byline">${handleLabel}${openLabel}</div>` : ''}
+      ${handleLabel ? `<div class="fc-byline">${handleLabel}</div>` : ''}
       ${caption || below || quiet ? '' : penned}</div>${below}
     <div class="fc-attrs"${inlineTagStyle ? ` data-inline-tags="${inlineTagStyle}"` : ''}>${quiet ? penned : ''}${sections || `<p class="fc-empty">${baseline}${t("A favorite character. A niche pairing.")}<br>${t("Add some tags and make yourself at home.")}</p>`}${boundaries}</div>
     ${ticketBarcode || pictures.credit ? `<div class="fc-foot">${ticketBarcode}${pictures.credit}</div>` : ''}

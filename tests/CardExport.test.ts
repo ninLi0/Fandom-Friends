@@ -19,10 +19,11 @@ describe("bio text export", () => {
     const tags: Catalog["tags"] = [
       { id: "series", name: "Frieren", zhName: "葬送的芙莉莲", category: "fandom", parents: [], aliases: [] },
       { id: "elf", name: "Frieren (character)", zhName: "芙莉莲", category: "character", parents: [], aliases: [] },
+      { id: "ship", name: "Fern/Stark", zhName: "菲伦/休塔尔克", category: "pairing", parents: [], aliases: [] },
       { id: "other", name: "Frieren", category: "interest", parents: [], aliases: [] },
     ];
     const source = { tags, templates: [], fonts: [], palettes: [] };
-    const bio = { displayName: "Frieren", note: "Favorite characters", tagIds: ["series", "elf", "other"], starredTagIds: ["elf"],
+    const bio = { displayName: "Frieren", note: "Favorite characters", tagIds: ["series", "elf", "ship", "other"], starredTagIds: ["elf"], boundaries: ["剧透"],
       look: { template: "poster", layout: "poster", font: "Sans", palette: "Ocean" } };
     const previous = getLanguage();
     try {
@@ -32,11 +33,13 @@ describe("bio text export", () => {
       expect(markup).toContain('>芙莉莲</span>');
       const sections = cardAsText(bio, source).split("\n\n");
       expect(sections.slice(0, 2)).toEqual(["Frieren", "Favorite characters"]);
-      expect(sections.some(section => section.endsWith("：★ 芙莉莲"))).toBe(true);
+      expect(sections).toContain("我喜欢的角色：★ 芙莉莲");
+      expect(sections).toContain("cp：菲伦/休塔尔克");
+      expect(sections).toContain("雷点：剧透");
       expect(sections.some(section => section.endsWith("：Frieren"))).toBe(true);
       setLanguage("en");
       expect(cardAsText(bio, source)).toContain("Favorite characters: ★ Frieren");
-      expect(bio.tagIds).toEqual(["series", "elf", "other"]);
+      expect(bio.tagIds).toEqual(["series", "elf", "ship", "other"]);
     } finally {
       setLanguage(previous);
     }
@@ -112,7 +115,7 @@ describe("foil card integration", () => {
 
   test("keeps foil layouts, stable hooks, public boundaries and credited favorite uploads together", () => {
     for (const layout of ["poster", "columns", "minimal"]) {
-      const markup = renderCard({ ...base, look: { ...base.look, layout }, handle: "maya", listed: true,
+      const markup = renderCard({ ...base, look: { ...base.look, layout }, handle: "maya",
         boundaries: ["Unmarked <spoilers>"],
         pictures: [{ tag: "art", url: image, credit: 'Maya & "friends"' }],
       }, fullCatalog);
@@ -120,10 +123,10 @@ describe("foil card integration", () => {
       expect(markup).toContain('class="fc-paper" data-card-content');
       expect(markup).toContain('class="fc-head" data-card-identity');
       expect(markup).toContain('class="fc-foil"');
-      expect(markup).toContain("open to new friends");
+      expect(markup).not.toContain("open to new friends");
       expect(markup).toContain("@maya");
       expect(markup).not.toContain("/u/maya");
-      expect(markup).toContain("Do Not Interact");
+      expect(markup).toContain("</svg>Do Not Interact</h3>");
       expect(markup).toContain("Unmarked &lt;spoilers&gt;");
       expect(markup).toContain(`src="${image}"`);
       expect(markup).toContain("Maya &amp; &quot;friends&quot;");

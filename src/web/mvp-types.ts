@@ -56,4 +56,4 @@ export interface Draft {
   templateId: string; font: string | null; palette: string | null;
 }
 export interface Publication { item: string; listed: boolean }
-export interface PublicCard { handle: string; displayName: string; note: string; tagIds: string[]; starredTagIds?: string[]; boundaries?: string[]; pictures?: BioPicture[]; look: Look; listed: boolean }
+export interface PublicCard { handle: string; displayName: string; note: string; tagIds: string[]; starredTagIds?: string[]; boundaries?: string[]; pictures?: BioPicture[]; look: Look }

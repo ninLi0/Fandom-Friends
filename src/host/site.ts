@@ -19,6 +19,15 @@ export function serveSite({ api, pages }: {
     if (path === "/health" && (request.method === "GET" || request.method === "HEAD")) {
       return new Response("ok", { headers });
     }
+    const fontAsset = /^\/fonts\/(han-(?:sans|serif|mono)-(?:400|700)(?:-common)?\.woff2|han\.css|OFL\.txt)$/u.exec(path)?.[1];
+    if (fontAsset && (request.method === "GET" || request.method === "HEAD")) {
+      const file = Bun.file(new URL(`../web/fonts/${fontAsset}`, import.meta.url));
+      if (!await file.exists()) return new Response("Not found", { status: 404, headers });
+      return new Response(request.method === "HEAD" ? null : file, { headers: {
+        ...headers, "Cache-Control": "public, max-age=86400", "Content-Type": file.type,
+        "Content-Length": String(file.size),
+      } });
+    }
     if (request.method !== "GET") return new Response("Method not allowed", { status: 405, headers });
     if (path === "/app.js") {
       const { script } = await pages();

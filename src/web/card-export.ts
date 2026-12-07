@@ -18,53 +18,72 @@ function untilAborted<T>(task: Promise<T>, signal: AbortSignal): Promise<T> {
 
 const fontName = (value: string) => value.trim().replace(/^['"]|['"]$/g, "").toLowerCase();
 
-/** Keep only character subsets that can contribute text to this card. */
-function usesUnicodeRange(range: string, characters: ReadonlySet<number>): boolean {
-  if (!range) return true;
-  const ranges = [...range.matchAll(/U\+([\da-f?]+)(?:-([\da-f]+))?/gi)];
-  if (!ranges.length) return true;
-  return ranges.some(([, from, to]) => {
-    const first = parseInt(from!.replace(/\?/g, "0"), 16);
-    const last = parseInt(to ?? from!.replace(/\?/g, "F"), 16);
-    return [...characters].some(character => character >= first && character <= last);
-  });
+/** The CSS font-loading API and CSSOM serialize the same face descriptors; omitted values use CSS defaults. */
+function faceKey(family: string, weight: string, style: string, unicodeRange: string): string {
+  return [fontName(family), weight === "normal" ? "400" : weight || "400", style || "normal",
+    (unicodeRange || "U+0-10FFFF").replace(/\s+/gu, "").toLowerCase()].join("|");
 }
 
-/**
- * Supply html-to-image's fontEmbedCSS directly. Its cross-origin stylesheet loader embeds every font before
- * filtering, including unused Japanese families; instead select our card's families and subsets first.
- */
-async function embedCardFonts(card: HTMLElement, signal: AbortSignal): Promise<string> {
-  const families = new Set<string>();
-  for (const node of [card, ...card.querySelectorAll("*")]) {
-    if (node instanceof HTMLElement) getComputedStyle(node).fontFamily.split(",").forEach(family => families.add(fontName(family)));
-  }
-  const characters = new Set(Array.from(card.textContent ?? "", character => character.codePointAt(0)!));
-  const faces: { rule: CSSFontFaceRule; base: string }[] = [];
-  const collect = (rules: CSSRuleList, base: string) => {
-    for (const rule of rules) {
-      if (rule.type === CSSRule.FONT_FACE_RULE) {
-        const face = rule as CSSFontFaceRule;
-        if (families.has(fontName(face.style.getPropertyValue("font-family"))) && usesUnicodeRange(face.style.getPropertyValue("unicode-range"), characters)) faces.push({ rule: face, base });
-      } else if ("cssRules" in rule) collect((rule as CSSGroupingRule).cssRules, base);
+/** Ask the browser which already-loaded faces match this card's text, style, weight and Unicode subsets. */
+async function renderedFontFaces(card: HTMLElement): Promise<Set<string>> {
+  const fonts = card.ownerDocument.fonts;
+  const loadedFamilies = new Set([...fonts].filter(face => face.status === "loaded").map(face => fontName(face.family)));
+  const runs = new Map<string, Set<string>>();
+  const walker = card.ownerDocument.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const text = walker.currentNode.textContent?.trim();
+    const parent = walker.currentNode.parentElement;
+    if (!text || !parent) continue;
+    const style = getComputedStyle(parent);
+    for (const family of style.fontFamily.split(",").map(fontName)) {
+      if (!loadedFamilies.has(family)) continue;
+      const font = `${style.fontStyle} ${style.fontWeight} 16px ${JSON.stringify(family)}`;
+      const characters = runs.get(font) ?? new Set<string>();
+      for (const character of text) characters.add(character);
+      runs.set(font, characters);
     }
-  };
+  }
+  const needed = new Set<string>();
+  for (const [font, characters] of runs) {
+    // An unused fallback or a face that failed to load must not start a new download during export.
+    const loadedText = [...characters].filter(character => fonts.check(font, character)).join("");
+    if (loadedText) {
+      for (const face of await fonts.load(font, loadedText)) {
+        needed.add(faceKey(face.family, face.weight, face.style, face.unicodeRange));
+      }
+    }
+  }
+  return needed;
+}
+
+/** Embed only matching downloaded faces. A preview using local fonts can export without contacting Google Fonts. */
+async function embedCardFonts(card: HTMLElement, signal: AbortSignal): Promise<string> {
+  const faces: { rule: CSSFontFaceRule; base: string }[] = [];
   const request: RequestInit = { mode: "cors", credentials: "omit", referrerPolicy: "no-referrer", signal };
   try {
-    await Promise.all([...card.ownerDocument.styleSheets].map(async sheet => {
-      let rules: CSSRuleList;
-      try { rules = sheet.cssRules; }
-      catch {
-        if (!sheet.href) return;
-        const response = await fetch(sheet.href, request);
-        if (!response.ok) throw new Error("Font stylesheet unavailable");
-        // Parse a separate sheet; never insert downloaded rules into the live application.
-        const parsed = new CSSStyleSheet();
-        parsed.replaceSync(await response.text());
-        rules = parsed.cssRules;
+    const needed = await renderedFontFaces(card);
+    if (!needed.size) return "";
+    const collect = (rules: CSSRuleList, base: string) => {
+      for (const rule of rules) {
+        if (rule instanceof CSSFontFaceRule) {
+          const key = faceKey(rule.style.fontFamily, rule.style.fontWeight, rule.style.fontStyle, rule.style.getPropertyValue("unicode-range"));
+          if (needed.delete(key)) faces.push({ rule, base });
+        } else if ("cssRules" in rule) collect((rule as CSSGroupingRule).cssRules, base);
       }
-      collect(rules, sheet.href ?? document.baseURI);
-    }));
+    };
+    const external: string[] = [];
+    for (const sheet of card.ownerDocument.styleSheets) {
+      try { collect(sheet.cssRules, sheet.href ?? card.ownerDocument.baseURI); }
+      catch { if (sheet.href) external.push(sheet.href); }
+    }
+    for (const url of external) {
+      if (!needed.size) break;
+      const response = await fetch(url, request);
+      if (!response.ok) throw new Error("Font stylesheet unavailable");
+      const parsed = new CSSStyleSheet();
+      parsed.replaceSync(await response.text());
+      collect(parsed.cssRules, url);
+    }
     const resources = new Map<string, Promise<string>>();
     function fontData(url: string): Promise<string> {
       if (url.startsWith("data:")) return Promise.resolve(url);
@@ -153,6 +172,7 @@ function inlineSvgPaint(card: HTMLElement) {
 /** Capture a frozen copy of only the bio card, at the same width and twice the pixel density. */
 async function cardPng(source: HTMLElement, signal: AbortSignal, omitLinked = false): Promise<Blob> {
   const card = source.cloneNode(true) as HTMLElement;
+  card.lang = source.closest("[lang]")?.getAttribute("lang") ?? source.ownerDocument.documentElement.lang;
   // This export is offered only in the owner's preview. Exclude private matched-card additions defensively.
   card.querySelectorAll("[data-card-export-private], .match-handoff, .match-new-badge, .bio-page-link").forEach(node => node.remove());
   if (omitLinked) {
@@ -176,6 +196,13 @@ async function cardPng(source: HTMLElement, signal: AbortSignal, omitLinked = fa
     await untilAborted(document.fonts.ready, signal);
     const fontEmbedCSS = await embedCardFonts(card, signal);
     inlineSvgPaint(card);
+    // CSSOM can serialize a 207.53125px flex row as 207.531px. Re-parsing that width in the SVG
+    // can wrap its last chip onto a new, clipped line. Round the minimum outward on the export copy.
+    for (const row of card.querySelectorAll<HTMLElement>(".fc-chips")) {
+      if (getComputedStyle(row).display === "flex") {
+        row.style.minWidth = `${Math.ceil(row.getBoundingClientRect().width * 100) / 100}px`;
+      }
+    }
     // html-to-image rounds font sizes down when copying computed styles. Preserve their exact sizes
     // on the clone so wrapped lines occupy the same space in the PNG as they do in the preview.
     for (const node of [card, ...card.querySelectorAll<HTMLElement | SVGElement>("*")]) {

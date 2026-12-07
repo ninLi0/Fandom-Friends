@@ -19,7 +19,7 @@ export const cardStyles = `
   --fc-paper: #EEF7FB; --fc-ink: #123247; --fc-soft: #3A667C; --fc-line: #B3D8E8; --fc-chip: #FFFFFF;
   --fc-f1: #7CC8E8; --fc-f2: #DDF6FF; --fc-f3: #3E9CC9; --fc-f4: #A8F0E2;
   --fc-w1: #8ED3EE; --fc-w2: #3F8FCF; --fc-e1: #FFFFFF; --fc-e2: #D5F5FF;
-  --fc-h1: var(--fc-f2); --fc-h2: var(--fc-f4); --fc-pill: #1D2B45; --fc-blend: soft-light; --fc-sheen: .8; --fc-hole: color-mix(in srgb, #2A2550 30%, var(--fc-paper));
+  --fc-h1: var(--fc-f2); --fc-h2: var(--fc-f4); --fc-blend: soft-light; --fc-sheen: .8; --fc-hole: color-mix(in srgb, #2A2550 30%, var(--fc-paper));
   --fc-df: 'Bricolage Grotesque', system-ui, 'Helvetica Neue', Arial, sans-serif; --fc-dw: 800; --fc-dst: normal; --fc-dls: -.035em; --fc-tw: 500;
   container-type: inline-size; display: block; box-sizing: border-box; position: relative;
   width: 100%; max-width: 440px; margin: 0 auto; padding: 0; border: 0; background: none;
@@ -32,7 +32,7 @@ export const cardStyles = `
 .fan-card[data-palette="Sunset"] { --fc-paper: #FFF4EC; --fc-ink: #4E2317; --fc-soft: #8A4630; --fc-line: #F3C6AB; --fc-chip: #FFFFFF; --fc-f1: #FF9E7A; --fc-f2: #FFE7B8; --fc-f3: #EE6C4D; --fc-f4: #FFD27A; --fc-w1: #FFBC8C; --fc-w2: #EE6B5B; --fc-e1: #FFFDF0; --fc-e2: #FFE3A6; }
 .fan-card[data-palette="Forest"] { --fc-paper: #F1F7E8; --fc-ink: #1E3B2A; --fc-soft: #476B52; --fc-line: #BFDBB3; --fc-chip: #FCFFF5; --fc-f1: #8FCF94; --fc-f2: #EAF6B5; --fc-f3: #4FA273; --fc-f4: #F3E29B; --fc-w1: #A6D3A0; --fc-w2: #4C936D; --fc-e1: #FBFFE6; --fc-e2: #E3F2A4; }
 .fan-card[data-palette="Parchment"] { --fc-paper: #FCF4DF; --fc-ink: #463219; --fc-soft: #765A32; --fc-line: #E3CB95; --fc-chip: #FFFBEF; --fc-f1: #E2B24A; --fc-f2: #FFF0B5; --fc-f3: #C98F2E; --fc-f4: #F7D58A; --fc-w1: #F6CF86; --fc-w2: #E59C62; --fc-e1: #FFFDF2; --fc-e2: #FFE9A6; }
-.fan-card[data-palette="Midnight"] { --fc-paper: #1C1C44; --fc-ink: #F3EFFF; --fc-soft: #BDB5E6; --fc-line: #45448A; --fc-chip: #2A2A5E; --fc-f1: #9AD8FF; --fc-f2: #D3B8FF; --fc-f3: #FFB5E4; --fc-f4: #A8FFE3; --fc-w1: #34358A; --fc-w2: #131338; --fc-e1: #E9F4FF; --fc-e2: #C9B4FF; --fc-h1: rgba(154, 216, 255, .3); --fc-h2: rgba(255, 181, 228, .32); --fc-pill: #1C1C44; --fc-blend: screen; --fc-sheen: .38; --fc-hole: #0B0B22; }
+.fan-card[data-palette="Midnight"] { --fc-paper: #1C1C44; --fc-ink: #F3EFFF; --fc-soft: #BDB5E6; --fc-line: #45448A; --fc-chip: #2A2A5E; --fc-f1: #9AD8FF; --fc-f2: #D3B8FF; --fc-f3: #FFB5E4; --fc-f4: #A8FFE3; --fc-w1: #34358A; --fc-w2: #131338; --fc-e1: #E9F4FF; --fc-e2: #C9B4FF; --fc-h1: rgba(154, 216, 255, .3); --fc-h2: rgba(255, 181, 228, .32); --fc-blend: screen; --fc-sheen: .38; --fc-hole: #0B0B22; }
 .fan-card[data-palette="Sakura"] { --fc-paper: #FFF3F7; --fc-ink: #5B1F3D; --fc-soft: #94506F; --fc-line: #F4BDD2; --fc-chip: #FFFFFF; --fc-f1: #FF9CC4; --fc-f2: #FFE0EC; --fc-f3: #F27AAE; --fc-f4: #FFCDB8; --fc-w1: #FFC4D9; --fc-w2: #F389B2; --fc-e1: #FFFFFF; --fc-e2: #FFE1EC; }
 
 /* A color the person picked themself. mvp-card.ts sets --card-color and readable shades of it (../client/color.ts);
@@ -45,6 +45,10 @@ export const cardStyles = `
 .fan-card[data-font="Serif"] { --fc-df: 'Fraunces', Georgia, 'Times New Roman', serif; --fc-dw: 600; --fc-dst: italic; --fc-dls: -.02em; --fc-tw: 500; }
 .fan-card[data-font="Rounded"] { --fc-df: 'M PLUS Rounded 1c', ui-rounded, 'Arial Rounded MT Bold', 'Trebuchet MS', sans-serif; --fc-dw: 800; --fc-dst: normal; --fc-dls: -.01em; --fc-tw: 700; }
 .fan-card[data-font="Mono"] { --fc-df: 'DM Mono', ui-monospace, Menlo, Consolas, monospace; --fc-dw: 500; --fc-dst: normal; --fc-dls: -.05em; --fc-tw: 400; }
+.fan-card:lang(zh-Hans) { --fc-df: var(--ff-han-sans); --fc-tw: 400; --fc-dw: 700; --fc-dst: normal; --fc-dls: 0; }
+.fan-card:lang(zh-Hans)[data-font="Serif"] { --fc-df: var(--ff-han-serif); }
+.fan-card:lang(zh-Hans)[data-font="Mono"] { --fc-df: var(--ff-han-mono); }
+.fan-card:lang(zh-Hans) :is(.fc-note, .fc-cap) { font-weight: 400; }
 
 /* The card: a foil border around a sheet of paper. Its type scales with the card's own width. */
 .fan-card .fc-face { position: relative; font-size: 16px; font-size: clamp(12.5px, 4.3cqw, 19px); font-family: var(--fc-df); font-weight: var(--fc-tw); border-radius: 1.5em; padding: .55em;
@@ -85,15 +89,13 @@ export const cardStyles = `
 .fan-card .fc-minis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7em; padding: 0 .12em; }
 .fan-card .fc-stamps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .75em; margin: .45em .45em .15em; }
 
-/* The name, the handle, the open pill, and the person's note in pen. */
+/* The name, the handle, and the person's note in pen. */
 .fan-card .fc-head { min-width: 0; text-align: center; }
 .fan-card .fc-name { font-family: var(--fc-df); font-weight: var(--fc-dw); font-style: var(--fc-dst); letter-spacing: var(--fc-dls); font-size: var(--fc-ns, 2em); line-height: 1.12; color: var(--fc-ink); overflow-wrap: anywhere; }
 .fan-card .fc-name span { padding: 0 .12em; background: linear-gradient(transparent 68%, var(--fc-h1) 68%, var(--fc-h2) 92%, transparent 92%); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .fan-card .fc-byline { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .3em .65em; margin-top: .4em; }
 .fan-card:is([data-layout="minimal"], [data-layout="Spotlight"], [data-layout="ticket"]) .fc-byline { justify-content: flex-start; }
 .fan-card .fc-handle { min-width: 0; font-size: max(.78em, 11.5px); color: var(--fc-soft); overflow-wrap: anywhere; }
-.fan-card .fc-open { display: inline-flex; align-items: center; gap: .4em; padding: .28em .8em .3em; border-radius: 999px; font-size: .72em; font-weight: 700; color: var(--fc-pill); background: linear-gradient(120deg, var(--fc-f2), var(--fc-f4)); box-shadow: 0 0 0 1px var(--fc-f3); transform: rotate(-1.5deg); }
-.fan-card .fc-open .fc-ico { width: .95em; height: .95em; fill: #D93A7E; }
 .fan-card .fc-note { margin: .5em .3em 0; padding: 0 .3em; font-family: 'Caveat', 'Bradley Hand', 'Segoe Print', var(--fc-df); font-weight: 600; font-style: normal; font-size: 1.24em; line-height: 1.2; letter-spacing: .005em; color: var(--fc-ink); white-space: pre-line; overflow-wrap: anywhere; word-break: break-word; transform: rotate(-.6deg);
   background: repeating-linear-gradient(transparent 0 calc(1.2em - 1px), var(--fc-line) calc(1.2em - 1px) 1.2em); }
 
@@ -102,6 +104,7 @@ export const cardStyles = `
 .fan-card .fc-row { min-width: 0; max-width: 100%; }
 .fan-card :is(.fc-boundaries, .fc-empty, .fc-row:has(.fc-personal-picture)) { flex-basis: 100%; }
 .fan-card .fc-label { display: flex; align-items: center; gap: .3em; margin: 0 0 .22em; font-family: var(--fc-df); font-size: max(.8em, 12px); font-weight: 600; font-style: italic; line-height: 1.3; letter-spacing: 0; color: var(--fc-soft); }
+.fan-card:lang(zh-Hans) .fc-label { font-weight: 700; font-style: normal; }
 .fan-card .fc-chips { display: flex; flex-wrap: wrap; gap: .32em; }
 .fan-card .fc-tag { max-width: 100%; padding: .14em .55em .18em; border: 1px solid var(--fc-line); border-radius: 999px; background: var(--fc-chip); font-size: max(.92em, 14px); line-height: 1.25; overflow-wrap: anywhere; }
 .fan-card .fc-tag.starred { display: inline-flex; align-items: center; gap: .3em; border-color: var(--fc-f3); font-weight: 700; }
@@ -177,7 +180,6 @@ export const cardStyles = `
 .fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-head { text-align: left; }
 .fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-name { font-size: calc(var(--fc-ns, 2em) * .86); }
 .fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-name span { background: none; box-shadow: inset 0 -.18em var(--fc-h2); }
-.fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-open { background: var(--fc-f2); }
 .fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-attrs {
   display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; margin: 0;
 }

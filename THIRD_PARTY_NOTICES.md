@@ -63,3 +63,9 @@ Fandom pictures found through Wikidata, and artwork chosen in the image picker, 
 ## Fonts from Google Fonts
 
 The bio card uses five typefaces: Bricolage Grotesque, Caveat, DM Mono, Fraunces, and M PLUS Rounded 1c. They are not in this repository. `src/web/index.html` links to [Google Fonts](https://fonts.google.com), and the browser loads them from there. All five are under the SIL Open Font License 1.1. If they cannot be loaded, the card falls back to fonts already on the device.
+
+## Chinese typography
+
+The local Fandom Han Sans, Serif, and Mono families contain Simplified Chinese outlines from Adobe’s [Source Han Sans](https://github.com/adobe-fonts/source-han-sans/tree/a4f7cf94edfb9d7ffbdfc4841de276358bd7e0f2/SubsetOTF/CN), [Source Han Serif](https://github.com/adobe-fonts/source-han-serif/tree/7889f11bf31170b5d092a083b357c8c8130f89e0/SubsetOTF/CN), and [Source Han Mono](https://github.com/adobe-fonts/source-han-mono/tree/4f24ea1fe8cfd63479ce64b318c78926d194e811). Each uses Adobe’s original Regular and Bold designs. The application distributes renamed WOFF2 subsets covering GB 2312 level-one characters, Chinese interface and catalog text, Latin letters, and punctuation. The subsets retain the SIL Open Font License 1.1. The complete license and upstream copyright notices ship with the fonts in [OFL.txt](src/web/fonts/OFL.txt).
+
+The browser loads each weight in two parts. The first contains interface and starter characters. The second supplies the remaining common characters when needed. To regenerate these files, place the Regular and Bold `SourceHanSansCN`, `SourceHanSerifCN`, and `SourceHanMonoSC` OTFs from the linked Adobe revisions in one directory. For Mono, use the upright SC fonts in `Regular/OTC` and `Bold/OTC`. Run `uv run --with fonttools==4.69.1 --with brotli python scripts/subset-han-fonts.py /path/to/original-otfs`. The server serves the resulting files directly.

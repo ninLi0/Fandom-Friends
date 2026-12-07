@@ -544,7 +544,7 @@ export const editorPage: Page = (context) => {
     const toggle = root.querySelector<HTMLButtonElement>("#card-color-toggle");
     toggle?.querySelector<HTMLElement>(".card-color-sample")?.style.setProperty("--swatch-color", swatchColor);
     toggle?.setAttribute("aria-label", t("Color, {color}", { color: swatchColor }));
-    preview.innerHTML = renderEditorPreview(draft, catalog, user.handle, publication, color);
+    preview.innerHTML = renderEditorPreview(draft, catalog, user.handle, color);
   }
 
   function setCardColorOpen(open: boolean, restoreFocus = false) {

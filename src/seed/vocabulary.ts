@@ -107,6 +107,6 @@ export const tags: readonly SeedTag[] = [
   interest("Watch parties", "一起追番"),
   interest("Rewatch parties", "一起重温"),
   interest("Theories", "剧情考据"),
-  interest("Edits and AMVs", "剪辑与动画音乐视频", "AMVs"),
+  interest("Edits and AMVs", "剪辑、手书", "AMVs"),
   interest("Figure collecting", "手办收藏"),
 ];
