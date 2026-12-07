@@ -133,6 +133,7 @@ export function editionArt(palette: string, banner = false): string {
  *
  * - "poster": one window on top with up to four pictures.
  * - "columns": the first picture in a tall arch, and up to two small portraits side by side under it.
+ * - "stacked-columns": all selected artwork in equal-size portraits down the left of a tag-heavy card.
  * - "minimal": a row of up to five small portraits, like a strip of stamps.
  * - "badge": the first picture in a round medallion, and up to three more as round pins on its rim.
  * - "snapshot": one instant photo holding up to four pictures, with `caption` (already escaped) written under it.
@@ -141,10 +142,11 @@ export function editionArt(palette: string, banner = false): string {
  * The color scheme's foil art lies underneath, so it shows when a card has no pictures or none of them load.
  */
 export function renderCardPictures(
-  tags: readonly Tag[], palette: string, layout: "poster" | "columns" | "minimal" | "badge" | "snapshot" | "ticket", caption = "",
+  tags: readonly Tag[], palette: string, layout: "poster" | "columns" | "stacked-columns" | "minimal" | "badge" | "snapshot" | "ticket", caption = "",
 ): { window: string; credit: string } {
   const limit = layout === "minimal" ? STAMPS : layout === "columns" ? 3 : PANES;
-  const own = tags.flatMap((tag) => shownPicture(tag) ?? []).slice(0, limit);
+  const available = tags.flatMap((tag) => shownPicture(tag) ?? []);
+  const own = layout === "stacked-columns" ? available : available.slice(0, limit);
   const credits = [...new Set(own.map(({ credit }) => credit))];
   const credit = credits.length ? `<span class="fc-credit">${credits.map((text) => `<span>${text}</span>`).join("")}</span>` : "";
   const framed = (className: string, shown: readonly Shown[]): string =>
@@ -160,6 +162,13 @@ export function renderCardPictures(
     const minis = framed("fc-mini", own.slice(1));
     return {
       window: `<div class="fc-side">${frame(Math.min(own.length, 1), framed("fc-pane", own.slice(0, 1)))}${minis ? `<div class="fc-minis">${minis}</div>` : ""}</div>`,
+      credit,
+    };
+  }
+  if (layout === "stacked-columns") {
+    const portraits = framed("fc-mini", own);
+    return {
+      window: `<div class="fc-side fc-side-stack">${portraits ? `<div class="fc-minis">${portraits}</div>` : ""}${frame(0, "")}</div>`,
       credit,
     };
   }

@@ -69,18 +69,11 @@ watchMatchUpdates((matches, arrivals) => {
 document.head.append(h("style", { textContent: editorStyles }));
 // The top bar, the status line, and the sign-in and search pages share one stylesheet, in the editor's look.
 document.head.append(h("style", { textContent: siteStyles }));
-// Use the teammate’s shared skin, with the compact header controls in the same colors.
+// Shared typography and controls use the app's palette.
 document.head.append(h("style", { textContent: skinStyles }));
 document.head.append(h("style", { textContent: headerStyles }));
 document.head.append(h("style", { textContent: cardStyles }));
 hideBrokenCardPictures();
-// Custom preview colors use the same readable accent as the card itself.
-new MutationObserver(() => {
-  const card = view.querySelector<HTMLElement>("#card-preview [data-bio-card][data-custom-color]");
-  const accent = card?.style.getPropertyValue("--card-accent").trim();
-  if (accent) document.body.style.setProperty("--ff-accent", accent);
-  else document.body.style.removeProperty("--ff-accent");
-}).observe(view, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "data-custom-color"] });
 
 /** The signed-in person's username, or null. Undefined until the first check answers. */
 let username: string | null | undefined;

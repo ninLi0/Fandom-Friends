@@ -160,7 +160,7 @@ async function cardPng(source: HTMLElement, signal: AbortSignal, omitLinked = fa
     card.querySelectorAll(".fc-win").forEach(node => { node.classList.remove("has-pics"); node.removeAttribute("data-n"); });
     card.querySelectorAll(".fc-tag").forEach(node => node.classList.remove("has-pic"));
   }
-  const width = Math.ceil(source.getBoundingClientRect().width);
+  const width = source.getBoundingClientRect().width;
   if (!width) throw new Error("The preview isn’t ready. Try again in a moment.");
   const holder = h("div", { ariaHidden: "true", inert: true });
   Object.assign(holder.style, { position: "fixed", left: "-10000px", top: "0", width: `${width}px`, pointerEvents: "none" });
@@ -175,8 +175,15 @@ async function cardPng(source: HTMLElement, signal: AbortSignal, omitLinked = fa
     await untilAborted(document.fonts.ready, signal);
     const fontEmbedCSS = await embedCardFonts(card, signal);
     inlineSvgPaint(card);
+    // html-to-image rounds font sizes down when copying computed styles. Preserve their exact sizes
+    // on the clone so wrapped lines occupy the same space in the PNG as they do in the preview.
+    for (const node of [card, ...card.querySelectorAll<HTMLElement | SVGElement>("*")]) {
+      node.style.fontSize = getComputedStyle(node).fontSize;
+    }
+    const includeStyleProperties = Array.from(getComputedStyle(document.documentElement))
+      .filter(property => property !== "font-size");
     const result = await untilAborted(toBlob(card, {
-      pixelRatio: 2, fontEmbedCSS, includeQueryParams: true,
+      width, canvasWidth: Math.ceil(width), pixelRatio: 2, fontEmbedCSS, includeStyleProperties, includeQueryParams: true,
       fetchRequestInit: { mode: "cors", credentials: "omit", referrerPolicy: "no-referrer", signal },
     }), signal);
     signal.throwIfAborted();
@@ -190,6 +197,7 @@ export function createCardExport(read: () => { draft: Draft; catalog: Catalog; p
   const lifetime = new AbortController();
   const downloads = new Set<string>();
   const status = h("p", { className: "help-text card-export-status", role: "status" });
+  let copyTimer: number | undefined;
   const manual = h("textarea", { className: "textarea", readOnly: true, rows: 7, hidden: true, ariaLabel: "Bio text to copy" });
   const copy = button("Copy bio text", async () => {
     const { draft, catalog } = read();
@@ -197,7 +205,12 @@ export function createCardExport(read: () => { draft: Draft; catalog: Catalog; p
     manual.hidden = true;
     try {
       await navigator.clipboard.writeText(text);
-      if (!lifetime.signal.aborted) status.textContent = "Bio text copied. Paste it wherever you’d like to share.";
+      if (lifetime.signal.aborted) return;
+      const confirmation = document.createTextNode("Bio text copied. Paste it wherever you’d like to share.");
+      status.replaceChildren(confirmation);
+      window.clearTimeout(copyTimer);
+      // A newer download or clipboard message may already occupy the shared status region.
+      copyTimer = window.setTimeout(() => confirmation.remove(), 3_500);
     } catch {
       if (lifetime.signal.aborted) return;
       manual.value = text;
@@ -251,5 +264,11 @@ export function createCardExport(read: () => { draft: Draft; catalog: Catalog; p
     h("p", { className: "help-text card-export-help" }, "Includes unsaved edits. Contact details stay private."),
     status, withoutLinked, manual,
   );
-  return { element, dispose() { lifetime.abort(); for (const url of downloads) URL.revokeObjectURL(url); downloads.clear(); element.remove(); } };
+  return { element, dispose() {
+    lifetime.abort();
+    window.clearTimeout(copyTimer);
+    for (const url of downloads) URL.revokeObjectURL(url);
+    downloads.clear();
+    element.remove();
+  } };
 }

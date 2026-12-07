@@ -1,4 +1,4 @@
-import type { Catalog, Draft } from "./mvp-types.ts";
+import { cardTagLabel, type Catalog, type Draft } from "./mvp-types.ts";
 
 type ExportDraft = Pick<Draft, "displayName" | "note" | "tagIds"> & { starredTagIds?: readonly string[]; boundaries?: readonly string[] };
 const groups = [
@@ -19,9 +19,10 @@ export function cardAsText(draft: ExportDraft, catalog: Pick<Catalog, "tags">): 
       .sort((a, b) => Number(starred.has(b.id)) - Number(starred.has(a.id)));
     if (!tags.length) continue;
     sections.push(label + ": " + tags.map(tag => {
-      if (!starred.has(tag.id)) return tag.name;
+      const name = cardTagLabel(tag);
+      if (!starred.has(tag.id)) return name;
       hasStars = true;
-      return "★ " + tag.name;
+      return "★ " + name;
     }).join(", "));
   }
   if (hasStars) sections.push("★ = starred favorite");

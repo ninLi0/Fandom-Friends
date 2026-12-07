@@ -48,7 +48,7 @@ export function groupCardTags(tags: readonly CardTag[]): CardTagGroup[] {
 }
 
 /** Render the same foil card in the editor, public page, and search. */
-export function drawCard(card: Card, handle?: string, options: { open?: boolean } = {}): HTMLElement {
+export function drawCard(card: Card, handle?: string): HTMLElement {
   const groups = groupCardTags(card.tags);
   const catalog: Catalog = {
     tags: groups.flatMap((group) => group.tags.map((tag) => ({
@@ -61,8 +61,6 @@ export function drawCard(card: Card, handle?: string, options: { open?: boolean 
   wrapper.innerHTML = renderCard({
     // A bio saved before display names existed has none; other people then see its handle, not the editor's prompt.
     displayName: card.displayName || (handle ? `@${handle}` : ""), note: card.note, handle,
-    // Only discovery knows this person is open to new friends; a public bio does not.
-    listed: options.open === true,
     tagIds: card.tags.map((tag) => tag.tag),
     starredTagIds: card.tags.filter(tag => tag.favorite).map(tag => tag.tag),
     boundaries: card.boundaries,
