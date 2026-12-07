@@ -134,14 +134,14 @@ Every call is a `POST` under `/api` with a JSON body. The session is a cookie th
 | `/match/choose` | `handle`, `bio`, `interested` | `saved`, `choice` (undo receipt) | signed in; both caller and target have a displayed bio open to new friends |
 | `/match/undo-choice` | `choice` | `saved` | signed in; only the caller's current receipt |
 | `/match/undo` | `handle`, `bio` | `saved` | legacy Pass-only endpoint; only the caller's Pass |
-| `/tags/suggest` | `text`, optional `limit` | `tags`: each `tag`, `name`, `main`, `mainName` | anyone |
+| `/tags/suggest` | `text`, optional `limit` | `tags`: each `tag`, `name`, `main`, `mainName`, and the main tag’s nullable `zhName` | anyone |
 | `/tags/details` | `tag` | `picture`, `parents` | anyone |
 | `/fandoms/pictures/search` | `text`, optional `source` (`anilist` or `commons`, the default) | `pictures`: titles, images, sources, credits, and for AniList a `label` | signed in |
-| `/fandoms/search` | `text` | `candidates`: catalog titles, characters, and available picture credits | signed in |
+| `/fandoms/search` | `text` | `candidates`: catalog titles and characters, optional `zhName` and `zhDescription`, and available picture credits | signed in |
 | `/fandoms/add` | Wikidata `id` | `tag`, `picture` | signed in |
 | `/characters/add` | Wikidata `id`, optional `fandomTag` | `tag`, `fandomTag` | signed in |
 | `/fandoms/request` | `name` | `requested` | signed in |
-| `/pairings/suggest` | `text` | `candidates`: each `name`, `characters` | signed in |
+| `/pairings/suggest` | `text` | `candidates`: each `name`, `characters`, and optional `zhName` | signed in |
 | `/pairings/add` | `characters`: two canonical character names | `tag`: the shared pairing tag | signed in |
 | `/templates/list` | | `templates` | anyone |
 | `/moderation/status` | | `moderator`: true or false | signed in |
@@ -160,7 +160,7 @@ Every call is a `POST` under `/api` with a JSON body. The session is a cookie th
 | `/moderation/suggestions/dismiss` | `suggestion` | `suggestion` | a moderator |
 | `/moderation/review` | | `run` | a moderator |
 
-A `card` contains `displayName`, `note`, public `boundaries`, uploaded `pictures` (each `tag`, `url`, `credit`), `tags` (each with `name`, default catalog `picture`, per-bio `artwork`, `favorite`, and the broader tags it lies `under`), and `look` (`template`, `layout`, `font`, `palette`). It never contains contact details. The owner's `overrides` distinguish chosen font/palette values from a template's defaults. Contact settings belong to the signed-in account, independently of bios; the HTTP API does not accept a target owner. Saving replaces all methods together, and sending `links: []` and `discord: ""` clears them. Contacting accepts at most five labeled HTTPS URLs and an optional Discord username. The Matching composition supplies these details only after checking mutual interest and a currently published bio.
+A `card` contains `displayName`, `note`, public `boundaries`, uploaded `pictures` (each `tag`, `url`, `credit`), `tags` (each with its ID, `name`, nullable `zhName`, default catalog `picture`, per-bio `artwork`, `favorite`, and the broader tags it lies `under`), and `look` (`template`, `layout`, `font`, `palette`). It never contains contact details. The owner's `overrides` distinguish chosen font/palette values from a template's defaults. Contact settings belong to the signed-in account, independently of bios; the HTTP API does not accept a target owner. Saving replaces all methods together, and sending `links: []` and `discord: ""` clears them. Contacting accepts at most five labeled HTTPS URLs and an optional Discord username. The Matching composition supplies these details only after checking mutual interest and a currently published bio.
 
 A refused request answers with a status of 400, 401, 403, 404, or 409 and a body like this. Show `detail` to the person as it is.
 
@@ -191,6 +191,10 @@ The call names follow the paths, and TypeScript knows every input and answer.
 ## Prefilled fandoms
 
 Popular fandoms and about 20 main characters each, a character shared by several fandoms listed under each, come from Wikidata through `src/seed/prefilled-fandoms.json`, which the server loads in the background after it is ready, once per version of the file. To change the list, edit the titles in `scripts/prefill/titles.txt` (add ` => Q123` after a title to pin one of the search's results), run `bun scripts/prefill-fandoms.ts`, read the summary it prints, review the diff of the data file, and restart; answers are cached in `node_modules/.cache/fandom-prefill`, so a rerun only asks Wikidata about what changed. To keep a character out of one fandom's list, add `Title: Name` under `## Not listed under these fandoms` at the end of `scripts/prefill/titles.txt`.
+
+After startup, the background catalog load fills bundled Chinese labels from the snapshot. A one-time upgrade looks up older imports outside that snapshot in batches of 50 Wikidata item IDs. It also fills saved pairing labels from their two character tags in the original order. A fresh database can complete this upgrade offline. A failed lookup is retried on the next start.
+
+To check existing tags again after Wikidata publishes more translations, run `bun scripts/backfill-chinese-labels.ts` with the application's `MONGODB_URI`.
 
 ## How the editor saves
 

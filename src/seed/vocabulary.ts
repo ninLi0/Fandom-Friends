@@ -18,6 +18,8 @@ export { fonts, interestsGroup, layouts, palettes } from "./offered.ts";
 export interface SeedTag {
   /** The main name, shown on bios. Names in this file must all differ. */
   readonly name: string;
+  /** Simplified Chinese display label for the same tag. */
+  readonly zhName?: string;
   /** Other names that mean the same tag. Picking one adds the main tag. */
   readonly alsoCalled?: readonly string[];
   /** The main names of the broader tags this one lies directly under. */
@@ -55,55 +57,56 @@ const SERIES = "Frieren";
 
 const INTERESTS = interestsGroup;
 
-const character = (name: string, ...alsoCalled: string[]): SeedTag => ({ name, alsoCalled, under: [SERIES] });
-const interest = (name: string, ...alsoCalled: string[]): SeedTag => ({ name, alsoCalled, under: [INTERESTS] });
+const character = (name: string, zhName: string, ...alsoCalled: string[]): SeedTag => ({ name, zhName, alsoCalled, under: [SERIES] });
+const interest = (name: string, zhName: string, ...alsoCalled: string[]): SeedTag => ({ name, zhName, alsoCalled, under: [INTERESTS] });
 
 /** The characters in the starter fandom. */
 export const characters: readonly SeedCharacter[] = [
   // The elf's tag is disambiguated, while her existing pairing names stay "Frieren/...".
-  { ...character("Frieren (character)", "フリーレン"), pairingName: "Frieren" },
-  character("Fern", "フェルン"),
-  character("Stark", "シュタルク"),
-  character("Himmel", "ヒンメル"),
-  character("Heiter", "ハイター"),
-  character("Eisen", "アイゼン"),
-  character("Sein", "ザイン"),
-  character("Flamme", "フランメ"),
-  character("Serie", "ゼーリエ"),
-  character("Übel", "Ubel", "ユーベル"),
-  character("Land", "ラント"),
-  character("Denken", "デンケン"),
-  character("Wirbel", "ヴィアベル"),
-  character("Kanne", "カンネ"),
-  character("Lawine", "ラヴィーネ"),
-  character("Methode", "メトーデ"),
-  character("Aura", "Aura the Guillotine", "アウラ"),
-  character("Lügner", "Lugner", "リュグナー"),
-  character("Linie", "リーニエ"),
-  character("Kraft", "クラフト"),
-  character("Mimic", "ミミック"),
+  { ...character("Frieren (character)", "芙莉莲", "フリーレン"), pairingName: "Frieren" },
+  character("Fern", "菲伦", "フェルン"),
+  character("Stark", "休塔尔克", "シュタルク"),
+  character("Himmel", "辛美尔", "ヒンメル"),
+  character("Heiter", "海塔", "ハイター"),
+  character("Eisen", "艾泽", "アイゼン"),
+  character("Sein", "赞因", "ザイン"),
+  character("Flamme", "芙拉梅", "フランメ"),
+  character("Serie", "赛丽艾", "ゼーリエ"),
+  character("Übel", "尤贝尔", "Ubel", "ユーベル"),
+  character("Land", "兰托", "ラント"),
+  character("Denken", "邓肯", "デンケン"),
+  character("Wirbel", "维亚贝鲁", "ヴィアベル"),
+  character("Kanne", "康涅", "カンネ"),
+  character("Lawine", "拉比涅", "ラヴィーネ"),
+  character("Methode", "梅特蒂", "メトーデ"),
+  character("Aura", "阿乌拉", "Aura the Guillotine", "アウラ"),
+  character("Lügner", "琉古纳", "Lugner", "リュグナー"),
+  character("Linie", "里尼厄", "リーニエ"),
+  character("Kraft", "克拉伏特", "クラフト"),
+  character("Mimic", "宝箱怪", "ミミック"),
 ];
 
 export const tags: readonly SeedTag[] = [
   // The series.
   {
     name: SERIES,
+    zhName: "葬送的芙莉莲",
     alsoCalled: ["Sousou no Frieren", "Frieren: Beyond Journey's End", "葬送のフリーレン"],
   },
 
   ...characters.map(({ pairingName: _pairingName, ...tag }) => tag),
 
   // Interests: what a person wants to do with other fans.
-  { name: INTERESTS },
-  interest("Sketch swaps", "Art trades"),
-  interest("Episode discussions"),
-  interest("Manga discussions"),
-  interest("Fan art", "Fanart"),
-  interest("Fanfiction", "Fanfic"),
-  interest("Cosplay"),
-  interest("Watch parties"),
-  interest("Rewatch parties"),
-  interest("Theories"),
-  interest("Edits and AMVs", "AMVs"),
-  interest("Figure collecting"),
+  { name: INTERESTS, zhName: "兴趣" },
+  interest("Sketch swaps", "互绘", "Art trades"),
+  interest("Episode discussions", "剧集讨论"),
+  interest("Manga discussions", "漫画讨论"),
+  interest("Fan art", "同人绘画", "Fanart"),
+  interest("Fanfiction", "同人小说", "Fanfic"),
+  interest("Cosplay", "角色扮演"),
+  interest("Watch parties", "一起追番"),
+  interest("Rewatch parties", "一起重温"),
+  interest("Theories", "剧情考据"),
+  interest("Edits and AMVs", "剪辑与动画音乐视频", "AMVs"),
+  interest("Figure collecting", "手办收藏"),
 ];

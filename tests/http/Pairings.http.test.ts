@@ -21,7 +21,7 @@ test("search leaves the vocabulary alone and concurrent picks create one discove
 
   const suggest = await alice("/pairings/suggest", { text: "Stark Fern" });
   expect(suggest.status).toBe(200);
-  expect(suggest.body).toEqual({ candidates: [{ name: "Fern/Stark", characters: ["Fern", "Stark"] }] });
+  expect(suggest.body).toEqual({ candidates: [{ name: "Fern/Stark", zhName: "菲伦/休塔尔克", characters: ["Fern", "Stark"] }] });
   expect((await alice("/tags/suggest", { text: "Fern/Stark" })).body.tags).toEqual([]);
 
   const added = await Promise.all([
@@ -32,7 +32,7 @@ test("search leaves the vocabulary alone and concurrent picks create one discove
   const { tag } = added[0].body;
   expect(tag.name).toBe("Fern/Stark");
   expect(added[1].body.tag).toEqual(tag);
-  for (const text of ["Fern Stark", "Stark/Fern", "フェルン × シュタルク"]) {
+  for (const text of ["Fern Stark", "Stark/Fern", "フェルン × シュタルク", "休塔尔克/菲伦"]) {
     const match = await bob("/tags/suggest", { text, limit: 10 });
     expect(match.body.tags.map(({ main }: { main: string }) => main)).toEqual([tag.tag]);
   }
@@ -44,6 +44,7 @@ test("search leaves the vocabulary alone and concurrent picks create one discove
   expect(saved.status).toBe(200);
   const cardTag = saved.body.card.tags[0];
   expect(cardTag.name).toBe("Fern/Stark");
+  expect(cardTag.zhName).toBe("菲伦/休塔尔克");
   expect(cardTag.under.map(({ name, direct }: { name: string; direct: boolean }) => [name, direct]).sort()).toEqual([
     ["Fern", true], ["Frieren", false], ["Stark", true],
   ]);
@@ -65,7 +66,7 @@ test("choosing a pairing from an older database preserves its existing ID", asyn
 
   const added = await alice("/pairings/add", { characters: ["Stark", "Fern"] });
   expect(added.status).toBe(200);
-  expect(added.body.tag).toEqual({ tag: oldTag, main: oldTag, name: "Fern/Stark", mainName: "Fern/Stark" });
+  expect(added.body.tag).toEqual({ tag: oldTag, main: oldTag, name: "Fern/Stark", mainName: "Fern/Stark", zhName: "菲伦/休塔尔克" });
   expect((await alice("/tags/suggest", { text: "Fern/Stark" })).body.tags).toHaveLength(1);
 });
 
@@ -100,7 +101,7 @@ test("imported characters can be paired by alias and keep their ancestry on a bi
     { name: "Falin Touden/Marcille Donato", characters: ["Falin Touden", "Marcille Donato"] },
   ] });
   expect((await alice("/pairings/suggest", { text: "Fern Falin" })).body).toEqual({ candidates: [
-    { name: "Fern/Falin Touden", characters: ["Fern", "Falin Touden"] },
+    { name: "Fern/Falin Touden", zhName: "菲伦/Falin Touden", characters: ["Fern", "Falin Touden"] },
   ] });
   expect((await alice("/pairings/add", { characters: ["Falin", "Marcille"] })).status).toBe(404);
 

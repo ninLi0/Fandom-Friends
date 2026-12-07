@@ -2,6 +2,7 @@
 import type { CommonsPictureResult } from "../catalog/commons.ts";
 import type { CatalogPicture } from "../catalog/wikidata.ts";
 import type { BioPicture } from "../pictures.ts";
+import { tagLabel } from "./i18n.ts";
 
 export type { CatalogPicture } from "../catalog/wikidata.ts";
 
@@ -23,11 +24,21 @@ export function canChooseTagArtwork(id: string): boolean {
   return isSourcedFandom(id) || isSourcedCharacter(id);
 }
 
-export interface Tag { id: string; name: string; category: Category; aliases: string[]; parents: string[]; picture?: CatalogPicture | null }
+export interface Tag {
+  id: string;
+  name: string;
+  zhName?: string | null;
+  category: Category;
+  aliases: string[];
+  parents: string[];
+  parentLabels?: { name: string; zhName?: string | null }[];
+  picture?: CatalogPicture | null;
+}
 
 /** The category heading already identifies characters on the bio card. */
 export function cardTagLabel(tag: Tag): string {
-  return tag.category === 'character' ? tag.name.replace(/\s+\(character\)$/i, '') : tag.name;
+  const label = tagLabel(tag.name, tag.zhName);
+  return tag.category === 'character' ? label.replace(/\s+\(character\)$/i, '') : label;
 }
 
 export interface Template { id: string; name: string; layout: string; font: string; palette: string }

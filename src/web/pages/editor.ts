@@ -9,6 +9,7 @@ import { createContactEditor } from "../contact-editor.ts";
 import { createCardExport } from "../card-export.ts";
 import { createTagUpload } from "../picture-editor.ts";
 import { h } from "../dom.ts";
+import { tagLabel, t } from "../i18n.ts";
 import { categories, editorView, pairingChoiceKey, renderEditorPreview, tagSearchView, type EditorTagSearch } from "../editor-view.ts";
 import { cardTagGroup } from "../card.ts";
 import { effectiveLook, escapeHtml } from "../mvp-card.ts";
@@ -42,7 +43,13 @@ async function answer<Result extends object>(request: Promise<Result>): Promise<
 
 export const editorPage: Page = (context) => {
   const root = document.createElement("div");
-  root.innerHTML = '<div class="page editor-page loading-state" role="status"><span class="spinner" aria-hidden="true"></span>Getting things ready…</div>';
+  let loadFailed = false;
+  function drawLoadState() {
+    root.innerHTML = loadFailed
+      ? `<div class="page editor-page empty-state"><h1>${t("We couldn’t load this page.")}</h1><p>${t("Please try again.")}</p><button class="button primary" data-action="retry">${t("Try again")}</button></div>`
+      : `<div class="page editor-page loading-state" role="status"><span class="spinner" aria-hidden="true"></span>${t("Getting things ready…")}</div>`;
+  }
+  drawLoadState();
   const lifetime = new AbortController();
   context.onLeave(() => lifetime.abort());
   const contacts = createContactEditor();
@@ -60,7 +67,7 @@ export const editorPage: Page = (context) => {
   let editorQuery = "";
   let searchRevision = 0;
   let suggestionTimer: ReturnType<typeof setTimeout> | undefined;
-  const characterFandoms = new Map<string, string[]>();
+  const characterFandoms = new Map<string, NonNullable<Tag["parentLabels"]>>();
   let localTags: EditorTagSearch["local"] = { status: "idle" };
   let pairingMatches: EditorTagSearch["pairings"] = { status: "idle" };
   let fandomMatches: EditorTagSearch["fandoms"] = { status: "idle" };
@@ -80,24 +87,24 @@ export const editorPage: Page = (context) => {
   function toast(message: string, error = false, duration = 6000) {
     if (!root.isConnected) return;
     clearTimeout(toastTimer);
-    toastRegion.innerHTML = `<div class="toast ${error ? "error" : "success"}" role="status"><span>${escapeHtml(message)}</span><button class="toast-close" aria-label="Dismiss notification">×</button></div>`;
+    toastRegion.innerHTML = `<div class="toast ${error ? "error" : "success"}" role="status"><span>${escapeHtml(message)}</span><button class="toast-close" aria-label="${t("Dismiss notification")}">×</button></div>`;
     toastRegion.querySelector("button")?.addEventListener("click", () => { toastRegion.innerHTML = ""; });
     toastTimer = setTimeout(() => { toastRegion.innerHTML = ""; }, duration);
   }
 
   const hasUnsavedChanges = () => dirty || (nameInput !== undefined && nameInput.value.trim() !== draft?.name);
-  const mayDiscard = () => !hasUnsavedChanges() || window.confirm("You have unsaved changes. Leave without saving them?");
+  const mayDiscard = () => !hasUnsavedChanges() || window.confirm(t("You have unsaved changes. Leave without saving them?"));
   context.beforeLeave(() => {
     if (busy || contacts.isSaving()) return false;
     nameInput?.blur();
-    return !(hasUnsavedChanges() || contacts.isDirty()) || window.confirm("You have unsaved changes. Leave without saving them?");
+    return !(hasUnsavedChanges() || contacts.isDirty()) || window.confirm(t("You have unsaved changes. Leave without saving them?"));
   });
   window.addEventListener("beforeunload", (event) => {
     if (hasUnsavedChanges() || contacts.isDirty() || busy || contacts.isSaving()) { event.preventDefault(); event.returnValue = ""; }
   }, { signal: lifetime.signal });
 
   function newDraft(): Draft {
-    return { id: null, name: bios.length ? "Untitled bio" : "My first bio", displayName: user.username, note: "", tagIds: [], starredTagIds: [], artwork: new Map(), boundaries: [], pictures: [], templateId: catalog.templates[0]!.id, font: null, palette: null };
+    return { id: null, name: bios.length ? t("Untitled bio") : t("My first bio"), displayName: user.username, note: "", tagIds: [], starredTagIds: [], artwork: new Map(), boundaries: [], pictures: [], templateId: catalog.templates[0]!.id, font: null, palette: null };
   }
 
   function fromBio(bio: Bio): Draft {
@@ -117,21 +124,21 @@ export const editorPage: Page = (context) => {
       look: effectiveLook({ templateId, font: overrides.font, palette: overrides.palette }, catalog), updatedAt: "" };
   }
 
-  function tagFromSuggestion({ main, mainName }: Suggestion, knownParents?: string[]): Tag {
+  function tagFromSuggestion({ main, mainName, zhName }: Pick<Suggestion, "main" | "mainName"> & { zhName?: string | null }, knownParents?: string[]): Tag {
     // Keep parent names so the card can show a pairing's character pictures.
     const inferredPairingParents = () => mainName.includes("/")
       ? suggestPairings(mainName).find(({ name }) => name === mainName)?.characters : undefined;
     const parents = knownParents ?? (isSourcedFandom(main) || isSourcedCharacter(main)
       ? [] : [...(seedByName.get(mainName)?.under ?? inferredPairingParents() ?? [])]);
     const category = isSourcedCharacter(main) ? "character" : isSourcedPairing(main) ? "pairing" : categoryOf(parents);
-    return { id: main, name: mainName, parents, category, aliases: [] };
+    return { id: main, name: mainName, zhName, parents, category, aliases: [] };
   }
 
   function loadCatalog(offered: Template[]) {
     const wanted = ["Convention poster", "Side by side (MVP)", "Quiet notes"];
     const templates = wanted.map((name) => {
       const template = offered.find((item) => item.name === name);
-      if (!template) throw new Error("The bio templates could not be loaded. Try again.");
+      if (!template) throw new Error(t("The bio templates could not be loaded. Try again."));
       return { id: template.template, name: name === "Side by side (MVP)" ? "Side by side" : name, layout: template.layout, font: template.font, palette: template.palette };
     });
     // Existing alpha bios keep their saved template until their owner selects another layout.
@@ -154,8 +161,8 @@ export const editorPage: Page = (context) => {
       // Load saved tags with the bio, including tags added from Wikidata.
       for (const tag of viewed.card.tags) {
         if (catalog.tags.some((item) => item.id === tag.tag) || (tag.name === interestsGroup && !isSourcedFandom(tag.tag) && !isSourcedCharacter(tag.tag))) continue;
-        const parents = tag.under.filter((parent) => parent.direct).map((parent) => parent.name);
-        catalog.tags.push({ id: tag.tag, name: tag.name, aliases: [], parents, category: cardTagGroup(tag), picture: tag.picture });
+        const parentLabels = tag.under.filter((parent) => parent.direct);
+        catalog.tags.push({ id: tag.tag, name: tag.name, zhName: tag.zhName, aliases: [], parentLabels, parents: parentLabels.map(({ name }) => name), category: cardTagGroup(tag), picture: tag.picture });
       }
       bios.push(fromViewed(viewed));
     }
@@ -229,18 +236,22 @@ export const editorPage: Page = (context) => {
       }
       // An imported character's fandom tells characters with the same name apart in the list.
       await Promise.all([...matches.values()].filter(({ id, parents }) => isSourcedCharacter(id) && !parents.length).slice(0, 12).map(async (tag) => {
-        const known = characterFandoms.get(tag.id) ?? await answer(api.tags.details({ tag: tag.id as TagID })).then(({ parents }) => parents.map(({ name }) => name), () => undefined);
-        if (known) characterFandoms.set(tag.id, tag.parents = known);
+        const known = characterFandoms.get(tag.id) ?? await answer(api.tags.details({ tag: tag.id as TagID })).then(({ parents }) => parents, () => undefined);
+        if (known) {
+          characterFandoms.set(tag.id, known);
+          tag.parentLabels = known;
+          tag.parents = known.map(({ name }) => name);
+        }
       }));
       if (revision !== searchRevision || lifetime.signal.aborted) return;
       localTags = { status: "ready", matches: [...matches.values()] };
     } else {
       const error: unknown = tags.reason;
-      localTags = { status: "error", message: error instanceof Error ? error.message : "Tags couldn’t be loaded. Try the search again." };
+      localTags = { status: "error", message: error instanceof Error ? error.message : t("Tags couldn’t be loaded. Try the search again.") };
     }
     pairingMatches = pairings.status === "fulfilled"
       ? { status: "ready", matches: pairings.value.candidates }
-      : { status: "error", message: "Pairing suggestions couldn’t be loaded. Try the search again." };
+      : { status: "error", message: t("Pairing suggestions couldn’t be loaded. Try the search again.") };
     updateTagSearch("local");
   }
 
@@ -266,7 +277,7 @@ export const editorPage: Page = (context) => {
       fandomMatches = { status: "ready", matches: candidates };
     } catch (error) {
       if (revision !== searchRevision || lifetime.signal.aborted) return;
-      fandomMatches = { status: "error", message: error instanceof Error ? error.message : "Wikidata couldn’t be reached. Try again." };
+      fandomMatches = { status: "error", message: error instanceof Error ? error.message : t("Wikidata couldn’t be reached. Try again.") };
     }
     updateTagSearch("fandoms");
   }
@@ -274,7 +285,10 @@ export const editorPage: Page = (context) => {
   function addTag(tag: Tag, clearSearch = true) {
     const known = catalog.tags.find(({ id }) => id === tag.id);
     if (!known) catalog.tags.push(tag);
-    else if (tag.picture) known.picture = tag.picture;
+    else {
+      if (tag.picture) known.picture = tag.picture;
+      if (tag.zhName) known.zhName = tag.zhName;
+    }
     if (!draft!.tagIds.includes(tag.id)) {
       draft!.tagIds.push(tag.id);
       dirty = true;
@@ -287,7 +301,7 @@ export const editorPage: Page = (context) => {
     const revision = searchRevision;
     if ((isSourcedFandom(tag.id) || isSourcedCharacter(tag.id) || isSourcedPairing(tag.id)) && !catalog.tags.some(({ id }) => id === tag.id)) {
       const details = await answer(api.tags.details({ tag: tag.id as TagID }));
-      tag = { ...tag, picture: details.picture, parents: details.parents.map(({ name }) => name) };
+      tag = { ...tag, picture: details.picture, parentLabels: details.parents, parents: details.parents.map(({ name }) => name) };
     }
     if (!lifetime.signal.aborted) addTag(tag, revision === searchRevision);
   }
@@ -303,10 +317,10 @@ export const editorPage: Page = (context) => {
       const { tag } = await answer(api.pairings.add({ characters: choice.characters }));
       if (!lifetime.signal.aborted) {
         addTag(tagFromSuggestion(tag, choice.characters), revision === searchRevision);
-        toast(`“${tag.mainName}” is in your bio draft.`);
+        toast(t("“{name}” is in your bio draft.", { name: tagLabel(tag.mainName, tag.zhName) }));
       }
     } catch (error) {
-      toast(error instanceof Error ? error.message : "The pairing couldn’t be added. Try again.", true);
+      toast(error instanceof Error ? error.message : t("The pairing couldn’t be added. Try again."), true);
     } finally {
       pendingTagAction = null;
       updateTagSearch();
@@ -323,10 +337,10 @@ export const editorPage: Page = (context) => {
       const { tag, picture } = await answer(api.fandoms.add({ id }));
       if (!lifetime.signal.aborted) {
         addTag({ ...tagFromSuggestion(tag), picture }, revision === searchRevision);
-        toast(`“${tag.mainName}” is in your bio draft.`);
+        toast(t("“{name}” is in your bio draft.", { name: tagLabel(tag.mainName, tag.zhName) }));
       }
     } catch (error) {
-      toast(error instanceof Error ? error.message : "The fandom couldn’t be added. Try again.", true);
+      toast(error instanceof Error ? error.message : t("The fandom couldn’t be added. Try again."), true);
     } finally {
       pendingTagAction = null;
       updateTagSearch();
@@ -342,16 +356,16 @@ export const editorPage: Page = (context) => {
     try {
       const { tag, fandomTag } = await answer(api.characters.add({ id }));
       if (lifetime.signal.aborted) return;
-      let parents: string[] = [];
+      let parentLabels: Tag["parentLabels"];
       if (fandomTag) {
         const known = catalog.tags.find(({ id: tagId }) => tagId === tag.main);
-        parents = known?.parents ?? (await answer(api.tags.details({ tag: tag.main }))).parents.map(({ name }) => name);
+        parentLabels = known?.parentLabels ?? (await answer(api.tags.details({ tag: tag.main }))).parents;
       }
       if (lifetime.signal.aborted) return;
-      addTag({ ...tagFromSuggestion(tag, parents), category: "character" }, revision === searchRevision);
-      toast(`“${tag.mainName}” is in your bio draft.`);
+      addTag({ ...tagFromSuggestion(tag, parentLabels?.map(({ name }) => name)), parentLabels, category: "character" }, revision === searchRevision);
+      toast(t("“{name}” is in your bio draft.", { name: tagLabel(tag.mainName, tag.zhName) }));
     } catch (error) {
-      toast(error instanceof Error ? error.message : "The character couldn’t be added. Try again.", true);
+      toast(error instanceof Error ? error.message : t("The character couldn’t be added. Try again."), true);
     } finally {
       pendingTagAction = null;
       updateTagSearch();
@@ -371,9 +385,9 @@ export const editorPage: Page = (context) => {
     try {
       await answer(api.fandoms.request({ name }));
       if (revision === searchRevision) fandomRequested = true;
-      else toast("Fandom request submitted.");
+      else toast(t("Fandom request submitted."));
     } catch (error) {
-      toast(error instanceof Error ? error.message : "The request couldn’t be sent. Try again.", true);
+      toast(error instanceof Error ? error.message : t("The request couldn’t be sent. Try again."), true);
     } finally {
       pendingTagAction = null;
       updateTagSearch();
@@ -382,13 +396,13 @@ export const editorPage: Page = (context) => {
 
   function showTabName(tab: HTMLButtonElement, name: string) {
     tab.querySelector(".bio-tab-name")!.textContent = name;
-    tab.title = `${name} · Double-click to rename`;
+    tab.title = t("{name} · Double-click to rename", { name });
   }
 
   function render(focusId?: string, selectedTab?: HTMLButtonElement) {
     if (!draft || lifetime.signal.aborted) return;
     previewColor = undefined;
-    document.title = "My bios · Fandom Friends";
+    document.title = t("My bios · Fandom Friends");
     const view = editorView(state());
     if (selectedTab) {
       // Keep the clicked tab and its label mounted so the second click can land on the same element.
@@ -422,6 +436,32 @@ export const editorPage: Page = (context) => {
     if (focusId) root.querySelector<HTMLElement>(`[id="${CSS.escape(focusId)}"]`)?.focus({ preventScroll: true });
   }
 
+  context.onLanguageChange(() => {
+    contacts.refreshLanguage();
+    exports.refreshLanguage();
+    toastRegion.replaceChildren();
+    if (!draft) return drawLoadState();
+    const boundaries = root.querySelector<HTMLTextAreaElement>("#bio-boundaries")?.value;
+    const handle = root.querySelector<HTMLInputElement>("#public-handle")?.value;
+    const colorOpen = root.querySelector("#card-color-toggle")?.getAttribute("aria-expanded") === "true";
+    const color = root.querySelector<HTMLInputElement>("#card-color-input")?.value;
+    nameInput?.blur();
+    render();
+    const boundaryInput = root.querySelector<HTMLTextAreaElement>("#bio-boundaries");
+    if (boundaryInput && boundaries !== undefined) boundaryInput.value = boundaries;
+    const newHandle = root.querySelector<HTMLInputElement>("#public-handle");
+    if (newHandle && handle !== undefined) newHandle.value = handle;
+    if (colorOpen) {
+      setCardColorOpen(true);
+      const input = root.querySelector<HTMLInputElement>("#card-color-input");
+      if (input && color !== undefined) {
+        input.value = color;
+        const normalized = normalizeColor(color);
+        if (normalized) previewCardColor(normalized);
+      }
+    }
+  });
+
   function selectBio(tab: HTMLButtonElement) {
     if (tab.getAttribute("aria-pressed") === "true") return true;
     const bio = bios.find((item) => item.id === tab.dataset.id);
@@ -441,7 +481,7 @@ export const editorPage: Page = (context) => {
     const editing = draft;
     const input = h("input", {
       className: `${tab.className} bio-tab-rename`, type: "text", value: editing.name,
-      maxLength: maxBioNameLength, ariaLabel: "Private bio name",
+      maxLength: maxBioNameLength, ariaLabel: t("Private bio name"),
     });
     nameInput = input;
 
@@ -470,8 +510,8 @@ export const editorPage: Page = (context) => {
       } else if (event.key === "Enter") {
         event.preventDefault();
         const name = input.value.trim();
-        if (!name) input.setCustomValidity("Enter a bio name.");
-        else if (name.length > maxBioNameLength) input.setCustomValidity(`Use at most ${maxBioNameLength} characters.`);
+        if (!name) input.setCustomValidity(t("Enter a bio name."));
+        else if (name.length > maxBioNameLength) input.setCustomValidity(t("Use at most {count} characters.", { count: maxBioNameLength }));
         if (input.reportValidity()) finish(true, true);
       }
     });
@@ -484,7 +524,7 @@ export const editorPage: Page = (context) => {
     if (!draft) return;
     const view = editorView(state());
     root.querySelector("#card-preview")!.innerHTML = view.preview;
-    root.querySelector("#save-status")!.textContent = dirty ? "Unsaved changes" : "";
+    root.querySelector("#save-status")!.textContent = dirty ? t("Unsaved changes") : "";
     root.querySelector("#note-count")!.textContent = String(draft.note.length);
     if (tagsChanged) {
       root.querySelector("#editor-tags")!.innerHTML = view.tags;
@@ -493,7 +533,7 @@ export const editorPage: Page = (context) => {
       if (focusSearch) searchInput().focus({ preventScroll: true });
     }
     const publish = root.querySelector<HTMLButtonElement>('[data-action="publish"]');
-    if (publish) publish.textContent = publication?.item === draft.id ? "Save public changes" : "Save & display this bio";
+    if (publish) publish.textContent = publication?.item === draft.id ? t("Save public changes") : t("Save & display this bio");
   }
 
   function previewCardColor(color?: string) {
@@ -503,7 +543,7 @@ export const editorPage: Page = (context) => {
     const swatchColor = color ?? paletteColor(effectiveLook(draft, catalog).palette);
     const toggle = root.querySelector<HTMLButtonElement>("#card-color-toggle");
     toggle?.querySelector<HTMLElement>(".card-color-sample")?.style.setProperty("--swatch-color", swatchColor);
-    toggle?.setAttribute("aria-label", `Color, ${swatchColor}`);
+    toggle?.setAttribute("aria-label", t("Color, {color}", { color: swatchColor }));
     preview.innerHTML = renderEditorPreview(draft, catalog, user.handle, publication, color);
   }
 
@@ -550,12 +590,13 @@ export const editorPage: Page = (context) => {
     if (!active) return;
     const searchCatalog = async (text: string, source: PictureSource) =>
       (await answer(api.fandoms.pictures.search({ text, source }))).pictures;
+    const name = tagLabel(tag.name, tag.zhName);
     const selected = await chooseTagPicture({
-      name: tag.name,
+      name,
       query: tag.name.replace(/\s+\([^()]+\)$/u, ""),
       signal: lifetime.signal,
       search: canChooseTagArtwork(tag.id) ? searchCatalog : undefined,
-      upload: createTagUpload(tag, () => active, () => { dirty = true; updateEditor(); }),
+      upload: createTagUpload({ id: tag.id, name }, () => active, () => { dirty = true; updateEditor(); }),
       startOnUpload: active.pictures.some(picture => picture.tag === tag.id),
     });
     if (draft !== active || lifetime.signal.aborted) return;
@@ -569,15 +610,15 @@ export const editorPage: Page = (context) => {
 
   /** Keep the original explicit Save workflow; API calls happen only after Save or Publish. */
   async function save(asNew = false): Promise<Bio> {
-    if (!draft) throw new Error("Choose a bio first.");
-    if (!draft.name.trim() || !draft.displayName.trim()) throw new Error("Give your bio a saved name and a display name first.");
-    if (draft.name.length > maxBioNameLength || draft.displayName.length > 60 || draft.note.length > 280) throw new Error("Check the length of your bio fields.");
-    if (draft.boundaries.length > 10 || draft.boundaries.some(label => label.length > 64)) throw new Error("Use up to ten Do Not Interact tags, with at most 64 characters each.");
+    if (!draft) throw new Error(t("Choose a bio first."));
+    if (!draft.name.trim() || !draft.displayName.trim()) throw new Error(t("Give your bio a saved name and a display name first."));
+    if (draft.name.length > maxBioNameLength || draft.displayName.length > 60 || draft.note.length > 280) throw new Error(t("Check the length of your bio fields."));
+    if (draft.boundaries.length > 10 || draft.boundaries.some(label => label.length > 64)) throw new Error(t("Use up to ten Do Not Interact tags, with at most 64 characters each."));
     const input = { ...draft, tagIds: [...draft.tagIds], starredTagIds: [...draft.starredTagIds], artwork: new Map(draft.artwork), boundaries: [...draft.boundaries], pictures: draft.pictures.map(picture => ({ ...picture })) };
     // The alpha's Drafting concept requires unique saved names. A copy keeps a distinct private name.
     if (asNew && !pendingSaveID && bios.some((bio) => bio.name === input.name)) {
       let number = 1;
-      do { const suffix = number === 1 ? " (copy)" : ` (copy ${number})`; input.name = `${draft.name.slice(0, maxBioNameLength - suffix.length)}${suffix}`; number += 1; }
+      do { const suffix = number === 1 ? t(" (copy)") : t(" (copy {number})", { number }); input.name = `${draft.name.slice(0, maxBioNameLength - suffix.length)}${suffix}`; number += 1; }
       while (bios.some((bio) => bio.name === input.name));
     }
     let id = pendingSaveID ?? (asNew ? null : input.id);
@@ -669,7 +710,7 @@ export const editorPage: Page = (context) => {
       const { tags } = await answer(api.tags.suggest({ text: id, limit: tagSuggestionLimit }));
       if (lifetime.signal.aborted) return;
       const match = tags.find((tag) => tag.name === id && tag.mainName === id && !isSourcedFandom(tag.main) && !isSourcedCharacter(tag.main));
-      if (!match) throw new Error(`The tag “${id}” couldn’t be found. Try searching by name.`);
+      if (!match) throw new Error(t("The tag “{name}” couldn’t be found. Try searching by name.", { name: id }));
       addTag(tagFromSuggestion(match), revision === searchRevision);
       return;
     }
@@ -720,28 +761,28 @@ export const editorPage: Page = (context) => {
       dirty = true; const focused = (document.activeElement as HTMLElement | null)?.id; render(focused); return;
     }
     if (name === "save" || name === "save-as-new") {
-      await save(name === "save-as-new"); render(); toast("Bio saved.", false, 3000); return;
+      await save(name === "save-as-new"); render(); toast(t("Bio saved."), false, 3000); return;
     }
     if (name === "publish") {
       if (dirty || !draft.id) await save();
       if (publication?.item !== draft!.id) await answer(api.sharing.display({ bio: draft!.id as BioID }));
-      await refreshSharing(); render(); toast("Your bio is public at your link."); return;
+      await refreshSharing(); render(); toast(t("Your bio is public at your link.")); return;
     }
     if (name === "unpublish") {
-      if (!window.confirm("Unpublish your public bio? Your saved bios will stay private, and discovery will turn off.")) return;
-      await answer(api.sharing.hide({})); publication = null; render(); toast("Your bio is now private."); return;
+      if (!window.confirm(t("Unpublish your public bio? Your saved bios will stay private, and discovery will turn off."))) return;
+      await answer(api.sharing.hide({})); publication = null; render(); toast(t("Your bio is now private.")); return;
     }
     if (name === "delete-bio") {
-      if (!draft.id || !window.confirm(`Delete “${draft.name}”?${publication?.item === draft.id ? " This also removes your public card and discovery listing." : ""} This cannot be undone.`)) return;
+      if (!draft.id || !window.confirm(t("Delete “{name}”?{publicEffect} This cannot be undone.", { name: draft.name, publicEffect: publication?.item === draft.id ? t(" This also removes your public card and discovery listing.") : "" }))) return;
       await answer(api.bios.discard({ bio: draft.id as BioID }));
       if (publication?.item === draft.id) publication = null;
       bios = bios.filter((bio) => bio.id !== draft!.id);
-      draft = bios.length ? fromBio(bios[0]!) : newDraft(); dirty = false; resetTagSearch(); render(); toast("Bio deleted."); return;
+      draft = bios.length ? fromBio(bios[0]!) : newDraft(); dirty = false; resetTagSearch(); render(); toast(t("Bio deleted.")); return;
     }
     if (name === "copy-link") {
       const link = `${location.origin}/u/${user.handle}`;
-      try { await navigator.clipboard.writeText(link); toast("Public link copied."); }
-      catch { toast(`Your public link: ${link}`); }
+      try { await navigator.clipboard.writeText(link); toast(t("Public link copied.")); }
+      catch { toast(t("Your public link: {link}", { link })); }
     }
   }
 
@@ -755,9 +796,10 @@ export const editorPage: Page = (context) => {
     catch (error) {
       if (draft) render();
       else {
-        root.innerHTML = '<div class="page editor-page empty-state"><h1>We couldn’t load this page.</h1><p>Please try again.</p><button class="button primary" data-action="retry">Try again</button></div>';
+        loadFailed = true;
+        drawLoadState();
       }
-      toast(error instanceof Error ? error.message : "Please try again.", true);
+      toast(error instanceof Error ? error.message : t("Please try again."), true);
     }
     finally { busy = false; root.inert = false; root.removeAttribute("aria-busy"); }
   }
@@ -869,7 +911,7 @@ export const editorPage: Page = (context) => {
         input.setAttribute("aria-invalid", "true");
         const error = form.querySelector<HTMLElement>("#card-color-error")!;
         error.hidden = false;
-        error.textContent = "Enter a valid HEX, RGB, or HSL color.";
+        error.textContent = t("Enter a valid HEX, RGB, or HSL color.");
         input.focus();
       }
       return;
@@ -878,7 +920,7 @@ export const editorPage: Page = (context) => {
     event.preventDefault();
     void run(async () => {
       await answer(api.sharing.claim({ handle: String(new FormData(form).get("handle") ?? "") }));
-      await refreshSharing(); render(); toast("Your public handle is reserved.");
+      await refreshSharing(); render(); toast(t("Your public handle is reserved."));
     });
   });
 
@@ -889,7 +931,7 @@ export const editorPage: Page = (context) => {
     void run(async () => {
       try {
         if (requested) await answer(api.sharing.open({})); else await answer(api.sharing.close({}));
-        await refreshSharing(); render(); toast(requested ? "You’re open to new friends." : "Discovery is off. Your public link still works.");
+        await refreshSharing(); render(); toast(requested ? t("You’re open to new friends.") : t("Discovery is off. Your public link still works."));
       } catch (error) { input.checked = !requested; throw error; }
     });
   });

@@ -12,6 +12,8 @@
  */
 import { createHttpClient } from "@mit-sdg/sync-engine-http/client";
 import type { FandomFriendsHttp } from "../../generated/wire.ts";
+import { getLanguage, t } from "./i18n.ts";
+import { zhErrors } from "./zh-errors.ts";
 
 export const api = createHttpClient<FandomFriendsHttp>({ baseUrl: "/api" });
 
@@ -34,11 +36,12 @@ export function codeOf(refusal: { error: unknown }): string | undefined {
 
 /** A sentence a person can read for any refusal. */
 export function reason(refusal: { error: unknown }): string {
-  const { error, detail } = refusal as Refusal;
-  if (detail) return detail;
-  if (error === "NETWORK_ERROR") return "The server could not be reached. Check your connection and try again.";
-  if (error === "UNAUTHORIZED") return "Your session has ended. Sign in again.";
-  return "That did not work. Try again.";
+  const { code, error, detail } = refusal as Refusal;
+  if (getLanguage() === "zh-Hans" && code && Object.hasOwn(zhErrors, code)) return zhErrors[code]!;
+  if (detail) return t(detail);
+  if (error === "NETWORK_ERROR") return t("The server could not be reached. Check your connection and try again.");
+  if (error === "UNAUTHORIZED") return t("Your session has ended. Sign in again.");
+  return t("That did not work. Try again.");
 }
 
 type Output<Call extends (...input: never[]) => Promise<object>> = Exclude<Awaited<ReturnType<Call>>, { error: unknown }>;

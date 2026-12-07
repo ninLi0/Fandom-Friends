@@ -407,7 +407,7 @@ describe("loading a vocabulary into the concepts", () => {
     ]);
     const tagCalled = await tagFinder(vocabulary);
     expect(["Frieren", "Sousou no Frieren", "Fern"].map(tagCalled)).toEqual([frieren, sousou, fern]);
-    expect(await Tagging._get({ tag: fern })).toEqual([{ name: "Fern" }]);
+    expect(await Tagging._get({ tag: fern })).toEqual([{ name: "Fern", zhName: null }]);
 
     // The new names and places attach to those same tags.
     expect(await Synonymizing._canonical({ item: sousou })).toEqual({ canonical: frieren });

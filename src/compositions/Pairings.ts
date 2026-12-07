@@ -21,14 +21,16 @@ const addInput = validator(
 
 const suggestOutput = validator(
   (value) => hasOnly(value, ["candidates"]) && Array.isArray(value.candidates) &&
-    value.candidates.every((candidate) => record(candidate) && hasOnly(candidate, ["name", "characters"]) &&
+    value.candidates.every((candidate) => record(candidate) && hasOnly(candidate, ["name", "characters"], ["zhName"]) &&
+      (candidate.zhName === undefined || typeof candidate.zhName === "string") &&
       typeof candidate.name === "string" && twoNames(candidate.characters)),
   "response must contain the suggested pairings",
 );
 
 const addOutput = validator(
   (value) => hasOnly(value, ["tag"]) && record(value.tag) &&
-    hasOnly(value.tag, ["tag", "name", "main", "mainName"]) &&
+    hasOnly(value.tag, ["tag", "name", "main", "mainName", "zhName"]) &&
+    (value.tag.zhName === null || typeof value.tag.zhName === "string") &&
     typeof value.tag.tag === "string" && typeof value.tag.name === "string" &&
     value.tag.tag === value.tag.main && value.tag.name === value.tag.mainName,
   "response must contain the shared pairing tag",
@@ -49,12 +51,12 @@ const MatchesCharacterFandom = view(
 /** Both parents are existing character tags, with the recorded placement for curated characters. */
 const PairingParents = view(
   "the pairing and parents for (characters)",
-  ({ characters }, { name, first, second, aliases }, { names, curatedNames, matches, firstFandom, secondFandom }) =>
+  ({ characters }, { name, zhName, first, second, aliases }, { names, curatedNames, matches, firstFandom, secondFandom }) =>
     where(
       compute(computations.pairingLookupNames, { characters }, { names, curatedNames }),
       Tagging._characters({ names, curatedNames }).is({ matches }),
       compute(computations.pairingDetails, { characters, matches }, {
-        found: true, name, aliases, first, second, firstFandom, secondFandom,
+        found: true, name, zhName, aliases, first, second, firstFandom, secondFandom,
       }),
       MatchesCharacterFandom({ tag: first, expected: firstFandom }),
       MatchesCharacterFandom({ tag: second, expected: secondFandom }),
@@ -89,7 +91,7 @@ const Suggest = endpoint(
 
 const Add = endpoint(
   "/pairings/add",
-  ({ session, characters, name, aliases, first, second, existing, source, proposed, parents, tag, savedName }) =>
+  ({ session, characters, name, zhName, aliases, first, second, existing, source, proposed, parents, tag, savedName }) =>
     receive({ session, characters })
       .where(PairingParents({ characters }))
       .then(Sessioning.use({ session }).responds({}))
@@ -102,18 +104,19 @@ const Add = endpoint(
       .then(Grouping.ensureParents({ item: proposed, parents }).responds({}))
       .then(
         where(
-          PairingParents({ characters }).is({ name, first, second }),
+          PairingParents({ characters }).is({ name, zhName, first, second }),
           StoredPairing({ name, first, second }).is({ tag: existing }),
         )
-          .then(respond({ tag: { tag: existing, name, main: existing, mainName: name } }))
+          .then(Tagging.setChineseLabel({ tag: existing, zhName }).responds({ tag, name: savedName, zhName }))
+          .then(respond({ tag: { tag, name: savedName, zhName, main: tag, mainName: savedName } }))
           .named("reuse-pairing"),
         where(
-          PairingParents({ characters }).is({ name, aliases, first, second }),
+          PairingParents({ characters }).is({ name, zhName, aliases, first, second }),
           no(StoredPairing({ name, first, second })),
           compute(computations.pairingTagSource, { first, second, existing: null }, { source }),
         )
-          .then(Tagging.defineSourced({ source, name, aliases, qualifier: "Pairing" }).responds({ tag, name: savedName }))
-          .then(respond({ tag: { tag, name: savedName, main: tag, mainName: savedName } }))
+          .then(Tagging.defineSourced({ source, name, zhName, aliases, qualifier: "Pairing" }).responds({ tag, name: savedName, zhName }))
+          .then(respond({ tag: { tag, name: savedName, zhName, main: tag, mainName: savedName } }))
           .named("create-pairing"),
       ),
   { input: { required: ["session", "characters"] }, validators: { input: addInput, output: addOutput } },

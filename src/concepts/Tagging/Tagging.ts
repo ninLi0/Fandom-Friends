@@ -22,6 +22,8 @@ export function sourcedTagId(source: string): Tag {
 interface TagDocument {
   _id: Tag;
   name: string;
+  zhName?: string;
+  zhNameKey?: string;
   aliases?: string[];
   importedName?: string;
   /** What tells a sourced tag apart from others of the same name, such as "2023 anime". */
@@ -35,6 +37,7 @@ interface TagDocument {
 interface SourcedDefinition {
   source: string;
   name: string;
+  zhName?: string | null;
   aliases: string[];
   qualifier: string;
   picture?: CatalogPicture | null;
@@ -116,6 +119,7 @@ export class TaggingConcept<Item extends string = string> {
       this.tags.createIndex({ importedName: 1 }, { unique: true, sparse: true }),
       this.tags.createIndex({ name: 1 }),
       this.tags.createIndex({ characterNames: 1 }, { sparse: true }),
+      this.tags.createIndex({ zhNameKey: 1 }, { sparse: true }),
     ]).catch((error: unknown) => {
       this.indexes = undefined;
       throw error;
@@ -130,21 +134,38 @@ export class TaggingConcept<Item extends string = string> {
     return { tag };
   }
 
-  async #keepPicture(saved: TagDocument, picture?: CatalogPicture | null) {
-    if (!picture || (saved.picture?.url === picture.url && saved.picture.credit === picture.credit &&
-      saved.picture.sourceUrl === picture.sourceUrl && saved.picture.license === picture.license)) return saved;
+  async setChineseLabel({ tag, zhName }: { tag: Tag; zhName: string | null }) {
+    const update = zhName ? { $set: { zhName, zhNameKey: normalizeCharacterName(zhName) } }
+      : { $unset: { zhName: "" as const, zhNameKey: "" as const } };
+    const updated = await this.tags.findOneAndUpdate({ _id: tag }, update, { returnDocument: "after", projection: { name: 1, zhName: 1 } });
+    if (!updated) throw new TagNotFound(NOT_FOUND);
+    return { tag, name: updated.name, zhName: updated.zhName ?? null };
+  }
+
+  async #refreshSourced(saved: TagDocument, zhName?: string | null, picture?: CatalogPicture | null) {
+    const fields: Partial<Pick<TagDocument, "zhName" | "zhNameKey" | "picture">> = {};
+    if (zhName && saved.zhName !== zhName) {
+      fields.zhName = zhName;
+      fields.zhNameKey = normalizeCharacterName(zhName);
+    }
+    if (picture && (saved.picture?.url !== picture.url || saved.picture.credit !== picture.credit ||
+      saved.picture.sourceUrl !== picture.sourceUrl || saved.picture.license !== picture.license)) fields.picture = picture;
+    const clearLabel = zhName === null && saved.zhName !== undefined;
+    if (!Object.keys(fields).length && !clearLabel) return saved;
     const updated = await this.tags.findOneAndUpdate(
-      { _id: saved._id }, { $set: { picture } }, { returnDocument: "after" },
+      { _id: saved._id },
+      { $set: fields, ...(clearLabel ? { $unset: { zhName: "", zhNameKey: "" } } : {}) },
+      { returnDocument: "after" },
     );
     if (!updated) throw new TagNotFound(NOT_FOUND);
     return updated;
   }
 
   /** A catalog record and the other names people search for fit in a single atomic insert. */
-  async #storeSourced({ source, name, aliases, qualifier, picture, character }: SourcedDefinition) {
+  async #storeSourced({ source, name, zhName, aliases, qualifier, picture, character }: SourcedDefinition) {
     const tag = sourcedTagId(source);
     const existing = await this.tags.findOne({ _id: tag });
-    if (existing) return this.#keepPicture(existing, picture);
+    if (existing) return this.#refreshSourced(existing, zhName, picture);
     await this.#ready();
 
     const withSuffix = (label: string) => {
@@ -154,12 +175,16 @@ export class TaggingConcept<Item extends string = string> {
     const distinctNames = new Set([name, qualifier ? withSuffix(qualifier) : name, withSuffix(source)]);
     for (const displayName of distinctNames) {
       const taken = await this.tags.findOne({ name: { $regex: `^${escapeRegex(displayName)}$`, $options: "i" } });
-      if (taken?._id === tag) return this.#keepPicture(taken, picture);
+      if (taken?._id === tag) return this.#refreshSourced(taken, zhName, picture);
       if (taken) continue;
 
       const otherNames = displayName === name ? aliases : [...new Set([name, ...aliases])];
       const importedName = displayName.normalize("NFKC").toLowerCase();
       const fields: Omit<TagDocument, "_id"> = { name: displayName, aliases: otherNames, importedName };
+      if (zhName) {
+        fields.zhName = zhName;
+        fields.zhNameKey = normalizeCharacterName(zhName);
+      }
       if (qualifier.trim()) fields.qualifier = qualifier.trim();
       if (picture) fields.picture = picture;
       if (character) {
@@ -173,11 +198,11 @@ export class TaggingConcept<Item extends string = string> {
           { $setOnInsert: fields },
           { upsert: true, returnDocument: "after" },
         );
-        if (saved) return this.#keepPicture(saved, picture);
+        if (saved) return this.#refreshSourced(saved, zhName, picture);
       } catch (error) {
         if (!isDuplicateKey(error)) throw error;
         const saved = await this.tags.findOne({ _id: tag });
-        if (saved) return this.#keepPicture(saved, picture);
+        if (saved) return this.#refreshSourced(saved, zhName, picture);
       }
     }
     throw new Error("The imported tag could not be saved with a distinct name.");
@@ -185,7 +210,7 @@ export class TaggingConcept<Item extends string = string> {
 
   async defineSourced(definition: Omit<SourcedDefinition, "character">) {
     const saved = await this.#storeSourced(definition);
-    return { tag: saved._id, name: saved.name, picture: saved.picture ?? null };
+    return { tag: saved._id, name: saved.name, zhName: saved.zhName ?? null, picture: saved.picture ?? null };
   }
 
   /**
@@ -209,7 +234,7 @@ export class TaggingConcept<Item extends string = string> {
       { _id: tag, characterNames: { $exists: true } }, { $unset: { pending: "" } }, { returnDocument: "after" },
     );
     if (!saved) throw new TagNotFound(NOT_FOUND);
-    return { tag, name: saved.name, parent: saved.characterParent ?? null };
+    return { tag, name: saved.name, zhName: saved.zhName ?? null, parent: saved.characterParent ?? null };
   }
 
   /** Reads actual stored names in one call when loading the starter vocabulary. */
@@ -230,14 +255,15 @@ export class TaggingConcept<Item extends string = string> {
   /** Every visible tag for the people who look after the list. There are a few thousand at most. */
   async _catalog(_: Record<string, never>) {
     const [tags, counts] = await Promise.all([
-      this.tags.find(active, { projection: { name: 1, aliases: 1, qualifier: 1 } }).sort({ _id: 1 }).toArray(),
+      this.tags.find(active, { projection: { name: 1, zhName: 1, aliases: 1, qualifier: 1 } }).sort({ _id: 1 }).toArray(),
       this.added.aggregate<{ _id: Tag; uses: number }>([{ $group: { _id: "$tag", uses: { $sum: 1 } } }]).toArray(),
     ]);
     const uses = new Map(counts.map(({ _id, uses }) => [_id, uses]));
     return {
-      tags: tags.map(({ _id, name, aliases = [], qualifier }) => ({
+      tags: tags.map(({ _id, name, zhName, aliases = [], qualifier }) => ({
         tag: _id,
         name,
+        ...(zhName ? { zhName } : {}),
         aliases,
         source: _id.startsWith("source:") ? _id.slice("source:".length) : null,
         qualifier: qualifier ?? null,
@@ -257,13 +283,16 @@ export class TaggingConcept<Item extends string = string> {
     const rows = await this.tags.find(
       { ...active, $or: [
         { characterNames: { $in: names } },
+        { zhNameKey: { $in: names }, characterNames: { $exists: true } },
         { name: { $in: curatedNames }, _id: { $not: /^source:/u } },
       ] },
-      { projection: { name: 1, aliases: 1, characterNames: 1 } },
+      { projection: { name: 1, zhName: 1, aliases: 1, characterNames: 1 } },
     ).sort({ _id: 1 }).toArray();
-    return { matches: rows.map(({ _id, name, aliases = [], characterNames }) => ({
-      tag: _id, name, aliases: characterNames ? pairingAliases(name, aliases) : aliases,
-    })) };
+    const matches = rows.map(({ _id, name, zhName, aliases = [], characterNames }) => {
+      const searchable = zhName && !aliases.includes(zhName) ? [...aliases, zhName] : aliases;
+      return { tag: _id, name, ...(zhName ? { zhName } : {}), aliases: characterNames ? pairingAliases(name, searchable) : searchable };
+    });
+    return { matches };
   }
 
   /** Another visible tag whose name is `name`, ignoring case. */
@@ -394,9 +423,11 @@ export class TaggingConcept<Item extends string = string> {
   async _suggest({ text, limit }: { text: string; limit?: number | null }): Promise<Array<{ tag: Tag; name: string }>> {
     const escaped = escapeRegex(text);
     const matches = { $regex: escaped, $options: "i" };
+    // Browsing the whole list still yields its canonical names and aliases once each.
+    const translated = text ? { $cond: [{ $gt: ["$zhName", null] }, ["$zhName"], []] } : [];
     const names = [
-      { $match: { ...active, $or: [{ name: matches }, { aliases: matches }] } },
-      { $project: { name: { $concatArrays: [["$name"], { $ifNull: ["$aliases", []] }] } } },
+      { $match: { ...active, $or: [{ name: matches }, { aliases: matches }, { zhName: matches }] } },
+      { $project: { name: { $setUnion: [["$name"], { $ifNull: ["$aliases", []] }, translated] } } },
       { $unwind: "$name" },
       { $match: { name: matches } },
     ];
@@ -415,12 +446,12 @@ export class TaggingConcept<Item extends string = string> {
       { $project: { name: "$best.name" } },
     ], { collation: { locale: "en", strength: 2 } }).toArray();
     return withCloseNames(text, limit, found.map(({ _id, name }) => ({ tag: _id, name })), (answered) =>
-      this.tags.find({ ...active, _id: { $nin: answered } }, { projection: { name: 1, aliases: 1 } }).toArray());
+      this.tags.find({ ...active, _id: { $nin: answered } }, { projection: { name: 1, zhName: 1, aliases: 1 } }).toArray());
   }
 
-  async _get({ tag }: { tag: Tag }): Promise<Array<{ name: string }>> {
+  async _get({ tag }: { tag: Tag }) {
     const found = await this.tags.findOne({ _id: tag, ...active });
-    return found === null ? [] : [{ name: found.name }];
+    return found === null ? [] : [{ name: found.name, zhName: found.zhName ?? null }];
   }
 
   async _picture({ tag }: { tag: Tag }): Promise<Array<{ picture: CatalogPicture }>> {
@@ -452,9 +483,10 @@ export class TaggingConcept<Item extends string = string> {
     const { attachments, tags } = await this.#attachedTags(item);
     const choices = new Map(attachments.map((attachment) => [attachment.tag, attachment]));
     return tags
-      .map(({ _id, name, picture }) => ({
+      .map(({ _id, name, zhName, picture }) => ({
         tag: _id,
         name,
+        zhName: zhName ?? null,
         picture: picture ?? null,
         favorite: (choices.get(_id)?.favorite ?? choices.get(_id)?.starred ?? false) === true,
         artwork: choices.get(_id)?.artwork ?? null,

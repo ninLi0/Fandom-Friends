@@ -5,6 +5,7 @@ import { renderCard } from "../src/web/mvp-card.ts";
 import { personalPicture } from "../src/web/personal-picture.ts";
 import { maxBioPictures } from "../src/pictures.ts";
 import { renderCardPictures } from "../src/web/card-pictures.ts";
+import { getLanguage, setLanguage } from "../src/web/i18n.ts";
 
 const catalog: Pick<Catalog, "tags"> = { tags: [
   { id: "pair", name: "Fern × Stark", category: "pairing", parents: [], aliases: [] },
@@ -14,6 +15,33 @@ const catalog: Pick<Catalog, "tags"> = { tags: [
 ] };
 
 describe("bio text export", () => {
+  test("switching languages uses each selected tag's own label on the card and in copied text", () => {
+    const tags: Catalog["tags"] = [
+      { id: "series", name: "Frieren", zhName: "葬送的芙莉莲", category: "fandom", parents: [], aliases: [] },
+      { id: "elf", name: "Frieren (character)", zhName: "芙莉莲", category: "character", parents: [], aliases: [] },
+      { id: "other", name: "Frieren", category: "interest", parents: [], aliases: [] },
+    ];
+    const source = { tags, templates: [], fonts: [], palettes: [] };
+    const bio = { displayName: "Frieren", note: "Favorite characters", tagIds: ["series", "elf", "other"], starredTagIds: ["elf"],
+      look: { template: "poster", layout: "poster", font: "Sans", palette: "Ocean" } };
+    const previous = getLanguage();
+    try {
+      setLanguage("zh-Hans");
+      const markup = renderCard(bio, source);
+      expect(markup).toContain('>葬送的芙莉莲</span>');
+      expect(markup).toContain('>芙莉莲</span>');
+      const sections = cardAsText(bio, source).split("\n\n");
+      expect(sections.slice(0, 2)).toEqual(["Frieren", "Favorite characters"]);
+      expect(sections.some(section => section.endsWith("：★ 芙莉莲"))).toBe(true);
+      expect(sections.some(section => section.endsWith("：Frieren"))).toBe(true);
+      setLanguage("en");
+      expect(cardAsText(bio, source)).toContain("Favorite characters: ★ Frieren");
+      expect(bio.tagIds).toEqual(["series", "elf", "other"]);
+    } finally {
+      setLanguage(previous);
+    }
+  });
+
   test("includes current introduction and selected tags in card order, with starred emphasis", () => {
     const text = cardAsText({ displayName: "Maya", note: "Hello!\nLet’s draw together.", tagIds: ["art", "pair", "fandom"], starredTagIds: ["pair"] }, catalog);
     expect(text).toBe("Maya\n\nHello!\nLet’s draw together.\n\nMy fandoms: 葬送のフリーレン\n\nPairings I love: ★ Fern × Stark\n\nLet’s connect over: Sketch swaps\n\n★ = starred favorite");

@@ -37,7 +37,7 @@ describe("favorite tag placements", () => {
     ] as const) {
       await concept.add({ item, tag });
       if (Object.keys(stored).length) await placements.updateOne({ item, tag }, { $set: stored });
-      expect(await tagging()._cardTagsOf({ item })).toEqual([{ tag, name: "Frieren", picture: null, favorite: expected, artwork: null }]);
+      expect(await tagging()._cardTagsOf({ item })).toEqual([{ tag, name: "Frieren", zhName: null, picture: null, favorite: expected, artwork: null }]);
     }
 
     await concept.setFavorite({ item: "legacy", tag, favorite: false });
@@ -93,7 +93,7 @@ describe("favorite tag placements", () => {
     await concept.clearItems({ items: ["first", "second", "missing"] });
     await concept.clearItems({ items: ["first"] });
     expect(await concept._itemsWith({ tag })).toEqual([{ item: "retained" }]);
-    expect(await concept._get({ tag })).toEqual([{ name: "Frieren" }]);
+    expect(await concept._get({ tag })).toEqual([{ name: "Frieren", zhName: null }]);
     expect((await concept._cardTagsOf({ item: "retained" }))[0]?.favorite).toBe(true);
   });
 });
@@ -127,7 +127,7 @@ describe("Tagging principle", () => {
     await concept.add({ item: "bob-bio", tag });
 
     expect(await concept.rename({ tag, name: "Sousou no Frieren" })).toEqual({ tag });
-    expect(await concept._get({ tag })).toEqual([{ name: "Sousou no Frieren" }]);
+    expect(await concept._get({ tag })).toEqual([{ name: "Sousou no Frieren", zhName: null }]);
     expect(await concept._tagsOf({ item: "bob-bio" })).toEqual([{ tag, name: "Sousou no Frieren" }]);
 
     expect(await concept.retire({ tag })).toEqual({ tag });
@@ -151,7 +151,7 @@ describe("Tagging refusals", () => {
 
     const { tag } = await concept.define({ name: "x".repeat(64) });
     expect(await refusal(() => concept.rename({ tag, name: " " }))).toBeInstanceOf(InvalidTagName);
-    expect(await concept._get({ tag })).toEqual([{ name: "x".repeat(64) }]);
+    expect(await concept._get({ tag })).toEqual([{ name: "x".repeat(64), zhName: null }]);
   });
 
   test("an unknown tag is refused by rename, retire, and add; an unknown tag is checked before the name", async () => {

@@ -42,7 +42,7 @@ export const OwnBio = view("(bio) is one of (user)'s saved bios", ({ user, bio }
  */
 export const Card = former(
   "the card of (bio)",
-  ({ bio }, { displayName, note, boundaries, pictureTag, pictureUrl, pictureCredit, tag, name, picture, favorite, artwork, broader, direct, broaderName, template, layout, font, palette }) =>
+  ({ bio }, { displayName, note, boundaries, pictureTag, pictureUrl, pictureCredit, tag, name, zhName, picture, favorite, artwork, broader, direct, broaderName, broaderZhName, template, layout, font, palette }) =>
     where(
       Describing._get({ item: bio }).is({ name: displayName, text: note }),
       Describing._boundaries({ item: bio }).is({ boundaries }),
@@ -54,15 +54,16 @@ export const Card = former(
       pictures: each(Illustrating._pictures({ item: bio }).is({ tag: pictureTag, url: pictureUrl, credit: pictureCredit }))
         .where(Tagging._cardTagsOf({ item: bio }).is({ tag: pictureTag, favorite: true }))
         .form({ tag: pictureTag, url: pictureUrl, credit: pictureCredit }),
-      tags: each(Tagging._cardTagsOf({ item: bio }).is({ tag, name, picture, favorite, artwork })).form({
+      tags: each(Tagging._cardTagsOf({ item: bio }).is({ tag, name, zhName, picture, favorite, artwork })).form({
         tag,
         name,
+        zhName,
         picture,
         favorite,
         artwork,
         under: each(Grouping._above({ item: tag }).is({ broader, direct }))
-          .where(Tagging._get({ tag: broader }).is({ name: broaderName }))
-          .form({ tag: broader, name: broaderName, direct }),
+          .where(Tagging._get({ tag: broader }).is({ name: broaderName, zhName: broaderZhName }))
+          .form({ tag: broader, name: broaderName, zhName: broaderZhName, direct }),
       }),
       look: form({ template, layout, font, palette }),
     }),

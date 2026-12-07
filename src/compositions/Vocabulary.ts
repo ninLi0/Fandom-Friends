@@ -14,13 +14,13 @@ const { Grouping, Synonymizing, Tagging, Templating } = concepts;
  * The tags whose name contains the text, each with the main tag it stands for.
  * For a main tag, `main` is the tag itself.
  */
-const MatchingTags = former("the tags matching (text) up to (limit)", ({ text, limit }, { tag, name, main, mainName }) =>
+const MatchingTags = former("the tags matching (text) up to (limit)", ({ text, limit }, { tag, name, main, mainName, zhName }) =>
   each(Tagging._suggest({ text, limit }).is({ tag, name }))
     .where(
       Synonymizing._canonical({ item: tag }).is({ canonical: main }),
-      Tagging._get({ tag: main }).is({ name: mainName }),
+      Tagging._get({ tag: main }).is({ name: mainName, zhName }),
     )
-    .form({ tag, name, main, mainName }),
+    .form({ tag, name, main, mainName, zhName }),
 );
 
 const SuggestTags = endpoint(
@@ -31,10 +31,10 @@ const SuggestTags = endpoint(
 
 const TagParents = former(
   "the direct parent tags of (tag)",
-  ({ tag }, { parent, name }) =>
+  ({ tag }, { parent, name, zhName }) =>
     each(Grouping._above({ item: tag }).is({ broader: parent, direct: true }))
-      .where(Tagging._get({ tag: parent }).is({ name }))
-      .form({ tag: parent, name }),
+      .where(Tagging._get({ tag: parent }).is({ name, zhName }))
+      .form({ tag: parent, name, zhName }),
 );
 
 const Details = endpoint(

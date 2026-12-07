@@ -17,8 +17,8 @@ export function record(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-export function hasOnly(value: Record<string, unknown>, keys: readonly string[]): boolean {
-  const actual = Object.keys(value);
+export function hasOnly(value: Record<string, unknown>, keys: readonly string[], optional: readonly string[] = []): boolean {
+  const actual = Object.keys(value).filter((key) => !optional.includes(key));
   return actual.length === keys.length && keys.every((key) => Object.hasOwn(value, key));
 }
 
@@ -98,18 +98,18 @@ export function validCard(value: unknown): boolean {
   const tagsValid = rows(
     value.tags,
     (tag) =>
-      hasOnly(tag, ["tag", "name", "picture", "favorite", "artwork", "under"]) &&
+      hasOnly(tag, ["tag", "name", "zhName", "picture", "favorite", "artwork", "under"]) &&
       isString(tag.tag) &&
-      isString(tag.name) &&
+      isString(tag.name) && nullable(tag.zhName, isString) &&
       nullable(tag.picture, isCatalogPicture) &&
       typeof tag.favorite === "boolean" &&
       nullable(tag.artwork, isCatalogArtwork) &&
       rows(
         tag.under,
         (broader) =>
-          hasOnly(broader, ["tag", "name", "direct"]) &&
+          hasOnly(broader, ["tag", "name", "zhName", "direct"]) &&
           isString(broader.tag) &&
-          isString(broader.name) &&
+          isString(broader.name) && nullable(broader.zhName, isString) &&
           typeof broader.direct === "boolean",
       ),
   );
@@ -307,9 +307,9 @@ export const tagsOutput = validator(
     rows(
       value.tags,
       (tag) =>
-        hasOnly(tag, ["tag", "name", "main", "mainName"]) &&
+        hasOnly(tag, ["tag", "name", "zhName", "main", "mainName"]) &&
         isString(tag.tag) &&
-        isString(tag.name) &&
+        isString(tag.name) && nullable(tag.zhName, isString) &&
         isString(tag.main) &&
         isString(tag.mainName),
     ),
@@ -323,7 +323,7 @@ export const tagDetailsInput = validator(
 
 export const tagDetailsOutput = validator(
   (value) => hasOnly(value, ["picture", "parents"]) && nullable(value.picture, isCatalogPicture) &&
-    rows(value.parents, (row) => hasOnly(row, ["tag", "name"]) && identity(row.tag) && isString(row.name)),
+    rows(value.parents, (row) => hasOnly(row, ["tag", "name", "zhName"]) && identity(row.tag) && isString(row.name) && nullable(row.zhName, isString)),
   "response must include the tag's picture and direct parents",
 );
 

@@ -112,6 +112,7 @@ async function readEntities(ids: string[], withSitelinks = false): Promise<Map<s
       ids: ids.slice(start, start + 50).join("|"),
       props: withSitelinks ? `${catalogProps}|sitelinks` : catalogProps,
       languages: catalogLanguages,
+      languagefallback: "1",
     });
     for (const [id, entity] of Object.entries((reply.entities ?? {}) as Record<string, Entity & { missing?: unknown }>)) {
       if (entity.missing !== undefined) continue;
@@ -228,7 +229,7 @@ for (const { title, pinned, games } of titles) {
     console.log("refused");
     continue;
   }
-  fandoms.push({ title, source: looked.source, name: looked.name, aliases: looked.aliases, qualifier: looked.qualifier, picture: looked.picture });
+  fandoms.push({ title, source: looked.source, name: looked.name, ...(looked.zhName ? { zhName: looked.zhName } : {}), aliases: looked.aliases, qualifier: looked.qualifier, picture: looked.picture });
 
   // Characters, from the work's own links first.
   const ordered: string[] = [];
@@ -269,7 +270,7 @@ for (const { title, pinned, games } of titles) {
       // A character in several fandoms gets an entry under each; only the same Wikidata item is joined.
       if (characterOwner.has(character.source)) elsewhere += 1;
       accepted.push({
-        character: { fandom: looked.source, source: character.source, name: character.name, aliases: character.aliases, qualifier: character.qualifier },
+        character: { fandom: looked.source, source: character.source, name: character.name, ...(character.zhName ? { zhName: character.zhName } : {}), aliases: character.aliases, qualifier: character.qualifier },
         links: Object.keys(entities.get(id)?.sitelinks ?? {}).length,
         position,
       });

@@ -35,8 +35,8 @@ export class FandomCataloging {
   async search({ text }: { text: string }) {
     const candidates = await this.catalog.search(text.trim());
     return {
-      candidates: candidates.map(({ id, name, description, kind = "fandom", picture, fandomName }) => ({
-        id, name, description, kind,
+      candidates: candidates.map(({ id, name, zhName, description, zhDescription, kind = "fandom", picture, fandomName }) => ({
+        id, name, ...(zhName ? { zhName } : {}), description, ...(zhDescription ? { zhDescription } : {}), kind,
         picture: kind === "fandom" && isCommonsPicture(picture) ? picture : null,
         fandomName: kind === "character" ? fandomName?.trim().slice(0, 200).toWellFormed() || null : null,
       })),
@@ -118,5 +118,5 @@ function displayNames(candidate: FandomCandidate) {
   const aliases = [...new Set(candidate.aliases.map((alias) => alias.trim()))]
     .filter((alias) => alias && alias !== name && alias.length <= 200)
     .slice(0, 20);
-  return { name, aliases };
+  return { name, aliases, zhName: candidate.zhName?.trim().slice(0, 200).toWellFormed() || null };
 }

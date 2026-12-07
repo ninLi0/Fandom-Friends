@@ -149,7 +149,7 @@ describe("tag suggestions", () => {
 
     expect(body).toEqual({
       tags: [
-        { tag: await app.tag("Sousou no Frieren"), name: "Sousou no Frieren", main: await app.tag("Frieren"), mainName: "Frieren" },
+        { tag: await app.tag("Sousou no Frieren"), name: "Sousou no Frieren", main: await app.tag("Frieren"), mainName: "Frieren", zhName: null },
       ],
     });
   });
@@ -416,6 +416,7 @@ describe("the starter vocabulary the server loads", () => {
       name: "Sousou no Frieren",
       main: await app.tag("Frieren"),
       mainName: "Frieren",
+      zhName: "葬送的芙莉莲",
     });
   });
 

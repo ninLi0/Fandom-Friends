@@ -10,6 +10,7 @@
  */
 import { isAniListPicture, isCatalogPicture } from "../catalog/picture.ts";
 import { pictureCredit, pictureOf } from "../seed/pictures.ts";
+import { tagLabel, t } from "./i18n.ts";
 import { isSourcedCharacter, isSourcedFandom, type CatalogPicture, type Tag } from "./mvp-types.ts";
 
 /** The window holds at most this many pictures; a card with more shows the first ones. */
@@ -38,25 +39,28 @@ export function catalogPictureCredit(picture: CatalogPicture): string {
   if (!isCatalogPicture(picture)) return "";
   const source = `<a href="${escape(picture.sourceUrl)}" target="_blank" rel="noopener noreferrer">${escape(picture.credit)}</a>`;
   // Official art from AniList has no licence. It is credited like the starter pictures, linking to its own page.
-  if (isAniListPicture(picture as unknown)) return `Picture from ${source}`;
-  const licensed = picture.license ? ` · <a href="${escape(picture.license)}" target="_blank" rel="noopener noreferrer">License</a>` : "";
+  if (isAniListPicture(picture as unknown)) return t("Picture from {source}", { source });
+  const licensed = picture.license ? ` · <a href="${escape(picture.license)}" target="_blank" rel="noopener noreferrer">${t("License")}</a>` : "";
   return `${source}${licensed}`;
 }
 
-const [creditBefore, creditAfter] = pictureCredit.text.split("AniList");
-const curatedCredit = `${escape(creditBefore ?? "")}<a href="${escape(pictureCredit.page)}" target="_blank" rel="noopener noreferrer">AniList</a>${escape(creditAfter ?? "")}`;
+function curatedCredit(): string {
+  const [creditBefore, creditAfter] = t(pictureCredit.text).split("AniList");
+  return `${escape(creditBefore ?? "")}<a href="${escape(pictureCredit.page)}" target="_blank" rel="noopener noreferrer">AniList</a>${escape(creditAfter ?? "")}`;
+}
 
 /** A tag's own picture for the window: the one imported with it, or else the one the team chose for its name. */
 interface Shown { name: string; source: string; imported: boolean; credit: string }
 
 function shownPicture(tag: Tag): Shown | undefined {
+  const name = tagLabel(tag.name, tag.zhName);
   if (isCatalogPicture(tag.picture)) return {
-    name: tag.name, source: tag.picture.url, imported: true,
-    credit: `${escape(tag.name)} · ${catalogPictureCredit(tag.picture)}`,
+    name, source: tag.picture.url, imported: true,
+    credit: `${escape(name)} · ${catalogPictureCredit(tag.picture)}`,
   };
   if (isSourcedFandom(tag.id) || isSourcedCharacter(tag.id)) return undefined;
   const picture = pictureOf(tag.name);
-  return picture ? { name: tag.name, source: picture.image, imported: false, credit: curatedCredit } : undefined;
+  return picture ? { name, source: picture.image, imported: false, credit: curatedCredit() } : undefined;
 }
 
 const shownImage = ({ name, source, imported }: Shown): string =>

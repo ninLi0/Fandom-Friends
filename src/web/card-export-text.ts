@@ -1,4 +1,5 @@
 import { cardTagLabel, type Catalog, type Draft } from "./mvp-types.ts";
+import { getLanguage, t } from "./i18n.ts";
 
 type ExportDraft = Pick<Draft, "displayName" | "note" | "tagIds"> & { starredTagIds?: readonly string[]; boundaries?: readonly string[] };
 const groups = [
@@ -12,21 +13,24 @@ const groups = [
 export function cardAsText(draft: ExportDraft, catalog: Pick<Catalog, "tags">): string {
   const selected = new Set(draft.tagIds);
   const starred = new Set(draft.starredTagIds ?? []);
-  const sections = [draft.displayName.trim() || "My fandom bio", draft.note.trim()];
+  const sections = [draft.displayName.trim() || t("My fandom bio"), draft.note.trim()];
+  const chinese = getLanguage() === "zh-Hans";
+  const colon = chinese ? "：" : ": ";
+  const separator = chinese ? "、" : ", ";
   let hasStars = false;
   for (const [category, label] of groups) {
     const tags = catalog.tags.filter(tag => selected.has(tag.id) && tag.category === category)
       .sort((a, b) => Number(starred.has(b.id)) - Number(starred.has(a.id)));
     if (!tags.length) continue;
-    sections.push(label + ": " + tags.map(tag => {
+    sections.push(t(label) + colon + tags.map(tag => {
       const name = cardTagLabel(tag);
       if (!starred.has(tag.id)) return name;
       hasStars = true;
       return "★ " + name;
-    }).join(", "));
+    }).join(separator));
   }
-  if (hasStars) sections.push("★ = starred favorite");
-  if (draft.boundaries?.length) sections.push("Do Not Interact: " + draft.boundaries.join(", "));
+  if (hasStars) sections.push(t("★ = starred favorite"));
+  if (draft.boundaries?.length) sections.push(t("Do Not Interact") + colon + draft.boundaries.join(separator));
   return sections.filter(Boolean).join("\n\n");
 }
 

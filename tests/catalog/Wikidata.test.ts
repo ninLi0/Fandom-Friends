@@ -8,7 +8,7 @@ const statement = (value: string | { id?: string; text?: string; time?: string; 
 const series = {
   id: "Q100",
   labels: { en: { value: "Example Series" }, ja: { value: "みほん" }, "zh-hans": { value: "样本" } },
-  descriptions: { en: { value: "Japanese anime television series" } },
+  descriptions: { en: { value: "Japanese anime television series" }, "zh-hans": { value: "日本电视动画" } },
   aliases: { en: [{ value: "EXAMPLE SERIES" }, { value: "Example" }] },
   claims: {
     P31: [statement({ id: "Q63952888" })],
@@ -47,6 +47,8 @@ test("Wikidata searches relevant languages and returns specific works with alter
   expect(await catalog.search(" 样本 ")).toEqual([{
     id: "Q100",
     name: "Example Series",
+    zhName: "样本",
+    zhDescription: "日本电视动画",
     description: "Japanese anime television series · 2025",
     aliases: ["みほん", "样本", "Example"],
     qualifier: "Anime series, 2025",
@@ -186,4 +188,22 @@ test("Commons metadata failures leave fandom results available without images", 
   const result = await catalog.get("Q100");
   expect(result?.name).toBe("Example Series");
   expect(result?.picture).toBeUndefined();
+});
+
+test("label backfill asks for language-tagged names by ID and skips items without Chinese", async () => {
+  const catalog = createWikidataCatalog({
+    async fetch(url) {
+      expect(url.searchParams.get("props")).toBe("labels");
+      expect(url.searchParams.get("ids")).toBe("Q100|Q101|Q102|Q103");
+      expect(url.searchParams.get("languages")).toBe("zh-hans|zh-cn|zh");
+      expect(url.searchParams.get("languagefallback")).toBe("1");
+      return Response.json({ entities: {
+        Q100: { id: "Q100", labels: { "zh-hans": { value: "样本", language: "zh-hans", "source-language": "zh" }, zh: { value: "樣本" } } },
+        Q101: { id: "Q101", labels: { "zh-hans": { value: "Example", language: "en", "for-language": "zh-hans" } } },
+        Q102: { id: "Q102", labels: { zh: { value: "角色" } } },
+        Q103: { id: "Q103", missing: "" },
+      } });
+    },
+  });
+  expect(await catalog.chineseLabels(["Q100", "Q101", "Q102", "Q103"])).toEqual(new Map([["Q100", "样本"], ["Q102", "角色"]]));
 });

@@ -7,7 +7,9 @@ export type { CatalogPicture } from "./commons.ts";
 export type FandomCandidate = {
   id: string;
   name: string;
+  zhName?: string;
   description: string;
+  zhDescription?: string;
   aliases: string[];
   qualifier?: string;
   kind?: "fandom" | "character";
@@ -27,6 +29,8 @@ const endpoint = "https://www.wikidata.org/w/api.php";
 const defaultUserAgent = "FandomFriends/0.1 (https://github.com/ninLi0/Fandom-Friends)";
 const itemId = /^Q[1-9]\d{0,14}$/u;
 const languages = ["en", "mul", "ja", "zh", "zh-hans", "zh-hant", "zh-cn", "zh-tw", "ko"];
+const chineseLanguages = ["zh-hans", "zh-cn", "zh"];
+export const wikidataLabelBatchSize = 50;
 const candidateLimit = 6;
 const lookupTimeoutMs = 5_000;
 const imageTimeoutMs = 2_000;
@@ -95,7 +99,7 @@ const nonCatalogDescription = /\b(?:disambiguation|wiki ?projects?|task force)\b
 const characterDescription = /\b(?:(?:fictional|anime|manga|video game|literary|television|film|animated|comics|playable|titular) character|(?:character|protagonist|antagonist) (?:from|in|of))\b/iu;
 const fandomInDescription = /\b(?:character|protagonist|antagonist) (?:from|in|of) (.+?)(?: (?:book|novel|manga|anime|television|film|video game) series| series| franchise)?$/iu;
 
-type Term = { value?: string };
+type Term = { value?: string; language?: string; "source-language"?: string };
 type StructuredValue = { id?: string; text?: string; time?: string; precision?: number };
 type Statement = {
   rank?: string;
@@ -166,6 +170,19 @@ function uniqueNames(names: (string | undefined)[]): string[] {
   });
 }
 
+function chineseTerm(terms: Record<string, Term> | undefined): string | undefined {
+  for (const language of chineseLanguages) {
+    const term = terms?.[language];
+    if (!term) continue;
+    // A Chinese script conversion is valid, but Wikidata can also fall back to English or mul.
+    const source = term["source-language"] ?? term.language ?? language;
+    if (!/^zh(?:-|$)/u.test(source)) continue;
+    const label = term.value?.trim();
+    if (label) return label.slice(0, 200).toWellFormed();
+  }
+  return undefined;
+}
+
 function candidateFor(entity: Entity | undefined): FandomCandidate | undefined {
   if (!entity?.id || !itemId.test(entity.id) || entity.missing !== undefined) return undefined;
   const types = statementValues(entity, "P31").flatMap(({ id }) => id ?? []);
@@ -175,7 +192,13 @@ function candidateFor(entity: Entity | undefined): FandomCandidate | undefined {
   const character = types.some((type) => characterTypes.has(type)) || !structuredType && characterDescription.test(description ?? "");
   if (!character && !structuredType && (!description || !workDescription.test(description) || nonWorkDescription.test(description))) return undefined;
 
-  const labels = languages.map((language) => entity.labels?.[language]?.value);
+  const labels = languages.map((language) => {
+    const term = entity.labels?.[language];
+    return term && (!term.language || term.language === language) && !term["source-language"] ? term.value : undefined;
+  });
+  const zhName = chineseTerm(entity.labels);
+  const zhDescription = chineseTerm(entity.descriptions);
+  const chinese = { ...(zhName ? { zhName } : {}), ...(zhDescription ? { zhDescription } : {}) };
   const titles = statementValues(entity, character ? "P1705" : "P1476").map(({ text }) => text);
   const otherNames = languages.flatMap((language) => (entity.aliases?.[language] ?? []).map(({ value }) => value));
   const [name, ...aliases] = uniqueNames([labels[0], ...titles, ...labels.slice(1), ...otherNames]);
@@ -185,7 +208,7 @@ function candidateFor(entity: Entity | undefined): FandomCandidate | undefined {
     const fandomName = /\bof the same (?:name|title)$/iu.test(description ?? "")
       ? name
       : description?.match(fandomInDescription)?.[1]?.trim().replace(/^the /u, "");
-    return { id: entity.id, name, description: description || "Fictional character", aliases: aliases.slice(0, 24), kind: "character", ...(fandomName ? { fandomName } : {}) };
+    return { id: entity.id, name, ...chinese, description: description || "Fictional character", aliases: aliases.slice(0, 24), kind: "character", ...(fandomName ? { fandomName } : {}) };
   }
 
   const year = releaseYear(entity);
@@ -194,6 +217,7 @@ function candidateFor(entity: Entity | undefined): FandomCandidate | undefined {
   return {
     id: entity.id,
     name,
+    ...chinese,
     description: year && !/\b[12]\d{3}\b/u.test(subtitle) ? `${subtitle} · ${year}` : subtitle,
     aliases: aliases.slice(0, 24),
     kind: "fandom",
@@ -206,7 +230,9 @@ type CatalogOptions = {
   userAgent?: string;
 };
 
-export function createWikidataCatalog({ fetch: request = fetch, userAgent = defaultUserAgent }: CatalogOptions = {}): FandomCatalog {
+export function createWikidataCatalog({ fetch: request = fetch, userAgent = defaultUserAgent }: CatalogOptions = {}): FandomCatalog & {
+  chineseLabels(ids: string[]): Promise<Map<string, string>>;
+} {
   async function call(params: Record<string, string>, signal: AbortSignal): Promise<ApiReply> {
     const url = new URL(endpoint);
     url.search = new URLSearchParams({ ...params, format: "json" }).toString();
@@ -225,6 +251,7 @@ export function createWikidataCatalog({ fetch: request = fetch, userAgent = defa
       ids: ids.join("|"),
       props: "labels|aliases|descriptions|claims",
       languages: languages.join("|"),
+      languagefallback: "1",
     }, signal);
     if (!reply.entities) throw new Error("Wikidata did not return item details.");
     const byId = new Map<string, { candidate: FandomCandidate; files: string[] }>();
@@ -246,6 +273,24 @@ export function createWikidataCatalog({ fetch: request = fetch, userAgent = defa
   }
 
   return {
+    async chineseLabels(ids) {
+      if (ids.length > wikidataLabelBatchSize || !ids.every((id) => itemId.test(id))) {
+        throw new Error("Expected at most 50 Wikidata item IDs.");
+      }
+      const labels = new Map<string, string>();
+      if (!ids.length) return labels;
+      const reply = await call({
+        action: "wbgetentities", ids: ids.join("|"), props: "labels", languages: chineseLanguages.join("|"), languagefallback: "1",
+      }, AbortSignal.timeout(lookupTimeoutMs));
+      if (!reply.entities) throw new Error("Wikidata did not return item details.");
+      for (const id of ids) {
+        const entity = reply.entities[id];
+        if (entity?.id !== id || entity.missing !== undefined) continue;
+        const name = chineseTerm(entity.labels);
+        if (name) labels.set(id, name);
+      }
+      return labels;
+    },
     async search(text) {
       const query = text.trim();
       if (!query) return [];

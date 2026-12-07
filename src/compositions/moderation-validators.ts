@@ -61,10 +61,10 @@ export const acceptInput = withSession(
 const kinds = ["fandom", "character", "pairing", "interest"];
 
 function listedTag(row: Record<string, unknown>): boolean {
-  return hasOnly(row, ["tag", "name", "kind", "otherNames", "parents", "members", "source", "qualifier", "bios"]) &&
-    identity(row.tag) && typeof row.name === "string" && kinds.includes(row.kind as string) &&
+  return hasOnly(row, ["tag", "name", "kind", "otherNames", "parents", "members", "source", "qualifier", "bios"], ["zhName"]) &&
+    identity(row.tag) && typeof row.name === "string" && (row.zhName === undefined || words(row.zhName)) && kinds.includes(row.kind as string) &&
     rows(row.otherNames, (name) => hasOnly(name, ["tag", "name"]) && nullable(name.tag, identity) && typeof name.name === "string") &&
-    rows(row.parents, (parent) => hasOnly(parent, ["tag", "name"]) && identity(parent.tag) && typeof parent.name === "string") &&
+    rows(row.parents, (parent) => hasOnly(parent, ["tag", "name"], ["zhName"]) && identity(parent.tag) && typeof parent.name === "string" && (parent.zhName === undefined || words(parent.zhName))) &&
     count(row.members) && count(row.bios) &&
     nullable(row.source, (value) => typeof value === "string") && nullable(row.qualifier, (value) => typeof value === "string");
 }

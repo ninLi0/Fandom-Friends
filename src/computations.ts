@@ -23,7 +23,7 @@ export function searchedTagAt({ tags, at }: { tags: Tag[]; at: number }): { foun
   return tag === undefined ? { found: false, tag: null } : { found: true, tag };
 }
 
-type CharacterMatch = { tag: Tag; name: string; aliases: string[] };
+type CharacterMatch = { tag: Tag; name: string; zhName?: string; aliases: string[] };
 
 export function pairingLookupNames({ text, characters }: { text?: string; characters?: string[] }) {
   const names = characters === undefined ? pairingNameParts(text ?? "") : characters.map(normalizeCharacterName);
@@ -40,11 +40,11 @@ function availableCharacters(matches: CharacterMatch[]) {
   const imported = matches
     .filter(({ tag }) => tag.startsWith("source:wikidata-character:"))
     .sort((left, right) => left.name < right.name ? -1 : left.name > right.name ? 1 : 0);
-  return [...available, ...imported.map(({ name, tag, aliases }) => ({ name, tag, alsoCalled: aliases, under: [] }))];
+  return [...available, ...imported.map(({ name, tag, aliases, zhName }) => ({ name, tag, zhName, alsoCalled: aliases, under: [] }))];
 }
 
 export function pairingChoices({ text, matches }: { text: string; matches: CharacterMatch[] }) {
-  return suggestPairings(text, availableCharacters(matches)).map(({ name, characters }) => ({ name, characters }));
+  return suggestPairings(text, availableCharacters(matches)).map(({ name, characters, zhName }) => ({ name, characters, ...(zhName ? { zhName } : {}) }));
 }
 
 export function pairingDetails({ characters, matches }: { characters: string[]; matches: CharacterMatch[] }) {
@@ -60,6 +60,7 @@ export function pairingDetails({ characters, matches }: { characters: string[]; 
     firstFandom: first?.under?.[0] ?? null,
     secondFandom: second?.under?.[0] ?? null,
     name: pairing?.name ?? "",
+    zhName: pairing?.zhName ?? null,
     aliases: pairing?.aliases ?? [],
   };
 }

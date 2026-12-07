@@ -4,6 +4,7 @@ import { catalogPictureCredit, catalogPictureImage } from "./card-pictures.ts";
 import { effectiveLook, escapeHtml as e, renderCard } from "./mvp-card.ts";
 import { type Bio, type Catalog, type CatalogPicture, type Category, type Draft, type Publication, type Tag, type User } from "./mvp-types.ts";
 import { fandomList } from "./tag-picker.ts";
+import { starterTagLabel, tagLabel, t } from "./i18n.ts";
 
 /** `label` names a category in the suggestion list; `title` heads a person's chosen tags, in the card's own words. */
 export const categories = [
@@ -14,8 +15,8 @@ export const categories = [
 /** The layouts the editor offers, in the order it shows them. A bio saved with an older layout keeps it until its owner picks one of these. */
 const offeredLayouts = ["poster", "columns", "minimal", "badge", "snapshot", "ticket"];
 
-type CatalogChoice = { id: string; name: string; description: string; kind: "fandom" | "character"; picture: CatalogPicture | null };
-type PairingChoice = { name: string; characters: string[] };
+type CatalogChoice = { id: string; name: string; zhName?: string | null; description: string; zhDescription?: string; kind: "fandom" | "character"; picture: CatalogPicture | null };
+type PairingChoice = { name: string; zhName?: string | null; characters: string[] };
 type KnownPairing = Pick<Tag, "name" | "parents">;
 type SearchResults<T> =
   | { status: "idle" | "loading" }
@@ -39,7 +40,7 @@ export function pairingChoiceKey(characters: readonly string[]): string {
 
 export function tagSearchView({ query, examples, local, pairings, selectedPairings, fandoms, pending, requested }: EditorTagSearch, selected: string[]) {
   function categoryLabel(category: Category) {
-    return categories.find((item) => item.id === category)?.label ?? "";
+    return t(categories.find((item) => item.id === category)?.label ?? "");
   }
 
   function option(action: string, id: string, label: string, description: string, category: string, picture?: CatalogPicture | null) {
@@ -53,7 +54,7 @@ export function tagSearchView({ query, examples, local, pairings, selectedPairin
   const text = query.trim().toLocaleLowerCase();
   let suggestions = "";
   if (!text) {
-    suggestions = examples.map(({ name, category }) => option("add-example-tag", name, name, "", categoryLabel(category))).join("");
+    suggestions = examples.map(({ name, category }) => option("add-example-tag", name, starterTagLabel(name), "", categoryLabel(category))).join("");
   } else {
     const localMatches = local.status === "ready" ? local.matches.filter(({ id }) => !selected.includes(id)) : [];
     const offeredPairings = pairings.status === "ready" ? pairings.matches : [];
@@ -64,52 +65,54 @@ export function tagSearchView({ query, examples, local, pairings, selectedPairin
     const takenPairings = [...selectedPairings, ...localMatches.filter(({ category }) => category === "pairing")];
     const existing = localMatches.map((tag) => {
       const { id, name, category, aliases } = tag;
-      const alias = name.toLocaleLowerCase().includes(text) ? undefined : aliases[0];
+      const label = tagLabel(name, tag.zhName);
+      const ambiguous = label !== name && localMatches.some((other) => other.id !== id && tagLabel(other.name, other.zhName) === label);
+      const alias = label.toLocaleLowerCase().includes(text) ? undefined : [name, ...aliases].find((other) => other.toLocaleLowerCase().includes(text));
       const isPairingMatch = category === "pairing" && offeredPairings.some((pairing) => matchesPairing(pairing, tag));
-      const fandom = category === "character" ? fandomList(tag.parents) : undefined;
-      return { isPairingMatch, markup: option("add-tag", id, name, [alias && aliases.filter((other) => other.toLocaleLowerCase().includes(text)).map((other) => `Also known as ${other}`)[0], fandom].filter(Boolean).join(" · "), categoryLabel(category)) };
+      const fandom = category === "character" ? fandomList(tag.parentLabels?.map((parent) => tagLabel(parent.name, parent.zhName)) ?? tag.parents.map(starterTagLabel)) : undefined;
+      return { isPairingMatch, markup: option("add-tag", id, label, [ambiguous ? name : alias && t("Also known as {name}", { name: alias }), fandom].filter(Boolean).join(" · "), categoryLabel(category)) };
     });
     suggestions = [
       ...existing.filter(({ isPairingMatch }) => isPairingMatch).map(({ markup }) => markup),
       ...offeredPairings.filter((pairing) => !takenPairings.some((tag) => matchesPairing(pairing, tag)))
-        .map((pairing) => option("add-pairing", pairingChoiceKey(pairing.characters), pairing.name, repeatedName(pairing) ? pairing.characters.join(" + ") : "", "Pairings")),
+        .map((pairing) => option("add-pairing", pairingChoiceKey(pairing.characters), tagLabel(pairing.name, pairing.zhName), repeatedName(pairing) ? pairing.characters.join(" + ") : "", t("Pairings"))),
       ...existing.filter(({ isPairingMatch }) => !isPairingMatch).map(({ markup }) => markup),
     ].slice(0, 12).join("");
   }
-  const localStatus = local.status === "loading" ? "Searching tags…" : local.status === "error" ? local.message : pairings.status === "error" ? pairings.message : "No matching tags in Fandom Friends.";
+  const localStatus = local.status === "loading" ? t("Searching tags…") : local.status === "error" ? local.message : pairings.status === "error" ? pairings.message : t("No matching tags in Fandom Friends.");
   if (!suggestions) suggestions = `<p class="tag-empty" role="status">${e(localStatus)}</p>`;
-  if (pending === "add-pairing") suggestions = `<p class="tag-empty" role="status">Adding pairing…</p>${suggestions}`;
+  if (pending === "add-pairing") suggestions = `<p class="tag-empty" role="status">${t("Adding pairing…")}</p>${suggestions}`;
 
-  const foundFandom = local.status === "ready" && local.matches.some(({ name, aliases, category }) =>
-    category === "fandom" && [name, ...aliases].some((label) => label.toLocaleLowerCase() === text),
+  const foundFandom = local.status === "ready" && local.matches.some(({ name, zhName, aliases, category }) =>
+    category === "fandom" && [name, tagLabel(name, zhName), ...aliases].some((label) => label.toLocaleLowerCase() === text),
   );
-  const lookupLabel = foundFandom ? "Search for another fandom or character" : "Search for fandoms and characters";
+  const lookupLabel = foundFandom ? t("Search for another fandom or character") : t("Search for fandoms and characters");
   if (!text) return { suggestions, fandoms: "", announcement: "", lookupLabel };
 
   const loading = fandoms.status === "loading";
-  const button = fandoms.status === "ready" ? "" : `<button type="button" class="button secondary small" data-action="search-fandoms"${loading || pending ? " disabled" : ""}>${loading ? "Searching Wikidata…" : lookupLabel}</button>`;
+  const button = fandoms.status === "ready" ? "" : `<button type="button" class="button secondary small" data-action="search-fandoms"${loading || pending ? " disabled" : ""}>${loading ? t("Searching Wikidata…") : lookupLabel}</button>`;
   let results = "";
   if (fandoms.status === "ready") {
     results = fandoms.matches.length
-      ? `<div class="tag-suggestions" role="group" aria-label="Wikidata results">${fandoms.matches.map(({ id, name, description, kind, picture }) => option(kind === "character" ? "add-character" : "add-fandom", id, name, description, kind === "character" ? "Character" : "Fandom", picture)).join("")}</div>`
-      : '<p class="tag-empty">No fandoms or characters found on Wikidata.</p>';
+      ? `<div class="tag-suggestions" role="group" aria-label="${t("Wikidata results")}">${fandoms.matches.map(({ id, name, zhName, description, zhDescription, kind, picture }) => option(kind === "character" ? "add-character" : "add-fandom", id, tagLabel(name, zhName), tagLabel(description, zhDescription), kind === "character" ? t("Character") : t("Fandom"), picture)).join("")}</div>`
+      : `<p class="tag-empty">${t("No fandoms or characters found on Wikidata.")}</p>`;
     results += requested
-      ? '<p class="help-text">Fandom request submitted for review.</p>'
-      : `<button type="button" class="button ghost small" data-action="request-fandom"${pending ? " disabled" : ""}>${pending === "request-fandom" ? "Sending request…" : "Request this fandom"}</button>`;
+      ? `<p class="help-text">${t("Fandom request submitted for review.")}</p>`
+      : `<button type="button" class="button ghost small" data-action="request-fandom"${pending ? " disabled" : ""}>${pending === "request-fandom" ? t("Sending request…") : t("Request this fandom")}</button>`;
   } else if (fandoms.status === "error") {
     results = `<p class="tag-empty">${e(fandoms.message)}</p>`;
   }
   let announcement = "";
   if (pending === "add-fandom" || pending === "add-character") {
-    announcement = pending === "add-character" ? "Adding character…" : "Adding fandom…";
+    announcement = pending === "add-character" ? t("Adding character…") : t("Adding fandom…");
     results = `<p class="help-text">${announcement}</p>${results}`;
-  } else if (pending === "request-fandom") announcement = "Sending fandom request…";
-  else if (requested) announcement = "Fandom request submitted for review.";
-  else if (loading) announcement = "Searching Wikidata…";
+  } else if (pending === "request-fandom") announcement = t("Sending fandom request…");
+  else if (requested) announcement = t("Fandom request submitted for review.");
+  else if (loading) announcement = t("Searching Wikidata…");
   else if (fandoms.status === "error") announcement = fandoms.message;
   else if (fandoms.status === "ready") {
     const count = fandoms.matches.length;
-    announcement = count ? `${count} ${count === 1 ? "result" : "results"} found on Wikidata.` : "No fandoms or characters found on Wikidata.";
+    announcement = count ? t(count === 1 ? "{count} result found on Wikidata." : "{count} results found on Wikidata.", { count }) : t("No fandoms or characters found on Wikidata.");
   }
   return { suggestions, fandoms: `${button}${results}`, announcement, lookupLabel };
 }
@@ -136,8 +139,8 @@ export function renderEditorPreview(draft: Draft, catalog: Catalog, handle: stri
 export function editorView({ draft, catalog, bios, publication, user, dirty, tagSearch, previewColor }: EditorViewState) {
 function bioTab(id: string, name: string, active: boolean, published: boolean, unsaved = false): string {
   return `<button type="button" class="bio-tab${active ? ' active' : ''}${published ? ' published' : ''}"
-    data-action="select-bio" data-id="${e(id)}" ${unsaved ? 'data-unsaved-tab' : ''} aria-pressed="${active}" aria-keyshortcuts="F2" title="${e(name)} · Double-click to rename">
-    <span class="bio-tab-name">${e(name)}</span>${published || unsaved ? `<span class="bio-status">${published ? 'Public' : 'Unsaved'}</span>` : ''}
+    data-action="select-bio" data-id="${e(id)}" ${unsaved ? 'data-unsaved-tab' : ''} aria-pressed="${active}" aria-keyshortcuts="F2" title="${e(t("{name} · Double-click to rename", { name }))}">
+    <span class="bio-tab-name">${e(name)}</span>${published || unsaved ? `<span class="bio-status">${published ? t('Public') : t('Unsaved')}</span>` : ''}
   </button>`;
 }
 
@@ -145,8 +148,8 @@ function renderBioTabs(): string {
   const tabs = bios.map((bio) => bioTab(bio.id, bio.id === draft.id ? draft.name : bio.name, bio.id === draft.id, publication?.item === bio.id));
   if (!bios.some((bio) => bio.id === draft.id)) tabs.push(bioTab(draft.id ?? '', draft.name, true, false, true));
   return `<div class="saved-toolbar">
-    <div class="bio-tabs" role="group" aria-label="Saved bios">${tabs.join('')}</div>
-    <button type="button" class="new-bio-tab" data-action="new-bio"><span aria-hidden="true">+</span> New bio</button>
+    <div class="bio-tabs" role="group" aria-label="${t("Saved bios")}">${tabs.join('')}</div>
+    <button type="button" class="new-bio-tab" data-action="new-bio"><span aria-hidden="true">+</span> ${t("New bio")}</button>
   </div>`;
 }
 
@@ -156,7 +159,7 @@ function cardColorPicker(palette: string): string {
   const start = colors.includes(color) ? color : colors[0];
   const swatches = colors.map((swatch) => {
     const name = catalog.palettes.find((preset) => paletteColor(preset) === swatch);
-    const label = name ? `${name} (${swatch})` : swatch;
+    const label = name ? `${t(name)} (${swatch})` : swatch;
     const selected = swatch === color;
     const check = selected ? `; --swatch-check: ${swatchCheckColor(swatch)}` : "";
     return `<button type="button" class="card-color-swatch" data-action="pick-card-color" data-id="${swatch}"
@@ -166,18 +169,18 @@ function cardColorPicker(palette: string): string {
   }).join("");
   return `<div id="card-color-picker" class="card-color-picker">
     <button type="button" id="card-color-toggle" class="choice-button card-color-toggle" data-action="toggle-card-color"
-      aria-label="Color, ${color}" aria-controls="card-color-popover" aria-expanded="false">
-      <span class="card-color-sample" style="--swatch-color: ${color}" aria-hidden="true"></span>Color
+      aria-label="${t("Color, {color}", { color })}" aria-controls="card-color-popover" aria-expanded="false">
+      <span class="card-color-sample" style="--swatch-color: ${color}" aria-hidden="true"></span>${t("Color")}
     </button>
     <div id="card-color-popover" class="card-color-popover" hidden>
-      <div class="card-color-swatches" role="group" aria-label="Preset colors" aria-describedby="card-color-keys"
+      <div class="card-color-swatches" role="group" aria-label="${t("Preset colors")}" aria-describedby="card-color-keys"
         style="--swatch-columns: ${CARD_COLOR_ROWS[0]!.length}">${swatches}</div>
-      <span class="sr-only" id="card-color-keys">Use the arrow keys to move between colors.</span>
+      <span class="sr-only" id="card-color-keys">${t("Use the arrow keys to move between colors.")}</span>
       <form id="card-color-form" class="card-color-custom">
-        <label class="field-label" for="card-color-input">Custom color</label>
+        <label class="field-label" for="card-color-input">${t("Custom color")}</label>
         <input class="input" id="card-color-input" type="text" value="${color}" maxlength="96" autocomplete="off" autocapitalize="off"
           spellcheck="false" enterkeyhint="done" aria-describedby="card-color-hint card-color-error">
-        <p id="card-color-hint" class="card-color-hint">HEX, RGB, or HSL · Press Enter</p>
+        <p id="card-color-hint" class="card-color-hint">${t("HEX, RGB, or HSL · Press Enter")}</p>
         <p id="card-color-error" class="card-color-error" role="status" hidden></p>
       </form>
     </div>
@@ -188,33 +191,33 @@ function renderFields(search: ReturnType<typeof tagSearchView>): string {
   const current = publication?.item === draft.id;
   const look = effectiveLook(draft, catalog);
   return `<section class="panel editor-intro">
-    ${current ? '<p class="editor-public-note">Saving updates your public card.</p>' : ''}
-    <div class="field"><label class="field-label" for="display-name">Display name</label><input class="input" id="display-name" data-field="displayName" value="${e(draft.displayName)}" maxlength="60" required autocomplete="nickname"></div><div class="field"><label class="field-label" for="bio-note">A little about you <span class="help-inline">Optional</span></label><textarea class="textarea" id="bio-note" data-field="note" rows="3" maxlength="280" placeholder="Currently thinking about…">${e(draft.note)}</textarea><p class="help-text">Skip sensitive details such as your exact age or location. <span id="note-count">${draft.note.length}</span>/280</p></div>
-    <div class="section-heading"><h2>Your very specific interests</h2><p class="panel-description">Fandom and character artwork shows by default. Star fandoms, characters, or pairings to show only their artwork. Each starred tag has an Image button for choosing its picture or uploading your own.</p></div><div id="editor-tags">${tagSelection(draft.tagIds, 'editor')}</div>
+    ${current ? `<p class="editor-public-note">${t("Saving updates your public card.")}</p>` : ''}
+    <div class="field"><label class="field-label" for="display-name">${t("Display name")}</label><input class="input" id="display-name" data-field="displayName" value="${e(draft.displayName)}" maxlength="60" required autocomplete="nickname"></div><div class="field"><label class="field-label" for="bio-note">${t("A little about you")} <span class="help-inline">${t("Optional")}</span></label><textarea class="textarea" id="bio-note" data-field="note" rows="3" maxlength="280" placeholder="${t("Currently thinking about…")}">${e(draft.note)}</textarea><p class="help-text">${t("Skip sensitive details such as your exact age or location.")} <span id="note-count">${draft.note.length}</span>/280</p></div>
+    <div class="section-heading"><h2>${t("Your very specific interests")}</h2><p class="panel-description">${t("Fandom and character artwork shows by default. Star fandoms, characters, or pairings to show only their artwork. Each starred tag has an Image button for choosing its picture or uploading your own.")}</p></div><div id="editor-tags">${tagSelection(draft.tagIds, 'editor')}</div>
     <div class="tag-picker">
-      <label class="field-label" for="editor-search">Find a tag</label>
-      <input class="input tag-search" id="editor-search" type="search" maxlength="200" autocomplete="off" placeholder="Try Fern Stark, sketch swaps, or 葬送…" value="${e(tagSearch.query)}" aria-controls="editor-suggestions editor-fandoms">
-      <div id="editor-suggestions" class="tag-suggestions" role="group" aria-label="Suggested tags">${search.suggestions}</div>
+      <label class="field-label" for="editor-search">${t("Find a tag")}</label>
+      <input class="input tag-search" id="editor-search" type="search" maxlength="200" autocomplete="off" placeholder="${t("Try Fern Stark, sketch swaps, or 葬送…")}" value="${e(tagSearch.query)}" aria-controls="editor-suggestions editor-fandoms">
+      <div id="editor-suggestions" class="tag-suggestions" role="group" aria-label="${t("Suggested tags")}">${search.suggestions}</div>
       <div id="editor-fandoms" class="fandom-search">${search.fandoms}</div>
       <span id="editor-fandom-status" class="sr-only" role="status">${e(search.announcement)}</span>
     </div></section>
     <section class="panel">
-      <h2>Do Not Interact <span class="help-inline">Optional</span></h2>
-      <p class="panel-description">State your boundaries in a separate public section of this bio. This list does not block people or filter recommendations.</p>
-      <label class="field-label" for="bio-boundaries">Boundary tags</label>
-      <textarea class="textarea" id="bio-boundaries" data-field="boundaries" rows="3" maxlength="649" aria-describedby="bio-boundaries-help" placeholder="One short boundary per line">${e(draft.boundaries.join('\n'))}</textarea>
-      <p class="help-text" id="bio-boundaries-help">Up to 10 tags, one per line; 64 characters each. Save bio to publish your changes.</p>
+      <h2>${t("Do Not Interact")} <span class="help-inline">${t("Optional")}</span></h2>
+      <p class="panel-description">${t("State your boundaries in a separate public section of this bio. This list does not block people or filter recommendations.")}</p>
+      <label class="field-label" for="bio-boundaries">${t("Boundary tags")}</label>
+      <textarea class="textarea" id="bio-boundaries" data-field="boundaries" rows="3" maxlength="649" aria-describedby="bio-boundaries-help" placeholder="${t("One short boundary per line")}">${e(draft.boundaries.join('\n'))}</textarea>
+      <p class="help-text" id="bio-boundaries-help">${t("Up to 10 tags, one per line; 64 characters each. Save bio to publish your changes.")}</p>
     </section>
     <section class="panel">
-      <div class="panel-heading"><div><h2>Layout</h2></div><button class="button ghost small" data-action="reset-style">Reset font & color</button></div>
-      <p class="field-label">Layout</p><div class="template-options" role="group" aria-label="Card layout">${offeredLayouts.flatMap((layout) => catalog.templates.filter((item) => item.layout === layout)).map((item) => `<button id="template-${e(item.id)}" class="template-option ${draft.templateId === item.id ? 'selected' : ''}" data-action="template" data-id="${e(item.id)}" aria-pressed="${draft.templateId === item.id}"><span class="template-mini ${e(item.layout)}" aria-hidden="true"><span></span><span></span><span></span></span><span class="template-name">${e(item.name)}</span></button>`).join('')}</div>
-      <p class="field-label">Font</p><div class="choice-row font-choices" role="group" aria-label="Card font">${catalog.fonts.map((font) => `<button id="font-${e(font)}" class="choice-button ${look.font === font ? 'selected' : ''}" data-action="font" data-id="${e(font)}" data-font="${e(font)}" aria-pressed="${look.font === font}">${e(font)}</button>`).join('')}</div>
+      <div class="panel-heading"><div><h2>${t("Layout")}</h2></div><button class="button ghost small" data-action="reset-style">${t("Reset font & color")}</button></div>
+      <p class="field-label">${t("Layout")}</p><div class="template-options" role="group" aria-label="${t("Card layout")}">${offeredLayouts.flatMap((layout) => catalog.templates.filter((item) => item.layout === layout)).map((item) => `<button id="template-${e(item.id)}" class="template-option ${draft.templateId === item.id ? 'selected' : ''}" data-action="template" data-id="${e(item.id)}" aria-pressed="${draft.templateId === item.id}"><span class="template-mini ${e(item.layout)}" aria-hidden="true"><span></span><span></span><span></span></span><span class="template-name">${e(t(item.name))}</span></button>`).join('')}</div>
+      <p class="field-label">${t("Font")}</p><div class="choice-row font-choices" role="group" aria-label="${t("Card font")}">${catalog.fonts.map((font) => `<button id="font-${e(font)}" class="choice-button ${look.font === font ? 'selected' : ''}" data-action="font" data-id="${e(font)}" data-font="${e(font)}" aria-pressed="${look.font === font}">${e(t(font))}</button>`).join('')}</div>
       ${cardColorPicker(look.palette)}
-      <p class="help-text">Your font and color choices carry over when you switch layouts.</p>
+      <p class="help-text">${t("Your font and color choices carry over when you switch layouts.")}</p>
     </section>
     <div class="save-bar">
-      <span class="save-status" id="save-status" role="status">${dirty ? 'Unsaved changes' : ''}</span>
-      <div class="save-actions">${draft.id ? '<button class="button ghost small" data-action="delete-bio">Delete</button><button class="button secondary" data-action="save-as-new">Save as new</button>' : ''}<button class="button primary" data-action="save" aria-keyshortcuts="Meta+S Control+S">Save bio</button></div>
+      <span class="save-status" id="save-status" role="status">${dirty ? t('Unsaved changes') : ''}</span>
+      <div class="save-actions">${draft.id ? `<button class="button ghost small" data-action="delete-bio">${t("Delete")}</button><button class="button secondary" data-action="save-as-new">${t("Save as new")}</button>` : ''}<button class="button primary" data-action="save" aria-keyshortcuts="Meta+S Control+S">${t("Save bio")}</button></div>
     </div>`;
 }
 
@@ -222,7 +225,7 @@ function publishingPanel(): string {
   if (!user || !draft) return '';
   const isCurrent = publication?.item === draft.id;
   const publishedBio = bios.find((bio) => bio.id === publication?.item);
-  return `<h2>Share at your own pace</h2><p class="panel-description">Publishing makes a bio readable by anyone with its link.</p>${!user.handle ? `<form id="handle-form"><div class="field"><label class="field-label" for="public-handle">Choose your public handle</label><input class="input" id="public-handle" name="handle" placeholder="your-fandom-corner" pattern="[a-z0-9\\-]+" minlength="3" maxlength="30" required autocapitalize="none" spellcheck="false" aria-describedby="handle-help"><p class="help-text" id="handle-help">3–30 lowercase letters, numbers, or hyphens. This becomes your stable public address.</p></div><button class="button secondary wide" type="submit">Claim this handle</button></form>` : `<p class="public-link"><a data-nav href="/u/${e(user.handle)}">/u/${e(user.handle)}</a><button class="button ghost small" data-action="copy-link" aria-label="Copy public card link">Copy link</button></p>${!publication ? '<p class="help-text">Your handle is reserved. Publish a bio to make this link work.</p>' : !isCurrent ? `<div class="notice info">Your link currently displays <strong>${e(publishedBio?.name ?? 'another saved bio')}</strong>. Displaying this bio replaces it.</div>` : ''}<button class="button ${isCurrent && !dirty ? 'secondary' : 'primary'} wide" data-action="publish">${isCurrent ? dirty ? 'Save public changes' : 'Your bio is public' : dirty || !draft.id ? 'Save & display this bio' : 'Display this bio'}</button>${publication ? `<div class="toggle-row"><div><label class="field-label" for="listing-toggle">Open to New Friends</label><p class="help-text">List ${!isCurrent && publishedBio ? `“${e(publishedBio.name)}”` : 'your public bio'} in discovery and enable mutual matching. Turn this off to pause new matches; existing matches stay available.</p></div><label class="switch"><input id="listing-toggle" type="checkbox" role="switch" ${publication.listed ? 'checked' : ''}><span class="switch-track" aria-hidden="true"></span><span class="sr-only">Open to New Friends</span></label></div><button class="button ghost small" data-action="unpublish">Unpublish public bio</button>` : '<p class="help-text">Publishing won’t list you in discovery. You can opt in after publishing.</p>'}`}<p class="help-text">Unpublishing removes your hosted card.</p>`;
+  return `<h2>${t("Share at your own pace")}</h2><p class="panel-description">${t("Publishing makes a bio readable by anyone with its link.")}</p>${!user.handle ? `<form id="handle-form"><div class="field"><label class="field-label" for="public-handle">${t("Choose your public handle")}</label><input class="input" id="public-handle" name="handle" placeholder="your-fandom-corner" pattern="[a-z0-9\\-]+" minlength="3" maxlength="30" required autocapitalize="none" spellcheck="false" aria-describedby="handle-help"><p class="help-text" id="handle-help">${t("3–30 lowercase letters, numbers, or hyphens. This becomes your stable public address.")}</p></div><button class="button secondary wide" type="submit">${t("Claim this handle")}</button></form>` : `<p class="public-link"><a data-nav href="/u/${e(user.handle)}">/u/${e(user.handle)}</a><button class="button ghost small" data-action="copy-link" aria-label="${t("Copy public card link")}">${t("Copy link")}</button></p>${!publication ? `<p class="help-text">${t("Your handle is reserved. Publish a bio to make this link work.")}</p>` : !isCurrent ? `<div class="notice info">${t("Your link currently displays")} <strong>${e(publishedBio?.name ?? t('another saved bio'))}</strong>${t(". Displaying this bio replaces it.")}</div>` : ''}<button class="button ${isCurrent && !dirty ? 'secondary' : 'primary'} wide" data-action="publish">${isCurrent ? dirty ? t('Save public changes') : t('Your bio is public') : dirty || !draft.id ? t('Save & display this bio') : t('Display this bio')}</button>${publication ? `<div class="toggle-row"><div><label class="field-label" for="listing-toggle">${t("Open to New Friends")}</label><p class="help-text">${t("List")} ${!isCurrent && publishedBio ? `“${e(publishedBio.name)}”` : t('your public bio')} ${t("in discovery and enable mutual matching. Turn this off to pause new matches; existing matches stay available.")}</p></div><label class="switch"><input id="listing-toggle" type="checkbox" role="switch" ${publication.listed ? 'checked' : ''}><span class="switch-track" aria-hidden="true"></span><span class="sr-only">${t("Open to New Friends")}</span></label></div><button class="button ghost small" data-action="unpublish">${t("Unpublish public bio")}</button>` : `<p class="help-text">${t("Publishing won’t list you in discovery. You can opt in after publishing.")}</p>`}`}<p class="help-text">${t("Unpublishing removes your hosted card.")}</p>`;
 }
 
 function tagSelection(ids: string[], context: 'editor' | 'discover'): string {
@@ -232,33 +235,33 @@ function tagSelection(ids: string[], context: 'editor' | 'discover'): string {
     if (!tags.length) return '';
     const chips = tags.map((tag) => {
       const id = e(tag.id);
-      const name = e(tag.name);
+      const name = e(tagLabel(tag.name, tag.zhName));
       const starred = favorites.has(tag.id);
       const star =
-        `<button type="button" class="tag-favorite" data-action="toggle-favorite" data-id="${id}" aria-label="${starred ? 'Unstar' : 'Star'} ${name}" aria-pressed="${starred}"><span aria-hidden="true">${starred ? '★' : '☆'}</span></button>`;
+        `<button type="button" class="tag-favorite" data-action="toggle-favorite" data-id="${id}" aria-label="${starred ? t('Unstar') : t('Star')} ${name}" aria-pressed="${starred}"><span aria-hidden="true">${starred ? '★' : '☆'}</span></button>`;
       // The check mark means this bio gives the tag a picture of its own: an upload or a chosen catalog picture.
       const uploaded = draft.pictures.some((picture) => picture.tag === tag.id);
-      const pictureState = uploaded ? 'your own picture is set' : draft.artwork.has(tag.id) ? 'a catalog picture is chosen' : 'no picture chosen';
+      const pictureState = uploaded ? t('your own picture is set') : draft.artwork.has(tag.id) ? t('a catalog picture is chosen') : t('no picture chosen');
       const hasPicture = uploaded || draft.artwork.has(tag.id);
       const pictureButton = starred
-        ? `<button type="button" class="tag-artwork" data-action="choose-tag-picture" data-id="${id}" title="Image: ${pictureState}" aria-label="Image for ${name}, ${pictureState}">Image${hasPicture ? '<span aria-hidden="true"> ✓</span>' : ''}</button>`
+        ? `<button type="button" class="tag-artwork" data-action="choose-tag-picture" data-id="${id}" title="${t("Image: {name}", { name: pictureState })}" aria-label="${t("Image for {name}, {status}", { name, status: pictureState })}">${t("Image")}${hasPicture ? '<span aria-hidden="true"> ✓</span>' : ''}</button>`
         : '';
       return `<span class="tag-chip ${tag.category}">
         <span class="tag-chip-name">${name}</span>
         ${star}
         ${pictureButton}
-        <button type="button" class="tag-remove" data-action="remove-tag" data-context="${context}" data-id="${id}" aria-label="Remove ${name}"><span aria-hidden="true">×</span></button>
+        <button type="button" class="tag-remove" data-action="remove-tag" data-context="${context}" data-id="${id}" aria-label="${t("Remove {name}", { name })}"><span aria-hidden="true">×</span></button>
       </span>`;
     }).join('');
-    return `<div class="tag-group"><h3 class="tag-group-label">${e(category.title)}</h3><div class="selected-tags">${chips}</div></div>`;
+    return `<div class="tag-group"><h3 class="tag-group-label">${e(t(category.title))}</h3><div class="selected-tags">${chips}</div></div>`;
   }).join('');
-  return groups || `<p class="tag-empty">${context === 'editor' ? 'Pick a few tags below.' : 'All open bios, until you narrow things down.'}</p>`;
+  return groups || `<p class="tag-empty">${context === 'editor' ? t('Pick a few tags below.') : t('All open bios, until you narrow things down.')}</p>`;
 }
 
   const search = tagSearchView(tagSearch, draft.tagIds);
   const fields = renderFields(search);
   const preview = renderEditorPreview(draft, catalog, user.handle, publication, previewColor);
-  const aside = `<div class="preview-label"><span>Live preview</span></div><div id="card-preview" class="preview-stage">${preview}</div><p class="preview-footer">Only one saved bio is public at a time. The rest stay yours.</p><section class="panel publish-panel">${publishingPanel()}</section>`;
+  const aside = `<div class="preview-label"><span>${t("Live preview")}</span></div><div id="card-preview" class="preview-stage">${preview}</div><p class="preview-footer">${t("Only one saved bio is public at a time. The rest stay yours.")}</p><section class="panel publish-panel">${publishingPanel()}</section>`;
   return {
     html: `<div class="page editor-page"><div class="editor-layout"><div class="editor-main">${renderBioTabs()}<div class="editor-fields">${fields}</div></div><aside class="editor-aside">${aside}</aside></div></div>`,
     fields,

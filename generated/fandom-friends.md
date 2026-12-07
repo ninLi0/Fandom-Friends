@@ -140,9 +140,9 @@ Defined in [FandomCataloging](../design/concepts/FandomCataloging.md), line 1.
 #### Actions
 
 - `search(text: String) : returns (candidates: Candidates)`
-- `lookUp(id: String) : returns (source: String, name: String, aliases: Aliases, qualifier: String, picture: Picture)`
+- `lookUp(id: String) : returns (source: String, name: String, zhName: String | null, aliases: Aliases, qualifier: String, picture: Picture)`
   - Refuses `FANDOM_NOT_FOUND`: This fandom could not be found in the catalog.
-- `lookUpCharacter(id: String) : returns (source: String, name: String, aliases: Aliases, qualifier: String)`
+- `lookUpCharacter(id: String) : returns (source: String, name: String, zhName: String | null, aliases: Aliases, qualifier: String)`
   - Refuses `CHARACTER_NOT_FOUND`: This character could not be found in the catalog.
 - `searchPictures(text: String, source: PictureSource) : returns (pictures: ArtworkChoices)`
 - `lookUpPicture(title: String, target: String) : returns (target: String, artwork: Artwork)`
@@ -392,10 +392,12 @@ Defined in [Tagging](../design/concepts/Tagging.md), line 1.
 
 - `define(name: String) : returns (tag: Tag)`
   - Refuses `INVALID_TAG_NAME`: A tag name must not be blank and must be at most 64 characters.
-- `defineSourced(source: String, name: String, aliases: Names, qualifier: String, picture?: Picture | null) : returns (tag: Tag, name: String, picture: Picture)`
-- `defineCharacter(source: String, name: String, aliases: Names, qualifier: String, parent?: Tag | null) : returns (tag: Tag, parents: Parents, parent: Tag | null)`
+- `setChineseLabel(tag: Tag, zhName: String | null) : returns (tag: Tag, name: String, zhName: String | null)`
   - Refuses `TAG_NOT_FOUND`: There is no such tag.
-- `publishCharacter(tag: Tag) : returns (tag: Tag, name: String, parent: Tag | null)`
+- `defineSourced(source: String, name: String, aliases: Names, qualifier: String, zhName?: String | null, picture?: Picture | null) : returns (tag: Tag, name: String, zhName: String | null, picture: Picture)`
+- `defineCharacter(source: String, name: String, aliases: Names, qualifier: String, zhName?: String | null, parent?: Tag | null) : returns (tag: Tag, parents: Parents, parent: Tag | null)`
+  - Refuses `TAG_NOT_FOUND`: There is no such tag.
+- `publishCharacter(tag: Tag) : returns (tag: Tag, name: String, zhName: String | null, parent: Tag | null)`
   - Refuses `TAG_NOT_FOUND`: There is no such tag.
 - `rename(tag: Tag, name: String) : returns (tag: Tag)`
   - Refuses `TAG_NOT_FOUND`: There is no such tag.
@@ -429,11 +431,11 @@ Defined in [Tagging](../design/concepts/Tagging.md), line 1.
 - `_catalog() : one (tags: Catalog)`
 - `_catalogCharacter(tag: Tag) : optional (tag: Tag)`
 - `_characters(names: Names, curatedNames: Names) : one (matches: Characters)`
-- `_get(tag: Tag) : optional (name: String)`
+- `_get(tag: Tag) : optional (name: String, zhName: String | null)`
 - `_picture(tag: Tag) : optional (picture: Picture)`
 - `_artworkTarget(item: Item, tag: Tag) : optional (tag: Tag)`
 - `_tagsOf(item: Item) : many (tag: Tag, name: String)`
-- `_cardTagsOf(item: Item) : many (tag: Tag, name: String, picture: Picture, favorite: Flag, artwork: Artwork | null)`
+- `_cardTagsOf(item: Item) : many (tag: Tag, name: String, zhName: String | null, picture: Picture, favorite: Flag, artwork: Artwork | null)`
 - `_itemsWith(tag: Tag) : many (item: Item)`
 
 #### Instances
@@ -810,11 +812,11 @@ Authored path: `Pairings.Tags.PairingParents`.
 - Covered by [Pairings](../design/compositions/Pairings.md), line 10.
 
 ```view
-the pairing and parents for (characters) — inputs (characters); outputs (name, first, second, aliases); bindings (names, curatedNames, matches, firstFandom, secondFandom) — answers at most one (name, first, second, aliases)
+the pairing and parents for (characters) — inputs (characters); outputs (name, zhName, first, second, aliases); bindings (names, curatedNames, matches, firstFandom, secondFandom) — answers at most one (name, zhName, first, second, aliases)
   where
     (curatedNames, names) is pairingLookupNames (characters)
     Tagging._characters (curatedNames, names) has (matches)
-    (aliases, first, firstFandom, found: true, name, second, secondFandom) is pairingDetails (characters, matches)
+    (aliases, first, firstFandom, found: true, name, second, secondFandom, zhName) is pairingDetails (characters, matches)
     view "the character (tag) satisfies its expected fandom (expected)" with (expected: firstFandom, tag: first)
     view "the character (tag) satisfies its expected fandom (expected)" with (expected: secondFandom, tag: second)
 ```
@@ -873,7 +875,7 @@ Authored path: `Bios.Keeping.Card`.
 - Covered by [Bios](../design/compositions/Bios.md), line 16.
 
 ```former
-Former "the card of (bio)" — inputs (bio); bindings (displayName, note, boundaries, pictureTag, pictureUrl, pictureCredit, tag, name, picture, favorite, artwork, broader, direct, broaderName, template, layout, font, palette); promises exactly one record — forms:
+Former "the card of (bio)" — inputs (bio); bindings (displayName, note, boundaries, pictureTag, pictureUrl, pictureCredit, tag, name, zhName, picture, favorite, artwork, broader, direct, broaderName, broaderZhName, template, layout, font, palette); promises exactly one record — forms:
   a record of
     where Describing._get (item: bio) has (name: displayName, text: note)
     where Describing._boundaries (item: bio) has (boundaries)
@@ -892,7 +894,7 @@ Former "the card of (bio)" — inputs (bio); bindings (displayName, note, bounda
         credit: pictureCredit
         tag: pictureTag
         url: pictureUrl
-    tags: each Tagging._cardTagsOf (item: bio) has (artwork, favorite, name, picture, tag)
+    tags: each Tagging._cardTagsOf (item: bio) has (artwork, favorite, name, picture, tag, zhName)
       form a record of
         artwork
         favorite
@@ -900,11 +902,13 @@ Former "the card of (bio)" — inputs (bio); bindings (displayName, note, bounda
         picture
         tag
         under: each Grouping._above (item: tag) has (broader, direct)
-          where Tagging._get (tag: broader) has (name: broaderName)
+          where Tagging._get (tag: broader) has (name: broaderName, zhName: broaderZhName)
           form a record of
             direct
             name: broaderName
             tag: broader
+            zhName: broaderZhName
+        zhName
 ```
 
 ### the contact details of (owner)
@@ -926,12 +930,13 @@ Authored path: `Vocabulary.Tags.TagParents`.
 - Covered by [Vocabulary](../design/compositions/Vocabulary.md), line 14.
 
 ```former
-Former "the direct parent tags of (tag)" — inputs (tag); bindings (parent, name); promises exactly one record — forms:
+Former "the direct parent tags of (tag)" — inputs (tag); bindings (parent, name, zhName); promises exactly one record — forms:
   each Grouping._above (item: tag) has (broader: parent, direct: true)
-    where Tagging._get (tag: parent) has (name)
+    where Tagging._get (tag: parent) has (name, zhName)
     form a record of
       name
       tag: parent
+      zhName
 ```
 
 ### the font and palette overrides of (bio)
@@ -1053,15 +1058,16 @@ Authored path: `Vocabulary.Tags.MatchingTags`.
 - Covered by [Vocabulary](../design/compositions/Vocabulary.md), line 8.
 
 ```former
-Former "the tags matching (text) up to (limit)" — inputs (text, limit); bindings (tag, name, main, mainName); promises exactly one record — forms:
+Former "the tags matching (text) up to (limit)" — inputs (text, limit); bindings (tag, name, main, mainName, zhName); promises exactly one record — forms:
   each Tagging._suggest (limit, text) has (name, tag)
     where Synonymizing._canonical (item: tag) has (canonical: main)
-    where Tagging._get (tag: main) has (name: mainName)
+    where Tagging._get (tag: main) has (name: mainName, zhName)
     form a record of
       main
       mainName
       name
       tag
+      zhName
 ```
 
 ### the templates
@@ -2324,9 +2330,9 @@ Authored path: `Fandoms.Catalog.Add`.
 - Covered by [Fandoms](../design/compositions/Fandoms.md), line 26.
 
 ```reaction
-when FandomCataloging.lookUp (id, aliases, name, picture, qualifier, source), asked by Fandoms.Catalog.Add#2
+when FandomCataloging.lookUp (id, aliases, name, picture, qualifier, source, zhName), asked by Fandoms.Catalog.Add#2
 then
-  Tagging.defineSourced (aliases, name, picture, qualifier, source)
+  Tagging.defineSourced (aliases, name, picture, qualifier, source, zhName)
 ```
 
 ### Fandoms.Catalog.Add#4
@@ -2336,11 +2342,11 @@ Authored path: `Fandoms.Catalog.Add`.
 - Covered by [Fandoms](../design/compositions/Fandoms.md), line 26.
 
 ```reaction
-when Tagging.defineSourced (aliases, name, picture, qualifier, source, result.name: savedName, result.picture: savedPicture, tag), asked by Fandoms.Catalog.Add#3
+when Tagging.defineSourced (aliases, name, picture, qualifier, source, zhName, result.name: savedName, result.picture: savedPicture, tag, result.zhName: savedZhName), asked by Fandoms.Catalog.Add#3
 where
   earlier, RequestBoundary.request (id, path: "/fandoms/add", requestId, session)
 then
-  RequestBoundary.respond (picture: savedPicture, requestId, tag: (main: tag, mainName: savedName, name: savedName, tag))
+  RequestBoundary.respond (picture: savedPicture, requestId, tag: (main: tag, mainName: savedName, name: savedName, tag, zhName: savedZhName))
 ```
 
 ### Fandoms.Catalog.Request
@@ -2497,11 +2503,11 @@ Authored path: `Fandoms.Characters.AddCharacter`.
 - Covered by [Fandoms](../design/compositions/Fandoms.md), line 28.
 
 ```reaction
-when FandomCataloging.lookUpCharacter (id, aliases, name, qualifier, source), asked by Fandoms.Characters.AddCharacter:catalog-character#2
+when FandomCataloging.lookUpCharacter (id, aliases, name, qualifier, source, zhName), asked by Fandoms.Characters.AddCharacter:catalog-character#2
 where
   earlier, RequestBoundary.request (fandomTag, id, path: "/characters/add", requestId, session)
 then
-  Tagging.defineCharacter (aliases, name, parent: fandomTag, qualifier, source)
+  Tagging.defineCharacter (aliases, name, parent: fandomTag, qualifier, source, zhName)
 ```
 
 ### Fandoms.Characters.AddCharacter:catalog-character#4
@@ -2511,7 +2517,7 @@ Authored path: `Fandoms.Characters.AddCharacter`.
 - Covered by [Fandoms](../design/compositions/Fandoms.md), line 28.
 
 ```reaction
-when Tagging.defineCharacter (aliases, name, parent: fandomTag, qualifier, source, result.parent: chosenParent, parents, tag), asked by Fandoms.Characters.AddCharacter:catalog-character#3
+when Tagging.defineCharacter (aliases, name, parent: fandomTag, qualifier, source, zhName, result.parent: chosenParent, parents, tag), asked by Fandoms.Characters.AddCharacter:catalog-character#3
 then
   Grouping.ensureParents (item: tag, parents)
 ```
@@ -2535,12 +2541,12 @@ Authored path: `Fandoms.Characters.AddCharacter`.
 - Covered by [Fandoms](../design/compositions/Fandoms.md), line 28.
 
 ```reaction
-when Tagging.publishCharacter (tag, name: savedName), asked by Fandoms.Characters.AddCharacter:catalog-character#5
+when Tagging.publishCharacter (tag, name: savedName, zhName: savedZhName), asked by Fandoms.Characters.AddCharacter:catalog-character#5
 where
-  earlier, Tagging.defineCharacter (aliases, name, parent: fandomTag, qualifier, source, result.parent: chosenParent, parents, tag), asked by Fandoms.Characters.AddCharacter:catalog-character#3
+  earlier, Tagging.defineCharacter (aliases, name, parent: fandomTag, qualifier, source, zhName, result.parent: chosenParent, parents, tag), asked by Fandoms.Characters.AddCharacter:catalog-character#3
   earlier, RequestBoundary.request (fandomTag, id, path: "/characters/add", requestId, session)
 then
-  RequestBoundary.respond (fandomTag: chosenParent, requestId, tag: (main: tag, mainName: savedName, name: savedName, tag))
+  RequestBoundary.respond (fandomTag: chosenParent, requestId, tag: (main: tag, mainName: savedName, name: savedName, tag, zhName: savedZhName))
 ```
 
 ### Fandoms.Characters.AddCharacter:invalid-fandom#2
@@ -4901,11 +4907,11 @@ Authored path: `Pairings.Tags.Add`.
 when Grouping.ensureParents (item: proposed, parents), asked by Pairings.Tags.Add#2
 where
   earlier, RequestBoundary.request (characters, path: "/pairings/add", requestId, session)
-  view "the pairing and parents for (characters)" with (characters) has (aliases, first, name, second)
+  view "the pairing and parents for (characters)" with (characters) has (aliases, first, name, second, zhName)
   no view "the tag called (name) directly under (first) and (second)" with (first, name, second)
   (source) is pairingTagSource (existing: null, first, second)
 then
-  Tagging.defineSourced (aliases, name, qualifier: "Pairing", source)
+  Tagging.defineSourced (aliases, name, qualifier: "Pairing", source, zhName)
 ```
 
 ### Pairings.Tags.Add:create-pairing#4
@@ -4915,11 +4921,11 @@ Authored path: `Pairings.Tags.Add`.
 - Covered by [Pairings](../design/compositions/Pairings.md), line 23.
 
 ```reaction
-when Tagging.defineSourced (aliases, name, qualifier: "Pairing", source, result.name: savedName, tag), asked by Pairings.Tags.Add:create-pairing#3
+when Tagging.defineSourced (aliases, name, qualifier: "Pairing", source, zhName, result.name: savedName, tag), asked by Pairings.Tags.Add:create-pairing#3
 where
   earlier, RequestBoundary.request (characters, path: "/pairings/add", requestId, session)
 then
-  RequestBoundary.respond (requestId, tag: (main: tag, mainName: savedName, name: savedName, tag))
+  RequestBoundary.respond (requestId, tag: (main: tag, mainName: savedName, name: savedName, tag, zhName))
 ```
 
 ### Pairings.Tags.Add:reuse-pairing#3
@@ -4932,10 +4938,24 @@ Authored path: `Pairings.Tags.Add`.
 when Grouping.ensureParents (item: proposed, parents), asked by Pairings.Tags.Add#2
 where
   earlier, RequestBoundary.request (characters, path: "/pairings/add", requestId, session)
-  view "the pairing and parents for (characters)" with (characters) has (first, name, second)
+  view "the pairing and parents for (characters)" with (characters) has (first, name, second, zhName)
   view "the tag called (name) directly under (first) and (second)" with (first, name, second) has (tag: existing)
 then
-  RequestBoundary.respond (requestId, tag: (main: existing, mainName: name, name, tag: existing))
+  Tagging.setChineseLabel (tag: existing, zhName)
+```
+
+### Pairings.Tags.Add:reuse-pairing#4
+
+Authored path: `Pairings.Tags.Add`.
+- Covered by [Pairings](../design/compositions/Pairings.md), line 9.
+- Covered by [Pairings](../design/compositions/Pairings.md), line 23.
+
+```reaction
+when Tagging.setChineseLabel (tag: existing, zhName, name: savedName, result.tag), asked by Pairings.Tags.Add:reuse-pairing#3
+where
+  earlier, RequestBoundary.request (characters, path: "/pairings/add", requestId, session)
+then
+  RequestBoundary.respond (requestId, tag: (main: tag, mainName: savedName, name: savedName, tag, zhName))
 ```
 
 ### Pairings.Tags.Suggest

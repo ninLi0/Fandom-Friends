@@ -52,7 +52,7 @@ export function drawCard(card: Card, handle?: string): HTMLElement {
   const groups = groupCardTags(card.tags);
   const catalog: Catalog = {
     tags: groups.flatMap((group) => group.tags.map((tag) => ({
-      id: tag.tag, name: tag.name, category: group.key, aliases: [], picture: tag.artwork?.picture ?? tag.picture,
+      id: tag.tag, name: tag.name, zhName: tag.zhName, category: group.key, aliases: [], picture: tag.artwork?.picture ?? tag.picture,
       parents: tag.under.filter((parent) => parent.direct).map((parent) => parent.name),
     }))),
     templates: [], fonts: [], palettes: [],

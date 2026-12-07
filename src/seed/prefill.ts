@@ -10,9 +10,10 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import type { Db } from "mongodb";
 import type { Instances } from "../assembly.ts";
-import type { CatalogPicture } from "../catalog/wikidata.ts";
+import { createWikidataCatalog, type CatalogPicture } from "../catalog/wikidata.ts";
 import { sourcedTagId, type Tag } from "../concepts/Tagging/Tagging.ts";
 import { withLock } from "../storage/mongo.ts";
+import { backfillChineseLabels, backfillPairingLabels } from "./chinese-labels.ts";
 
 export interface PrefilledFandom {
   /** The line of scripts/prefill/titles.txt it was found by. */
@@ -20,6 +21,7 @@ export interface PrefilledFandom {
   /** `wikidata:Q…`, as FandomCataloging.lookUp gives it. */
   readonly source: string;
   readonly name: string;
+  readonly zhName?: string;
   readonly aliases: readonly string[];
   readonly qualifier: string;
   readonly picture: CatalogPicture | null;
@@ -32,6 +34,7 @@ export interface PrefilledCharacter {
   /** `wikidata-character:Q…`, as FandomCataloging.lookUpCharacter gives it. */
   readonly source: string;
   readonly name: string;
+  readonly zhName?: string;
   readonly aliases: readonly string[];
   readonly qualifier: string;
 }
@@ -94,14 +97,15 @@ export async function applyPrefill(
   };
 
   const fandomTags = new Map<string, Tag>();
-  for (const { source, name, aliases, qualifier, picture } of data.fandoms) {
+  for (const { source, name, zhName, aliases, qualifier, picture } of data.fandoms) {
     try {
       const existing = sourcedTagId(source);
       if ((await Tagging._get({ tag: existing })).length > 0) {
+        if (zhName) await Tagging.setChineseLabel({ tag: existing, zhName });
         fandomTags.set(source, existing);
         continue;
       }
-      const { tag } = await Tagging.defineSourced({ source, name, aliases: [...aliases], qualifier, picture });
+      const { tag } = await Tagging.defineSourced({ source, name, zhName, aliases: [...aliases], qualifier, picture });
       fandomTags.set(source, tag);
       fandomsAdded += 1;
     } catch (error) {
@@ -112,7 +116,7 @@ export async function applyPrefill(
   // What already lies directly under each fandom, read once per fandom rather than once per character.
   const placed = new Map<Tag, Set<string>>();
   const fandomNames = new Map(data.fandoms.map(({ source, name }) => [source, name]));
-  for (const { fandom, source, name, aliases, qualifier } of data.characters) {
+  for (const { fandom, source, name, zhName, aliases, qualifier } of data.characters) {
     const parent = fandomTags.get(fandom);
     if (parent === undefined) {
       skip(`the character ${name} (${source})`, new Error(`its fandom ${fandom} was not added`));
@@ -123,13 +127,16 @@ export async function applyPrefill(
         placed.set(parent, new Set((await Grouping._under({ item: parent })).filter(({ direct }) => direct).map(({ member }) => member)));
       }
       const existing = (await Tagging._catalogCharacter({ tag: sourcedTagId(source) })).length > 0;
-      if (existing && placed.get(parent)!.has(sourcedTagId(source))) continue;
+      if (existing && placed.get(parent)!.has(sourcedTagId(source))) {
+        if (zhName) await Tagging.setChineseLabel({ tag: sourcedTagId(source), zhName });
+        continue;
+      }
       // The same three actions as /characters/add: an existing character comes back with this fandom among its parents.
       // A name already taken gets its fandom as the suffix, "Rem (Death Note)", rather than "Rem (character)";
       // a character named like its own fandom keeps "character", so it is not "Inuyasha (Inuyasha)".
       const fandomName = fandomNames.get(fandom) ?? "";
       const suffix = fandomName && fandomName.toLowerCase() !== name.toLowerCase() ? fandomName : qualifier;
-      const { tag, parents } = await Tagging.defineCharacter({ source, name, aliases: [...aliases], qualifier: suffix, parent });
+      const { tag, parents } = await Tagging.defineCharacter({ source, name, zhName, aliases: [...aliases], qualifier: suffix, parent });
       await Grouping.ensureParents({ item: tag, parents });
       await Tagging.publishCharacter({ tag });
       placed.get(parent)!.add(tag);
@@ -147,13 +154,31 @@ export async function applyPrefill(
 }
 
 /** Called once the server is ready. It never throws: a failure is logged, and the next start tries again. */
-export async function prefillInBackground(db: Db, concepts: PrefillConcepts, log: Log = console): Promise<void> {
+export async function prefillInBackground(
+  db: Db, concepts: PrefillConcepts, log: Log = console,
+  { load = readPrefill, lookup = createWikidataCatalog().chineseLabels } = {},
+): Promise<void> {
   const started = performance.now();
   try {
     // The lock keeps two servers starting together from loading at once. A long first load must not count as stale.
-    const report = await withLock(db, "prefill", async () => applyPrefill(db, concepts, await readPrefill(), log), {
-      staleAfterMs: 15 * 60_000,
-    });
+    const report = await withLock(db, "prefill", async () => {
+      const data = await load();
+      const loaded = await applyPrefill(db, concepts, data, log);
+      const markers = db.collection<{ _id: string; appliedAt: Date; version?: string }>("host.seed");
+      const migration = { _id: "chinese-labels-v1" };
+      if (await markers.findOne(migration)) return loaded;
+      // A recoverable prefill failure leaves its version unmarked. Retry after its character labels are ready.
+      if (!await markers.findOne({ _id: markerId, version: data.version })) return loaded;
+      const bundled = new Set([...data.fandoms, ...data.characters].map(({ source }) => source.slice(source.lastIndexOf(":") + 1)));
+      try {
+        await backfillChineseLabels(db, lookup, bundled);
+      } finally {
+        // Even if Wikidata is unavailable, saved pairings can use the character labels already in the database.
+        await backfillPairingLabels(db);
+      }
+      await markers.updateOne(migration, { $set: { appliedAt: new Date() } }, { upsert: true });
+      return loaded;
+    }, { staleAfterMs: 15 * 60_000 });
     const took = Math.round(performance.now() - started);
     log.log(report.alreadyLoaded
       ? `Prefill: already loaded (${took} ms).`

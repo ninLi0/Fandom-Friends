@@ -134,6 +134,10 @@ export async function seedVocabulary(
   }
   const tagCalled = (name: string): Tag => byName.get(name)!;
 
+  for (const { name, zhName } of tags) {
+    if (zhName) await Tagging.setChineseLabel({ tag: tagCalled(name), zhName });
+  }
+
   // Other names point at their main tag. A name that already points somewhere is left alone.
   for (const { name, alsoCalled = [] } of tags) {
     for (const other of alsoCalled) {

@@ -1,3 +1,4 @@
+import { t } from "./i18n.ts";
 import { button, fill, h } from "./dom.ts";
 import { refreshMatchUpdates, watchMatchUpdates } from "./match-updates.ts";
 import { createNotificationList } from "./notification-list.ts";
@@ -32,25 +33,25 @@ export function headerActions({ username, go, signOut, moderator = false }: {
   const root = h("div", { className: "header-actions" });
   const notices = createNotificationList({ go: navigate, compact: true });
   const count = h("span", { className: "header-unread-count", ariaHidden: "true", hidden: true });
-  const bell = h("button", { type: "button", className: "header-icon-button", ariaLabel: "Notifications", ariaExpanded: "false" }, icon("bell"), count);
+  const bell = h("button", { type: "button", className: "header-icon-button", ariaLabel: t("Notifications"), ariaExpanded: "false" }, icon("bell"), count);
   bell.setAttribute("aria-controls", "header-notifications");
-  const account = h("button", { type: "button", className: "header-account-button", ariaLabel: `Account menu for ${username}`, ariaExpanded: "false" },
+  const account = h("button", { type: "button", className: "header-account-button", ariaLabel: t("Account menu for {username}", { username }), ariaExpanded: "false" },
     h("span", { className: "header-avatar", ariaHidden: "true" }, Array.from(username)[0]?.toUpperCase() ?? "?"), icon("chevron"),
   );
   account.setAttribute("aria-controls", "header-account-menu");
-  const close = h("button", { type: "button", className: "header-icon-button", ariaLabel: "Close notifications" }, icon("close"));
-  const all = makeLink("View all notifications", "/notifications", "header-notifications-all");
-  const notificationPanel = h("section", { id: "header-notifications", className: "header-popover header-notifications", ariaLabel: "Notifications", hidden: true },
-    h("div", { className: "header-popover-heading" }, h("h2", {}, "Notifications"), close), notices.element, all,
+  const close = h("button", { type: "button", className: "header-icon-button", ariaLabel: t("Close notifications") }, icon("close"));
+  const all = makeLink(t("View all notifications"), "/notifications", "header-notifications-all");
+  const notificationPanel = h("section", { id: "header-notifications", className: "header-popover header-notifications", ariaLabel: t("Notifications"), hidden: true },
+    h("div", { className: "header-popover-heading" }, h("h2", {}, t("Notifications")), close), notices.element, all,
   );
-  const moderate = moderator ? makeLink("Moderate tags", "/moderate", "header-account-action") : undefined;
+  const moderate = moderator ? makeLink(t("Moderate tags"), "/moderate", "header-account-action") : undefined;
   moderate?.prepend(icon("shield"));
-  const settings = makeLink("Account settings", "/account", "header-account-action");
+  const settings = makeLink(t("Account settings"), "/account", "header-account-action");
   settings.prepend(icon("settings"));
   const logout = button("", signOut, { className: "header-account-action" });
-  fill(logout, icon("sign-out"), "Sign out");
-  const accountPanel = h("div", { id: "header-account-menu", className: "header-popover header-account-menu", ariaLabel: "Account", hidden: true },
-    h("div", { className: "header-account-identity" }, h("strong", {}, username), h("span", {}, moderator ? "Signed in · Moderator" : "Signed in")), moderate, settings, logout,
+  fill(logout, icon("sign-out"), t("Sign out"));
+  const accountPanel = h("div", { id: "header-account-menu", className: "header-popover header-account-menu", ariaLabel: t("Account"), hidden: true },
+    h("div", { className: "header-account-identity" }, h("strong", {}, username), h("span", {}, moderator ? t("Signed in · Moderator") : t("Signed in"))), moderate, settings, logout,
   );
   let open: "notifications" | "account" | undefined;
   function toggle(next?: typeof open, restoreFocus = false) {
@@ -99,7 +100,7 @@ export function headerActions({ username, go, signOut, moderator = false }: {
     const unread = updates.filter(update => !update.seen).length;
     count.hidden = unread === 0;
     count.textContent = unread > 99 ? "99+" : String(unread);
-    bell.ariaLabel = unread ? `Notifications, ${unread} unread ${unread === 1 ? "match" : "matches"}` : "Notifications, no unread matches";
+    bell.ariaLabel = unread ? t("Notifications, {count} unread {unit}", { count: unread, unit: unread === 1 ? "match" : "matches" }) : t("Notifications, no unread matches");
   });
   // Keep each trigger immediately before its disclosure in keyboard order.
   root.append(bell, notificationPanel, account, accountPanel);

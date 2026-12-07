@@ -260,7 +260,7 @@ describe("tagging a bio", () => {
 
     expect(statusAndBody(added)).toEqual({
       status: 200,
-      body: { bio, card: { displayName: "", note: "", boundaries: [], pictures: [], tags: [{ tag: await app.tag("Frieren"), name: "Frieren", picture: null, favorite: false, artwork: null, under: [] }], look: classic } },
+      body: { bio, card: { displayName: "", note: "", boundaries: [], pictures: [], tags: [{ tag: await app.tag("Frieren"), name: "Frieren", zhName: null, picture: null, favorite: false, artwork: null, under: [] }], look: classic } },
     });
   });
 
@@ -297,10 +297,11 @@ describe("tagging a bio", () => {
     expect(interest).toEqual({
       tag: await app.tag("Sketch swaps"),
       name: "Sketch swaps",
+      zhName: null,
       picture: null,
       favorite: false,
       artwork: null,
-      under: [{ tag: await app.tag("Interests"), name: "Interests", direct: true }],
+      under: [{ tag: await app.tag("Interests"), name: "Interests", zhName: null, direct: true }],
     });
   });
 

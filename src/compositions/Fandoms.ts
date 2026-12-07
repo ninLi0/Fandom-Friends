@@ -31,8 +31,9 @@ const characterInput = validator(
 const searchOutput = validator(
   (value) => hasOnly(value, ["candidates"]) && Array.isArray(value.candidates) &&
     value.candidates.every((candidate) => record(candidate) &&
-      hasOnly(candidate, ["id", "name", "description", "kind", "picture", "fandomName"]) && wikidataId(candidate.id) &&
-      typeof candidate.name === "string" && typeof candidate.description === "string" &&
+      hasOnly(candidate, ["id", "name", "description", "kind", "picture", "fandomName"], ["zhName", "zhDescription"]) && wikidataId(candidate.id) &&
+      typeof candidate.name === "string" && (candidate.zhName === undefined || text(candidate.zhName, 200)) && typeof candidate.description === "string" &&
+      (candidate.zhDescription === undefined || text(candidate.zhDescription, 200)) &&
       (candidate.kind === "fandom" || candidate.kind === "character") &&
       (candidate.picture === null || isCommonsPicture(candidate.picture)) &&
       (candidate.fandomName === null || text(candidate.fandomName, 200))),
@@ -52,9 +53,9 @@ const pictureSearchOutput = validator(
 );
 
 function sharedTag(value: unknown): boolean {
-  return record(value) && hasOnly(value, ["tag", "name", "main", "mainName"]) &&
+  return record(value) && hasOnly(value, ["tag", "name", "zhName", "main", "mainName"]) &&
     typeof value.tag === "string" && typeof value.name === "string" &&
-    value.tag === value.main && value.name === value.mainName;
+    (value.zhName === null || text(value.zhName, 200)) && value.tag === value.main && value.name === value.mainName;
 }
 
 const addOutput = validator(
@@ -99,12 +100,12 @@ const SearchPictures = endpoint(
 
 const Add = endpoint(
   "/fandoms/add",
-  ({ session, id, source, name, aliases, qualifier, picture, tag, savedName, savedPicture }) =>
+  ({ session, id, source, name, zhName, aliases, qualifier, picture, tag, savedName, savedZhName, savedPicture }) =>
     receive({ session, id })
       .then(Sessioning.use({ session }).responds({}))
-      .then(FandomCataloging.lookUp({ id }).responds({ source, name, aliases, qualifier, picture }))
-      .then(Tagging.defineSourced({ source, name, aliases, qualifier, picture }).responds({ tag, name: savedName, picture: savedPicture }))
-      .then(respond({ tag: { tag, name: savedName, main: tag, mainName: savedName }, picture: savedPicture })),
+      .then(FandomCataloging.lookUp({ id }).responds({ source, name, zhName, aliases, qualifier, picture }))
+      .then(Tagging.defineSourced({ source, name, zhName, aliases, qualifier, picture }).responds({ tag, name: savedName, zhName: savedZhName, picture: savedPicture }))
+      .then(respond({ tag: { tag, name: savedName, zhName: savedZhName, main: tag, mainName: savedName }, picture: savedPicture })),
   { input: { required: ["session", "id"] }, validators: { input: addInput, output: addOutput } },
 );
 
@@ -124,16 +125,16 @@ export const FandomTag = view(
 
 const AddCharacter = endpoint(
   "/characters/add",
-  ({ session, id, fandomTag, source, name, aliases, qualifier, tag, parents, chosenParent, savedName }) =>
+  ({ session, id, fandomTag, source, name, zhName, aliases, qualifier, tag, parents, chosenParent, savedName, savedZhName }) =>
     receive({ session, id, fandomTag })
       .then(Sessioning.use({ session }).responds({}))
       .then(
         where(FandomTag({ tag: fandomTag }))
-          .then(FandomCataloging.lookUpCharacter({ id }).responds({ source, name, aliases, qualifier }))
-          .then(Tagging.defineCharacter({ source, name, aliases, qualifier, parent: fandomTag }).responds({ tag, parents, parent: chosenParent }))
+          .then(FandomCataloging.lookUpCharacter({ id }).responds({ source, name, zhName, aliases, qualifier }))
+          .then(Tagging.defineCharacter({ source, name, zhName, aliases, qualifier, parent: fandomTag }).responds({ tag, parents, parent: chosenParent }))
           .then(Grouping.ensureParents({ item: tag, parents }).responds({}))
-          .then(Tagging.publishCharacter({ tag }).responds({ name: savedName }))
-          .then(respond({ tag: { tag, name: savedName, main: tag, mainName: savedName }, fandomTag: chosenParent }))
+          .then(Tagging.publishCharacter({ tag }).responds({ name: savedName, zhName: savedZhName }))
+          .then(respond({ tag: { tag, name: savedName, zhName: savedZhName, main: tag, mainName: savedName }, fandomTag: chosenParent }))
           .named("catalog-character"),
         where(no(FandomTag({ tag: fandomTag })))
           .then(respond({ error: "CHARACTER_FANDOM_NOT_FOUND" }))

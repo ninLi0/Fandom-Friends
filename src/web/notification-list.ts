@@ -1,3 +1,4 @@
+import { t } from "./i18n.ts";
 import { button, fill, h } from "./dom.ts";
 import { markMatchSeen, matchUpdateStatus, refreshMatchUpdates, watchMatchUpdates, type MatchUpdate } from "./match-updates.ts";
 
@@ -12,7 +13,7 @@ interface NotificationRow {
 
 /** Both notification surfaces acknowledge only a full second of foreground visibility. */
 export function createNotificationList({ go, compact = false }: { go: (path: string) => void; compact?: boolean }) {
-  const list = h("ul", { className: compact ? "header-notification-list" : "notification-list", ariaLabel: "Match notifications" });
+  const list = h("ul", { className: compact ? "header-notification-list" : "notification-list", ariaLabel: t("Match notifications") });
   const status = h("div", { className: compact ? "header-notification-status" : "notification-status", role: "status" });
   const element = h("div", { className: "notification-feed" }, status, list);
   const rows = new Map<string, NotificationRow>();
@@ -80,14 +81,14 @@ export function createNotificationList({ go, compact = false }: { go: (path: str
     if (compact) {
       avatar = h("span", { className: "header-notification-avatar", ariaHidden: "true" });
       link.append(avatar, h("span", { className: "header-notification-copy" },
-        title, h("span", { className: "header-notification-description" }, "Say hello and find a place to connect."),
+        title, h("span", { className: "header-notification-description" }, t("Say hello and find a place to connect.")),
       ), badge);
       row.append(link);
     } else {
       link.className = "notification-link";
-      link.textContent = "View match →";
+      link.textContent = t("View match →");
       row.append(h("span", { className: "notification-symbol", ariaHidden: "true" }, "✦"),
-        h("div", { className: "notification-content" }, title, h("p", {}, "You’re both interested in connecting."), link), badge);
+        h("div", { className: "notification-content" }, title, h("p", {}, t("You’re both interested in connecting.")), link), badge);
     }
     return { row, title, badge, avatar, link, update };
   }
@@ -120,19 +121,19 @@ export function createNotificationList({ go, compact = false }: { go: (path: str
         list.append(entry.row);
       }
       entry.update = update;
-      entry.title.textContent = `You matched with @${update.handle}`;
+      entry.title.textContent = t("You matched with @{handle}", { handle: update.handle });
       entry.link.href = `/match#match-${encodeURIComponent(update.match)}`;
-      entry.badge.textContent = update.seen ? "Read" : "New";
+      entry.badge.textContent = update.seen ? t("Read") : t("New");
       entry.row.classList.toggle("is-new", !update.seen);
       if (entry.avatar) entry.avatar.textContent = Array.from(update.handle.replace(/^@/, ""))[0]?.toLocaleUpperCase() ?? "✦";
       if (update.seen) stop(update.notice); else schedule(update.notice);
     }
     const state = matchUpdateStatus();
     fill(status, state.error ? h("p", {}, state.error)
-      : !state.loaded ? h("p", {}, "Loading notifications…")
+      : !state.loaded ? h("p", {}, t("Loading notifications…"))
       : updates.length ? null
-      : h("p", {}, compact ? "No match notifications yet." : "No match notifications yet. When you both choose Interested, a notice will appear here."),
-      state.error ? button("Try again", refreshMatchUpdates, { className: compact ? "header-notification-retry" : "site-button secondary" }) : null);
+      : h("p", {}, compact ? t("No match notifications yet.") : t("No match notifications yet. When you both choose Interested, a notice will appear here.")),
+      state.error ? button(t("Try again"), refreshMatchUpdates, { className: compact ? "header-notification-retry" : "site-button secondary" }) : null);
   }
 
   const unwatch = watchMatchUpdates(next => { updates = next; render(); });

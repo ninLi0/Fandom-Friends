@@ -7,6 +7,8 @@ import { concepts, registrations } from "../../src/concepts.ts";
 import { conceptRefusalCodes, publicErrors, refusalSentence } from "../../src/host/http-policy.ts";
 import { explanationOf } from "../../src/host/runtime.ts";
 import { fonts } from "../../src/seed/vocabulary.ts";
+import { reason } from "../../src/web/api.ts";
+import { getLanguage, setLanguage } from "../../src/web/i18n.ts";
 import { origin, startApp } from "../support/app.ts";
 import { useTestDatabase } from "../support/database.ts";
 
@@ -59,6 +61,26 @@ async function sendFrom(app: App, from: string, path: string, body: unknown, coo
 }
 
 describe("refusal codes and their sentences", () => {
+  test("the selected language explains every public refusal and preserves unknown details", () => {
+    const previous = getLanguage();
+    try {
+      for (const language of ["zh-Hans", "en"] as const) {
+        setLanguage(language);
+        for (const [code, error] of Object.entries(publicErrors)) {
+          const detail = refusalSentence(code)!;
+          const refusal = { code, error, detail };
+          const message = reason(refusal);
+          if (language === "zh-Hans") expect(message).toMatch(/\p{Script=Han}/u);
+          else expect(message).toBe(detail);
+        }
+        const future = { code: "FUTURE_ERROR", error: "CONFLICT", detail: "A new explanation." };
+        expect(reason(future)).toBe(future.detail);
+      }
+    } finally {
+      setLanguage(previous);
+    }
+  });
+
   test("the walk reads every concept the application uses", () => {
     // A concept left out of `registrations` in src/concepts.ts would have its refusals skipped by every test here.
     const walked = registrations.map(({ specification }) => specification.definitionName);

@@ -2,6 +2,7 @@ import { characters as seedCharacters, type SeedCharacter } from "./seed/vocabul
 
 export type PairingCandidate = {
   name: string;
+  zhName?: string;
   characters: string[];
   aliases: string[];
 };
@@ -18,7 +19,7 @@ export function normalizeCharacterName(value: string): string {
 }
 
 function namesOf(character: SeedCharacter) {
-  return new Set([character.pairingName ?? character.name, character.name, ...(character.alsoCalled ?? [])]);
+  return new Set([character.pairingName ?? character.name, character.name, ...(character.zhName ? [character.zhName] : []), ...(character.alsoCalled ?? [])]);
 }
 
 /** Index the characters and their names once, without storing possible pairings. */
@@ -66,6 +67,9 @@ function makeCandidate(first: SeedCharacter, second: SeedCharacter): PairingCand
   const name = `${first.pairingName ?? first.name}/${second.pairingName ?? second.name}`;
   return {
     name,
+    ...(first.zhName || second.zhName ? {
+      zhName: [first, second].map(character => character.zhName ?? character.pairingName ?? character.name).join("/"),
+    } : {}),
     characters: [first.name, second.name],
     // Suggestions only use the name and characters. Build searchable variants when saving the tag.
     get aliases() {

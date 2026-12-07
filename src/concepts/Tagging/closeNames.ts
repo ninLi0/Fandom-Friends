@@ -26,6 +26,7 @@
 export interface NamedTag<Tag extends string> {
   _id: Tag;
   name: string;
+  zhName?: string;
   aliases?: string[];
 }
 
@@ -160,10 +161,10 @@ export async function withCloseNames<Tag extends string>(
   if (allowed === null || strict.length >= limit) return strict;
 
   const close: Array<Closeness & { tag: Tag; name: string }> = [];
-  for (const { _id, name, aliases = [] } of await load(strict.map(({ tag }) => tag))) {
+  for (const { _id, name, zhName, aliases = [] } of await load(strict.map(({ tag }) => tag))) {
     const own = closeness(query, name, allowed);
     let best: (Closeness & { name: string }) | null = own && { ...own, name };
-    for (const candidate of aliases) {
+    for (const candidate of zhName ? [...aliases, zhName] : aliases) {
       const rank = closeness(query, candidate, allowed);
       if (rank && (!best || compareCloseness(rank, best) < 0)) best = { ...rank, name: candidate };
     }

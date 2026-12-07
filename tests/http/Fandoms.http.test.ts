@@ -48,10 +48,10 @@ test("search is read-only and a confirmed fandom can be shared and found by an a
   expect(imports.map((answer) => answer.status)).toEqual([200, 200]);
   expect(imports[0].body).toEqual(imports[1].body);
   const { tag } = imports[0].body;
-  expect(tag).toEqual({ tag: expect.any(String), main: tag.tag, name: fandom.name, mainName: fandom.name });
+  expect(tag).toEqual({ tag: expect.any(String), main: tag.tag, name: fandom.name, mainName: fandom.name, zhName: null });
 
   const alias = await bob("/tags/suggest", { text: "原神", limit: 10 });
-  expect(alias.body.tags).toEqual([{ tag: tag.tag, main: tag.tag, name: "原神", mainName: fandom.name }]);
+  expect(alias.body.tags).toEqual([{ tag: tag.tag, main: tag.tag, name: "原神", mainName: fandom.name, zhName: null }]);
   const started = await alice("/bios/start", { name: "My bio" });
   const bio = started.body.bio;
   const saved = await alice("/bios/tags/add", { bio, tag: tag.tag });
@@ -108,7 +108,7 @@ test("existing character associations survive direct import, even when names mat
   expect(added.body.tag.main).toBe(reserved.tag);
   expect((await bob("/characters/add", { id: harry.id })).body).toEqual(added.body);
   expect((await app.visitor("/tags/details", { tag: added.body.tag.main })).body)
-    .toEqual({ picture: null, parents: [{ tag: fandomTag, name: "Harry Potter" }] });
+    .toEqual({ picture: null, parents: [{ tag: fandomTag, name: "Harry Potter", zhName: null }] });
   // Adding it through another fandom keeps the first association, places it under that fandom too, and answers with it.
   const frieren = await app.tag("Frieren");
   expect((await bob("/characters/add", { id: harry.id, fandomTag: frieren })).body).toEqual({ ...added.body, fandomTag: frieren });
@@ -147,7 +147,7 @@ test("a character can be added directly and reused without assigning a fandom", 
   expect((await alice("/bios/tags/add", { bio, tag })).body.card.tags[0].under).toEqual([]);
 });
 
-test("an attributed picture from a reselected fandom appears on its existing cards", async () => {
+test("a reselected fandom updates its picture and Chinese name on existing cards", async () => {
   const picture: CatalogPicture = {
     url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Fandom.jpg/250px-Fandom.jpg",
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Fandom.jpg",
@@ -168,20 +168,26 @@ test("an attributed picture from a reselected fandom appears on its existing car
   const { bio } = (await alice("/bios/start", { name: "My bio" })).body;
   expect((await alice("/bios/tags/add", { bio, tag })).body.card.tags[0].picture).toBeNull();
 
-  candidate = { ...fandom, picture };
+  candidate = { ...fandom, zhName: "原神", picture };
   expect((await alice("/fandoms/search", { text: fandom.name })).body.candidates[0].picture).toEqual(picture);
   const refreshed = await alice("/fandoms/add", { id: fandom.id });
   expect(refreshed.status).toBe(200);
-  expect(refreshed.body).toEqual({ tag: older.body.tag, picture });
+  expect(refreshed.body).toEqual({ tag: { ...older.body.tag, zhName: "原神" }, picture });
+  for (const text of ["原神", "Genshin Impact"]) {
+    const { body } = await app.visitor("/tags/suggest", { text, limit: 1 });
+    expect(body.tags[0]).toMatchObject({ main: tag, zhName: "原神" });
+  }
   expect((await app.visitor("/tags/details", { tag })).body.picture).toEqual(picture);
   expect((await alice("/bios/view", { bio })).body.card.tags[0].picture).toEqual(picture);
   expect((await alice("/sharing/claim", { handle: "catalog-fan" })).status).toBe(200);
   expect((await alice("/sharing/display", { bio })).status).toBe(200);
-  expect((await app.visitor("/cards/view", { handle: "catalog-fan" })).body.card.tags[0].picture).toEqual(picture);
+  expect((await app.visitor("/cards/view", { handle: "catalog-fan" })).body.card.tags[0]).toMatchObject({ tag, name: fandom.name, zhName: "原神", picture });
 
   candidate = { ...fandom, picture: { ...picture, url: "https://example.com/unverified.jpg" } };
   expect((await alice("/fandoms/search", { text: fandom.name })).body.candidates[0].picture).toBeNull();
-  expect((await alice("/fandoms/add", { id: fandom.id })).body.picture).toEqual(picture);
+  const withoutLabel = await alice("/fandoms/add", { id: fandom.id });
+  expect(withoutLabel.body.picture).toEqual(picture);
+  expect(withoutLabel.body.tag).toMatchObject({ main: tag, name: fandom.name, zhName: null });
 });
 
 test("Commons picture search requires sign-in and returns the reusable choices", async () => {

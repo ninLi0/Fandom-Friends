@@ -179,7 +179,7 @@ describe("changing tags by hand", () => {
     expect(added.status).toBe(200);
     expect(added.body).toEqual({ tag: dungeon, added: expect.any(String) });
     expect((await app.visitor("/tags/suggest", { text: "Dunmeshi" })).body.tags)
-      .toEqual([{ tag: added.body.added, name: "Dunmeshi", main: dungeon, mainName: "Dungeon Meshi" }]);
+      .toEqual([{ tag: added.body.added, name: "Dunmeshi", main: dungeon, mainName: "Dungeon Meshi", zhName: null }]);
 
     const taken = await app.mika("/moderation/tags/names/add", { tag: dungeon, name: "fern" });
     expect(taken).toMatchObject({ status: 409, body: { code: "TAG_NAME_TAKEN" } });
@@ -271,7 +271,7 @@ describe("changing tags by hand", () => {
       otherNames: [{ tag: duplicate, name: "Frieren (anime)" }, { tag: await app.tag("Sousou no Frieren"), name: "Sousou no Frieren" }],
     });
     expect((await app.visitor("/tags/suggest", { text: "Frieren (anime)" })).body.tags)
-      .toEqual([{ tag: duplicate, name: "Frieren (anime)", main: frieren, mainName: "Frieren" }]);
+      .toEqual([{ tag: duplicate, name: "Frieren (anime)", main: frieren, mainName: "Frieren", zhName: null }]);
 
     // Merging a tag whose own other names exist brings them along.
     expect((await app.mika("/moderation/tags/merge", { tag: meshi, into: frieren })).status).toBe(200);

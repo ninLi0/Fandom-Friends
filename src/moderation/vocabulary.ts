@@ -12,6 +12,7 @@ import type { ReviewEntry, ReviewReference } from "./reviewer.ts";
 
 export interface CatalogTag {
   tag: Tag;
+  zhName?: string;
   name: string;
   aliases: string[];
   source: string | null;
@@ -184,10 +185,11 @@ class Vocabulary {
 /** What the moderators' list shows for one main tag. */
 export interface ListedTag {
   tag: Tag;
+  zhName?: string;
   name: string;
   kind: TagKind;
   otherNames: Array<{ tag: Tag | null; name: string }>;
-  parents: Array<{ tag: Tag; name: string }>;
+  parents: Array<{ tag: Tag; name: string; zhName?: string }>;
   /** How many tags lie directly under it. */
   members: number;
   source: string | null;
@@ -211,16 +213,20 @@ export function tagReviewList({ tags, placements, links, text, offset }: {
   const wanted = folded(text.trim());
   const matching = vocabulary.mains().filter((main) => {
     if (wanted === "") return true;
-    const words = [main.name, main.source ?? "", main.qualifier ?? "", ...vocabulary.otherNames(main.tag).map(({ name }) => name)];
+    const words = [main.name, main.zhName ?? "", main.source ?? "", main.qualifier ?? "", ...vocabulary.otherNames(main.tag).map(({ name }) => name)];
     return words.some((word) => folded(word).includes(wanted));
   });
   const page = matching.slice(offset, offset + tagPageSize).map((main): ListedTag => ({
     tag: main.tag,
     name: main.name,
+    ...(main.zhName ? { zhName: main.zhName } : {}),
     kind: vocabulary.kind(main.tag),
     otherNames: vocabulary.otherNames(main.tag),
     parents: vocabulary.parents(main.tag)
-      .map((parent) => ({ tag: parent, name: vocabulary.byId.get(parent)!.name }))
+      .map((tag) => {
+        const { name, zhName } = vocabulary.byId.get(tag)!;
+        return { tag, name, ...(zhName ? { zhName } : {}) };
+      })
       .sort(byName),
     members: vocabulary.childrenOf.get(main.tag)?.length ?? 0,
     source: main.source,

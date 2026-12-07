@@ -51,6 +51,7 @@ opaque Catalog
 ```state
 a set of Tags with
   a name String
+  an optional zhName String
 
 a set of Items with
   a tags set of Tags
@@ -75,18 +76,27 @@ define (name: String) : returns (tag: Tag)
     add a new tag with name
     returns tag
 
-defineSourced (source: String, name: String, aliases: Names, qualifier: String, picture?: Picture | null) : returns (tag: Tag, name: String, picture: Picture)
+setChineseLabel (tag: Tag, zhName: String | null) : returns (tag: Tag, name: String, zhName: String | null)
+  where tag is unknown
+  then
+    refuses TAG_NOT_FOUND "There is no such tag."
+  where tag exists
+  then
+    record its Chinese name for display and search, clearing it when absent
+    returns tag, name, zhName
+
+defineSourced (source: String, name: String, aliases: Names, qualifier: String, zhName?: String | null, picture?: Picture | null) : returns (tag: Tag, name: String, zhName: String | null, picture: Picture)
   where a tag exists for source
   then
-    update its picture when supplied
-    returns tag, name, picture
+    update its picture and Chinese name when supplied
+    returns tag, name, zhName, picture
   where no tag exists for source
   then
     add a new tag with source, name, aliases, qualifier, and its picture when supplied
     if the name is taken, add the qualifier or source identifier to the displayed name and keep name as an alias
-    returns tag, name, picture
+    returns tag, name, zhName, picture
 
-defineCharacter (source: String, name: String, aliases: Names, qualifier: String, parent?: Tag | null) : returns (tag: Tag, parents: Parents, parent: Tag | null)
+defineCharacter (source: String, name: String, aliases: Names, qualifier: String, zhName?: String | null, parent?: Tag | null) : returns (tag: Tag, parents: Parents, parent: Tag | null)
   where the source belongs to another type of tag
   then
     refuses TAG_NOT_FOUND "There is no such tag."
@@ -100,14 +110,14 @@ defineCharacter (source: String, name: String, aliases: Names, qualifier: String
     reserve a sourced character tag and any supplied parent, leaving the character pending
     returns tag, parents, parent
 
-publishCharacter (tag: Tag) : returns (tag: Tag, name: String, parent: Tag | null)
+publishCharacter (tag: Tag) : returns (tag: Tag, name: String, zhName: String | null, parent: Tag | null)
   where tag is unknown or is another type of tag
   then
     refuses TAG_NOT_FOUND "There is no such tag."
   where tag is a reserved character
   then
     make the character visible by clearing its pending state
-    returns tag, name, parent
+    returns tag, name, zhName, parent
 
 rename (tag: Tag, name: String) : returns (tag: Tag)
   where tag is unknown
@@ -232,7 +242,7 @@ _catalogCharacter (tag: Tag) : optional (tag: Tag)
 _characters (names: Names, curatedNames: Names) : one (matches: Characters)
   answers published sourced characters matching normalized names, alternate names, or the first word of a multiword name, along with curated tags with the requested exact names
   orders matches by tag identity
-_get (tag: Tag) : optional (name: String)
+_get (tag: Tag) : optional (name: String, zhName: String | null)
   answers the tag's name
   answers no row for an unknown tag
 _picture (tag: Tag) : optional (picture: Picture)
@@ -243,7 +253,7 @@ _tagsOf (item: Item) : many (tag: Tag, name: String)
   answers the item's tags with their names
   answers no rows when the item has no tags
   orders rows by name ignoring case, then by name, then by tag identity
-_cardTagsOf (item: Item) : many (tag: Tag, name: String, picture: Picture, favorite: Flag, artwork: Artwork | null)
+_cardTagsOf (item: Item) : many (tag: Tag, name: String, zhName: String | null, picture: Picture, favorite: Flag, artwork: Artwork | null)
   answers the item's tags with their names, shared pictures, favorite status, and the artwork chosen for that attachment, with the same order as the tag list
   unmarked tags are not favorites; favorites do not change tag membership or lookup results
 _itemsWith (tag: Tag) : many (item: Item)

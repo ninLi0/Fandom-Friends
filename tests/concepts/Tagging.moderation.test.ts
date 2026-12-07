@@ -126,8 +126,8 @@ describe("Tagging moves items from one tag to another", () => {
     await concept.setFavorite({ item: "bob-bio", tag: from, favorite: true });
 
     await concept.retag({ from, to });
-    expect(await concept._cardTagsOf({ item: "alice-bio" })).toEqual([{ tag: to, name: "Frieren", picture: null, favorite: true, artwork: null }]);
-    expect(await concept._cardTagsOf({ item: "bob-bio" })).toEqual([{ tag: to, name: "Frieren", picture: null, favorite: true, artwork: null }]);
+    expect(await concept._cardTagsOf({ item: "alice-bio" })).toEqual([{ tag: to, name: "Frieren", zhName: null, picture: null, favorite: true, artwork: null }]);
+    expect(await concept._cardTagsOf({ item: "bob-bio" })).toEqual([{ tag: to, name: "Frieren", zhName: null, picture: null, favorite: true, artwork: null }]);
   });
 
   test("a chosen artwork moves to a sourced tag, never replaces one already chosen, and is dropped on a hand-made tag", async () => {
@@ -153,8 +153,8 @@ describe("Tagging moves items from one tag to another", () => {
     // A hand-made tag cannot carry artwork, so a merge into one leaves the item's tag without it.
     const { tag: made } = await concept.define({ name: "Frieren (hand-made)" });
     await concept.retag({ from: to, to: made });
-    expect(await concept._cardTagsOf({ item: "alice-bio" })).toEqual([{ tag: made, name: "Frieren (hand-made)", picture: null, favorite: false, artwork: null }]);
-    expect(await concept._cardTagsOf({ item: "bob-bio" })).toEqual([{ tag: made, name: "Frieren (hand-made)", picture: null, favorite: false, artwork: null }]);
+    expect(await concept._cardTagsOf({ item: "alice-bio" })).toEqual([{ tag: made, name: "Frieren (hand-made)", zhName: null, picture: null, favorite: false, artwork: null }]);
+    expect(await concept._cardTagsOf({ item: "bob-bio" })).toEqual([{ tag: made, name: "Frieren (hand-made)", zhName: null, picture: null, favorite: false, artwork: null }]);
   });
 
   test("moving to a tag that does not exist is refused and moves nothing; moving to itself changes nothing", async () => {

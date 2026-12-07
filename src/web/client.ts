@@ -5,6 +5,7 @@
  * so a teammate can restyle or rewrite one page without touching the others.
  * Moving between pages never reloads the browser.
  */
+import { getLanguage, setLanguage, t } from "./i18n.ts";
 import { api, reason, refused } from "./api.ts";
 import { hideBrokenCardPictures } from "./card-pictures.ts";
 import { cardStyles } from "./card-styles.ts";
@@ -36,6 +37,8 @@ export interface PageContext {
   signedIn(username: string): void;
   /** Checks unsaved work before navigation or sign-out. */
   beforeLeave(check: () => boolean): void;
+  /** Redraw a mounted page in place when its language changes. */
+  onLanguageChange(redraw: () => void): void;
   /** Disposes page listeners when another page is shown. */
   onLeave(cleanup: () => void): void;
 }
@@ -46,19 +49,28 @@ export type Page = (context: PageContext) => HTMLElement;
 const bar = document.querySelector<HTMLElement>("#bar")!;
 const status = document.querySelector<HTMLElement>("#status")!;
 const view = document.querySelector<HTMLElement>("#view")!;
-const matchNotice = h("aside", { className: "match-global-notice", hidden: true, ariaLabel: "New matches" });
+document.documentElement.lang = getLanguage();
+view.textContent = t("Loading…");
+const matchNotice = h("aside", { className: "match-global-notice", hidden: true, ariaLabel: t("New matches") });
 view.before(matchNotice);
 let announcedMatches: string[] = [];
 let disposeHeader: (() => void) | undefined;
 
+let announcedHandles: string[] = [];
+function drawMatchNotice() {
+  matchNotice.ariaLabel = t("New matches");
+  fill(matchNotice,
+    h("p", { role: "status" }, t("You matched with {handles}!", { handles: announcedHandles.map(handle => "@" + handle).join(", ") })),
+    button(t("View notifications"), () => { matchNotice.hidden = true; go("/notifications"); }, { className: "match-notice-link" }),
+    button(t("Dismiss"), () => { matchNotice.hidden = true; announcedMatches = []; }, { className: "match-notice-dismiss" }),
+  );
+}
+
 watchMatchUpdates((matches, arrivals) => {
   if (arrivals.length) {
     announcedMatches = arrivals.map(row => row.notice);
-    fill(matchNotice,
-      h("p", { role: "status" }, "You matched with " + arrivals.map(row => "@" + row.handle).join(", ") + "!"),
-      button("View notifications", () => { matchNotice.hidden = true; go("/notifications"); }, { className: "match-notice-link" }),
-      button("Dismiss", () => { matchNotice.hidden = true; announcedMatches = []; }, { className: "match-notice-dismiss" }),
-    );
+    announcedHandles = arrivals.map(row => row.handle);
+    drawMatchNotice();
     matchNotice.hidden = false;
   } else if (announcedMatches.some(notice => !matches.some(row => !row.seen && row.notice === notice))) {
     matchNotice.hidden = true;
@@ -80,6 +92,7 @@ let username: string | null | undefined;
 /** Whether the signed-in person is a moderator, which adds Moderate tags to the account menu. */
 let moderator = false;
 let mayLeave = () => true;
+let redrawLanguage: (() => void) | undefined;
 let cleanups: (() => void)[] = [];
 let historyPosition = typeof history.state?.ffPosition === "number" ? history.state.ffPosition as number : 0;
 let restoringHistory = false;
@@ -138,7 +151,7 @@ async function checkModerator() {
 }
 
 function link(label: string, path: string) {
-  const anchor = h("a", { href: path, textContent: label });
+  const anchor = h("a", { href: path, textContent: t(label) });
   if (location.pathname === path) anchor.setAttribute("aria-current", "page");
   anchor.addEventListener("click", (event) => {
     event.preventDefault();
@@ -148,13 +161,32 @@ function link(label: string, path: string) {
 }
 
 function drawBar() {
+  const language = h("select", { className: "language-select", ariaLabel: t("Language") },
+    h("option", { value: "en", lang: "en", textContent: "English" }),
+    h("option", { value: "zh-Hans", lang: "zh-Hans", textContent: "简体中文" }),
+  );
+  language.value = getLanguage();
+  language.addEventListener("change", () => {
+    setLanguage(language.value === "zh-Hans" ? "zh-Hans" : "en");
+    if (redrawLanguage) {
+      disposeHeader?.();
+      drawBar();
+      document.title = titleFor(location.pathname);
+      say("");
+      redrawLanguage();
+    } else {
+      show();
+    }
+    if (!matchNotice.hidden) drawMatchNotice();
+    bar.querySelector<HTMLSelectElement>(".language-select")?.focus({ preventScroll: true });
+  });
   const actions = username ? headerActions({ username, go, signOut, moderator }) : undefined;
   disposeHeader = actions?.dispose;
   fill(
     bar,
     h("span", { className: "brand", textContent: "Fandom Friends" }),
-    h("nav", { className: "site-nav", ariaLabel: "Pages" }, link("My bios", "/"), link("Find friends", "/search"), link("Match", "/match")),
-    actions?.element,
+    h("nav", { className: "site-nav", ariaLabel: t("Pages") }, link("My bios", "/"), link("Find friends", "/search"), link("Match", "/match")),
+    language, actions?.element,
   );
 }
 
@@ -204,12 +236,10 @@ function pageFor(path: string): Page {
 function titleFor(path: string): string {
   const handle = handleIn(path);
   if (handle !== undefined) return `@${handle.toLowerCase()} · Fandom Friends`;
-  if (path === "/account") return "Account settings · Fandom Friends";
-  if (!username) return "Fandom Friends";
-  if (path === "/notifications") return "Notifications · Fandom Friends";
-  if (path === "/match") return "Match · Fandom Friends";
-  if (path === "/moderate") return "Moderate · Fandom Friends";
-  return path === "/search" ? "Find friends · Fandom Friends" : "My bios · Fandom Friends";
+  if (path !== "/account" && !username) return "Fandom Friends";
+  const title = path === "/account" ? "Account settings" : path === "/notifications" ? "Notifications"
+    : path === "/match" ? "Match" : path === "/moderate" ? "Moderate" : path === "/search" ? "Find friends" : "My bios";
+  return t(title) + " · Fandom Friends";
 }
 
 function show() {
@@ -217,6 +247,7 @@ function show() {
   disposeHeader = undefined;
   for (const cleanup of cleanups) cleanup();
   cleanups = [];
+  redrawLanguage = undefined;
   mayLeave = () => true;
   shownURL = location.href;
   say("");
@@ -226,6 +257,7 @@ function show() {
   fill(view, pageFor(location.pathname)({
     say, go, signedIn, username: username ?? undefined,
     beforeLeave: (check) => { mayLeave = check; },
+    onLanguageChange: (redraw) => { redrawLanguage = redraw; },
     onLeave: (cleanup) => { cleanups.push(cleanup); },
   }));
 }

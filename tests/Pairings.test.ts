@@ -68,7 +68,7 @@ test("matching stored characters uses their roles and aliases", () => {
     { tag: "source:wikidata:Q2" as Tag, name: "An unrelated fandom", aliases: ["La Dama"] },
   ];
   expect(pairingChoices({ text, matches })).toEqual([
-    { name: "Fern/Lady of the Lake", characters: ["Fern", "Lady of the Lake"] },
+    { name: "Fern/Lady of the Lake", zhName: "菲伦/Lady of the Lake", characters: ["Fern", "Lady of the Lake"] },
   ]);
   expect(pairingDetails({ characters: ["Lady of the Lake", "Fern"], matches })).toMatchObject({
     found: true, first: "fern", second: "source:wikidata-character:Q1", firstFandom: "Frieren", secondFandom: null,

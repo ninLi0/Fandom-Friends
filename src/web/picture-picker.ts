@@ -1,3 +1,4 @@
+import { t } from "./i18n.ts";
 import type { CommonsPictureResult as PictureChoice } from "../catalog/commons.ts";
 import type { PictureChoice as SearchResult } from "../catalog/picture.ts";
 import { catalogPictureCredit, catalogPictureImage } from "./card-pictures.ts";
@@ -31,19 +32,19 @@ export async function chooseTagPicture({ name, query, search, upload, startOnUpl
   if (signal?.aborted) { upload.dispose(); return null; }
   const opener = document.activeElement;
   let view: View = search && !startOnUpload ? anime.source : "upload";
-  const heading = h("h2", { id: "picture-picker-title", textContent: `Picture for ${name}` });
+  const heading = h("h2", { id: "picture-picker-title", textContent: t("Picture for {name}", { name }) });
   const input = h("input", { type: "search", value: query, maxLength: 200, required: true, autocomplete: "off", autofocus: view !== "upload" });
   const searchLabel = h("span");
   const form = h("form", { className: "picture-picker-search" },
     h("label", {}, searchLabel, input),
-    h("button", { type: "submit", className: "picture-picker-button", textContent: "Search" }),
+    h("button", { type: "submit", className: "picture-picker-button", textContent: t("Search") }),
   );
   const status = h("p", { className: "picture-picker-status", role: "status" });
-  const results = h("ul", { className: "picture-picker-grid", ariaLabel: "Image results" });
+  const results = h("ul", { className: "picture-picker-grid", ariaLabel: t("Image results") });
   const catalog = h("div", { className: "picture-picker-view" }, form, h("div", { className: "picture-picker-results" }, status, results));
   const uploadView = h("div", { className: "picture-picker-view picture-picker-upload" }, upload.element);
   const views = (search ? [anime.source, "commons", "upload"] as const : []).map((key) => {
-    const option = h("button", { type: "button", className: "picture-picker-source", textContent: viewNames[key] });
+    const option = h("button", { type: "button", className: "picture-picker-source", textContent: t(viewNames[key]) });
     option.addEventListener("click", () => {
       if (view === key) return;
       show(key);
@@ -51,9 +52,9 @@ export async function chooseTagPicture({ name, query, search, upload, startOnUpl
     });
     return [key, option] as const;
   });
-  const switcher = views.length ? h("div", { className: "picture-picker-sources", role: "group", ariaLabel: "Picture source" }, ...views.map(([, option]) => option)) : null;
-  const cancel = h("button", { type: "button", className: "picture-picker-button", textContent: "Close" });
-  const use = h("button", { type: "button", className: "picture-picker-button primary", textContent: "Use image", disabled: true });
+  const switcher = views.length ? h("div", { className: "picture-picker-sources", role: "group", ariaLabel: t("Picture source") }, ...views.map(([, option]) => option)) : null;
+  const cancel = h("button", { type: "button", className: "picture-picker-button", textContent: t("Close") });
+  const use = h("button", { type: "button", className: "picture-picker-button primary", textContent: t("Use image"), disabled: true });
   const dialog = h("dialog", { className: "picture-picker" }, heading, switcher, catalog, uploadView,
     h("div", { className: "picture-picker-actions" }, cancel, use),
   );
@@ -70,7 +71,7 @@ export async function chooseTagPicture({ name, query, search, upload, startOnUpl
     catalog.hidden = next === "upload";
     uploadView.hidden = next !== "upload";
     use.hidden = next === "upload";
-    if (next !== "upload") searchLabel.textContent = `Search ${sourceNames[next]}`;
+    if (next !== "upload") searchLabel.textContent = t("Search {source}", { source: t(sourceNames[next]) });
   }
 
   function option({ label, ...choice }: SearchResult) {
@@ -102,10 +103,10 @@ export async function chooseTagPicture({ name, query, search, upload, startOnUpl
     use.disabled = true;
     fill(results);
     if (!text) {
-      status.textContent = "Enter a search term to find images.";
+      status.textContent = t("Enter a search term to find images.");
       return;
     }
-    status.textContent = fellBack ? `${fellBack} Searching Wikimedia Commons…` : `Searching ${sourceNames[source]}…`;
+    status.textContent = fellBack ? t("{message} Searching Wikimedia Commons…", { message: fellBack }) : t("Searching {source}…", { source: t(sourceNames[source]) });
     let pictures: SearchResult[];
     try {
       pictures = await search(text, source);
@@ -113,27 +114,27 @@ export async function chooseTagPicture({ name, query, search, upload, startOnUpl
       if (request !== revision || !dialog.open) return;
       if (opening && source === anime.source) {
         show("commons");
-        return load(false, `${anime.name} couldn’t be searched just now, so this shows Wikimedia Commons.`);
+        return load(false, t("{source} couldn’t be searched just now, so this shows Wikimedia Commons.", { source: anime.name }));
       }
-      status.textContent = error instanceof Error ? error.message : "Image search is unavailable. Try again.";
+      status.textContent = error instanceof Error ? error.message : t("Image search is unavailable. Try again.");
       return;
     }
     if (request !== revision || !dialog.open) return;
     if (opening && source === anime.source && !pictures.some(({ label }) => label && isCloseLabel(label, text))) {
       show("commons");
       return load(false, pictures.length
-        ? `${anime.name} has no close match for “${text}”, so this shows Wikimedia Commons.`
-        : `${anime.name} found nothing for “${text}”, so this shows Wikimedia Commons.`);
+        ? t("{source} has no close match for “{query}”, so this shows Wikimedia Commons.", { source: anime.name, query: text })
+        : t("{source} found nothing for “{query}”, so this shows Wikimedia Commons.", { source: anime.name, query: text }));
     }
     fill(results, ...pictures.map(option));
-    status.textContent = [fellBack, pictures.length ? "" : "No reusable images found. Try a different search."].filter(Boolean).join(" ");
+    status.textContent = [fellBack, pictures.length ? "" : t("No reusable images found. Try a different search.")].filter(Boolean).join(" ");
   }
 
   /** A picture that is still being read would be lost, so the dialog stays open until it is in the draft. */
   function waitForUpload() {
     if (!upload.isReading()) return false;
     show("upload");
-    upload.announce("Wait for your picture to finish loading.");
+    upload.announce(t("Wait for your picture to finish loading."));
     return true;
   }
 
