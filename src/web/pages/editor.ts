@@ -67,6 +67,7 @@ export const editorPage: Page = (context) => {
   let editorQuery = "";
   let searchRevision = 0;
   let suggestionTimer: ReturnType<typeof setTimeout> | undefined;
+  let catalogTimer: ReturnType<typeof setTimeout> | undefined;
   const characterFandoms = new Map<string, NonNullable<Tag["parentLabels"]>>();
   let localTags: EditorTagSearch["local"] = { status: "idle" };
   let pairingMatches: EditorTagSearch["pairings"] = { status: "idle" };
@@ -82,7 +83,7 @@ export const editorPage: Page = (context) => {
   toastRegion.setAttribute("aria-live", "polite");
   toastRegion.setAttribute("aria-atomic", "true");
   document.body.append(toastRegion);
-  context.onLeave(() => { clearTimeout(toastTimer); clearTimeout(suggestionTimer); toastRegion.remove(); });
+  context.onLeave(() => { clearTimeout(toastTimer); clearTimeout(suggestionTimer); clearTimeout(catalogTimer); toastRegion.remove(); });
 
   function toast(message: string, error = false, duration = 6000) {
     if (!root.isConnected) return;
@@ -192,12 +193,10 @@ export const editorPage: Page = (context) => {
 
   function drawTagSearch(view: ReturnType<typeof tagSearchView>, section?: "local" | "fandoms") {
     if (section !== "fandoms") root.querySelector("#editor-suggestions")!.innerHTML = view.suggestions;
-    if (section !== "local") {
+    // Shared results can arrive after Wikidata and supersede a duplicate catalog option.
+    if (section !== "local" || fandomMatches.status === "ready") {
       root.querySelector("#editor-fandoms")!.innerHTML = view.fandoms;
       root.querySelector("#editor-fandom-status")!.textContent = view.announcement;
-    } else {
-      const lookup = root.querySelector('[data-action="search-fandoms"]:not(:disabled)');
-      if (lookup) lookup.textContent = view.lookupLabel;
     }
   }
 
@@ -213,6 +212,7 @@ export const editorPage: Page = (context) => {
   function resetTagSearch(query = "") {
     searchRevision += 1;
     clearTimeout(suggestionTimer);
+    clearTimeout(catalogTimer);
     editorQuery = query;
     localTags = { status: query.trim() ? "loading" : "idle" };
     pairingMatches = { status: "idle" };
@@ -262,14 +262,17 @@ export const editorPage: Page = (context) => {
     if (!text || isComposing) return;
     const revision = searchRevision;
     suggestionTimer = setTimeout(() => void suggestTags(text, revision), 180);
+    catalogTimer = setTimeout(() => {
+      if (revision === searchRevision) void searchFandoms();
+    }, 500);
   }
 
   async function searchFandoms() {
     const text = editorQuery.trim();
-    if (!text || fandomMatches.status === "loading" || pendingTagAction) return;
+    if (!text || fandomMatches.status === "loading" || lifetime.signal.aborted) return;
+    clearTimeout(catalogTimer);
     const revision = searchRevision;
     fandomMatches = { status: "loading" };
-    searchInput().focus({ preventScroll: true });
     updateTagSearch("fandoms");
     try {
       const { candidates } = await answer(api.fandoms.search({ text }));
@@ -815,7 +818,11 @@ export const editorPage: Page = (context) => {
     event.preventDefault();
     const name = control.dataset.action ?? "";
     if (name === "retry") { void run(loadAll); return; }
-    if (name === "search-fandoms") { void searchFandoms(); return; }
+    if (name === "retry-fandom-search") {
+      searchInput().focus({ preventScroll: true });
+      void searchFandoms();
+      return;
+    }
     if (name === "toggle-card-color") {
       setCardColorOpen(control.getAttribute("aria-expanded") !== "true");
       return;
@@ -951,17 +958,17 @@ export const editorPage: Page = (context) => {
     } else if (event.target instanceof HTMLInputElement && event.target.id === "editor-search" && !busy) {
       const local = root.querySelector<HTMLButtonElement>("#editor-suggestions button:not(:disabled)");
       const candidate = root.querySelector<HTMLButtonElement>('[data-action="add-fandom"]:not(:disabled), [data-action="add-character"]:not(:disabled)');
-      const lookup = root.querySelector<HTMLButtonElement>('[data-action="search-fandoms"]:not(:disabled)');
+      const retry = root.querySelector<HTMLButtonElement>('[data-action="retry-fandom-search"]:not(:disabled)');
       const request = root.querySelector<HTMLButtonElement>('[data-action="request-fandom"]:not(:disabled)');
       if (event.key === "ArrowDown") {
         event.preventDefault();
-        (local ?? candidate ?? lookup ?? request)?.focus();
+        (local ?? candidate ?? retry ?? request)?.focus();
       } else if (event.key === "Enter") {
         event.preventDefault();
         if (local) local.click();
         else if (candidate) candidate.focus();
-        else if (lookup && localTags.status !== "loading") lookup.click();
-        else request?.focus();
+        else if (fandomMatches.status === "idle") void searchFandoms();
+        else (retry ?? request)?.focus();
       }
     }
   }, { signal: lifetime.signal });

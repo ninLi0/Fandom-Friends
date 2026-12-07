@@ -145,6 +145,65 @@ test("Wikidata labels characters and infers a fandom to confirm when the descrip
   });
 });
 
+test("character and fandom text picks Princess Anna from other characters named Anna", async () => {
+  const anna = {
+    id: "Q15614636",
+    labels: { en: { value: "Anna" } },
+    aliases: { en: [{ value: "Princess Anna" }] },
+    descriptions: { en: { value: "fictional character from Disney's Frozen franchise" } },
+    claims: { P31: [statement({ id: "Q15632617" })] },
+  };
+  const otherAnna = {
+    id: "Q200",
+    labels: { en: { value: "Anna" } },
+    descriptions: { en: { value: "animated character from Another Story" } },
+  };
+  const catalog = createWikidataCatalog({
+    async fetch(url) {
+      if (url.searchParams.get("action") === "wbsearchentities") {
+        return Response.json({ search: url.searchParams.get("search")?.toLowerCase() === "anna"
+          ? [{ id: otherAnna.id }, { id: anna.id }]
+          : [] });
+      }
+      return Response.json({ entities: { [anna.id]: anna, [otherAnna.id]: otherAnna } });
+    },
+  });
+
+  expect((await catalog.search("Anna Frozen")).map(({ id, kind, fandomName }) => ({ id, kind, fandomName }))).toEqual([
+    { id: anna.id, kind: "character", fandomName: "Frozen" },
+  ]);
+  expect((await catalog.search("Anna")).map(({ id }) => id)).toEqual([otherAnna.id, anna.id]);
+  expect(await catalog.search("Anna Unknown Franchise")).toEqual([]);
+});
+
+test("a multiword name and a fandom alias can match a character's linked work", async () => {
+  const character = {
+    id: "Q200",
+    labels: { en: { value: "Hobbit Hero" } },
+    aliases: { en: [{ value: "Sam Wise" }] },
+    descriptions: { en: { value: "fictional character" } },
+    claims: { P1441: [statement({ id: series.id })] },
+  };
+  const searches: Record<string, string> = { "Sam Wise": character.id, "Example Series": series.id };
+  const catalog = createWikidataCatalog({
+    async fetch(url) {
+      if (url.searchParams.get("action") === "wbsearchentities") {
+        const id = searches[url.searchParams.get("search") ?? ""];
+        return Response.json({ search: id ? [{ id }] : [] });
+      }
+      const id = url.searchParams.get("ids");
+      expect(id === series.id || id === character.id).toBe(true);
+      const found = id === series.id ? series : character;
+      return Response.json({ entities: { [found.id]: found } });
+    },
+  });
+
+  expect(await catalog.search("Sam Wise Example")).toMatchObject([
+    { id: character.id, kind: "character", fandomName: series.labels.en.value },
+  ]);
+  expect(await catalog.search("Example Series")).toMatchObject([{ id: series.id, kind: "fandom" }]);
+});
+
 test("Wikidata pairs a reusable Commons thumbnail with its verified license and plain credit", async () => {
   const catalog = createWikidataCatalog({
     async fetch(url) {

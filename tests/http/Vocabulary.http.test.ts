@@ -74,6 +74,26 @@ describe("tag suggestions", () => {
     expect(await suggested(app, "sTaRk")).toEqual(["Fern × Stark", "Fern/Stark", "Stark"]);
   });
 
+  test("a character and fandom search follows tag placements and alternate names", async () => {
+    const app = await startApp(database(), { tags: [
+      { name: "The Frozen World", alsoCalled: ["Frozen"], zhName: "冰雪奇缘" },
+      { name: "Princess Anna", under: ["The Frozen World"], alsoCalled: ["Anna"], zhName: "安娜" },
+      { name: "Anna Elsewhere", under: ["Another Story"] },
+      { name: "Another Story" },
+      { name: "Interests" },
+      { name: "Costumes", under: ["Interests"] },
+    ] });
+    const anna = await app.tag("Princess Anna");
+    for (const text of ["anna frozen", "  Princess  Anna  the frozen world ", "安娜 冰雪奇缘"]) {
+      const answer = await app.visitor("/tags/suggest", { text, limit: 8 });
+      expect(answer.status).toBe(200);
+      expect(answer.body.tags).toEqual([{ tag: anna, name: "Princess Anna", main: anna, mainName: "Princess Anna", zhName: "安娜" }]);
+    }
+    expect(await suggested(app, "anna frozen")).toEqual(["Princess Anna"]);
+    expect(await suggested(app, "anna elsewhere frozen")).toEqual([]);
+    expect(await suggested(app, "costumes interests")).toEqual([]);
+  });
+
   test("suggestions come in name order, ignoring case", async () => {
     // Listed out of order, with capital letters where plain character order would put them first.
     const mixedCase: SeedTag[] = [

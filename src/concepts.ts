@@ -16,7 +16,7 @@ import { templating } from "./concepts/Templating/registry.ts";
 import { approving } from "./concepts/Approving/registry.ts";
 import { granting } from "./concepts/Granting/registry.ts";
 import { reviewing } from "./concepts/Reviewing/registry.ts";
-import { proposalCheck, reviewVocabulary, tagReviewList } from "./moderation/vocabulary.ts";
+import { mayNameCharacterAndFandom, proposalCheck, qualifiedCharacterTags, reviewVocabulary, tagReviewList } from "./moderation/vocabulary.ts";
 
 /**
  * Every concept the application uses, by instance name. To add a concept: write its specification under
@@ -42,7 +42,7 @@ export const applicationConceptSet = conceptSet({
   Reviewing: reviewing,
 }, {
   searchedTagAt, searchedTags, pairingChoices, pairingDetails, pairingLookupNames, pairingTagSource,
-  tagReviewList, reviewVocabulary, proposalCheck,
+  tagReviewList, reviewVocabulary, proposalCheck, mayNameCharacterAndFandom, qualifiedCharacterTags,
 });
 
 export const { concepts, computations } = applicationConceptSet;

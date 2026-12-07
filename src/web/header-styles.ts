@@ -1,7 +1,7 @@
 /** Shared navigation: a compact notifications preview and an account disclosure. */
 export const headerStyles = `
 #bar { position: relative; z-index: 10; }
-#bar .language-select { margin-left: auto; max-width: 8rem; min-height: 36px; padding: 4px 7px; border: 1px solid var(--ff-line); border-radius: 8px; background: var(--ff-page); color: var(--ff-ink); font: inherit; font-size: 14px; cursor: pointer; }
+#bar .language-select { margin-left: auto; max-width: 8rem; min-height: 36px; padding: 4px 7px; border: 0; border-radius: 8px; background: transparent; color: var(--ff-ink); font: inherit; font-size: 14px; cursor: pointer; }
 #bar .header-actions { position: relative; display: flex; align-items: center; gap: 8px; }
 #bar .header-actions *, #bar .header-actions { box-sizing: border-box; }
 #bar .header-actions [hidden] { display: none !important; }

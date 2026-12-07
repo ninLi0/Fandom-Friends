@@ -39,9 +39,20 @@ export async function chooseTagPicture({ name, query, search, upload, startOnUpl
     h("label", {}, searchLabel, input),
     h("button", { type: "submit", className: "picture-picker-button", textContent: t("Search") }),
   );
+  const fandomLink = h("a", { target: "_blank", rel: "noopener noreferrer", textContent: t("Search images on Fandom") });
+  const fandomSearch = h("p", { className: "picture-picker-external" }, fandomLink);
+  function updateFandomLink() {
+    const text = input.value.trim();
+    const params = new URLSearchParams({ scope: "cross-wiki", query: text, "ns[0]": "6", filter: "imageOnly" });
+    fandomLink.href = `https://community.fandom.com/wiki/Special:Search?${params}`;
+    fandomSearch.hidden = !text;
+  }
+  input.addEventListener("input", updateFandomLink);
+  updateFandomLink();
   const status = h("p", { className: "picture-picker-status", role: "status" });
   const results = h("ul", { className: "picture-picker-grid", ariaLabel: t("Image results") });
-  const catalog = h("div", { className: "picture-picker-view" }, form, h("div", { className: "picture-picker-results" }, status, results));
+  const catalog = h("div", { className: "picture-picker-view" }, h("div", {}, form, fandomSearch),
+    h("div", { className: "picture-picker-results" }, status, results));
   const uploadView = h("div", { className: "picture-picker-view picture-picker-upload" }, upload.element);
   const views = (search ? [anime.source, "commons", "upload"] as const : []).map((key) => {
     const option = h("button", { type: "button", className: "picture-picker-source", textContent: t(viewNames[key]) });

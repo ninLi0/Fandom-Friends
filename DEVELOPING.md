@@ -236,9 +236,11 @@ An interrupted deletion can be retried with the same credentials, including afte
 
 Choosing a Wikidata result creates or reuses the shared tag immediately. Saving the bio attaches it to that bio. If a work is missing, **Request a fandom** records it for team review. Moderators see the requests at `/moderate`. The team can add reviewed titles to the starter vocabulary.
 
-Choose a character result to add it to the bio draft. A fandom result with a reusable Wikimedia Commons picture shows its picture and credit in the picker and on the bio card. Selecting an earlier fandom result again can add its picture to existing bios.
+Choose a character result to add it to the bio draft. A fandom result with a reusable Wikimedia Commons picture shows its picture and credit in the picker and on the bio card.
 
 The image picker on a starred imported fandom or character searches AniList (anime, manga, and characters, without adult works; `src/catalog/anilist.ts`) or Wikimedia Commons. It opens on AniList and moves to Wikimedia Commons when no AniList result's name is close to the tag's name. An AniList result is titled by its kind and id, such as `AniList:anime/154587`, and is credited "Picture from AniList" with a link to its page. Its selected artwork belongs to that saved bio; saving fetches the picture again by its title on the server and verifies the source, credit, and reuse metadata. It stays distinct from personal uploads, and changing it does not overwrite an uploaded picture. Catalog artwork remains saved when unstarred; personal uploads are removed on unstar as described above.
+
+Type a character name followed by a fandom, such as `Anna Frozen`, to find the character from that work. Shared tag suggestions use stored fandom associations. The bio editor searches Wikidata automatically after a brief typing pause and adds catalog results alongside shared tags and pairing suggestions.
 
 Typing two character names such as `Fern Stark` suggests `Fern/Stark`. Both starter and imported characters work. Choosing a pairing creates the shared tag if needed and places it under both characters. The same tag works in discovery once the bio is saved and listed.
 

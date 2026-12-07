@@ -216,6 +216,8 @@ body:has(.editor-page) > #bar, body:has(.editor-page) > #status { max-width: 130
 .picture-picker-search { display: flex; gap: 8px; align-items: flex-end; }
 .picture-picker-search label { display: grid; flex: 1; min-width: 0; gap: 6px; font-size: 13px; font-weight: 650; }
 .picture-picker-search input { width: 100%; min-width: 0; min-height: 40px; padding: 8px 10px; border: 1px solid #cfd6e6; border-radius: 8px; color: var(--ink); background: #fff; font: inherit; font-size: 16px; font-weight: 400; }
+.picture-picker-external { margin: 8px 0 0; font-size: 13px; }
+.picture-picker-external a { color: var(--blue-dark); text-underline-offset: 2px; }
 .picture-picker-button { min-height: 40px; padding: 8px 14px; border: 1px solid #cfd6e6; border-radius: 8px; background: #fff; color: var(--ink); font-size: 14px; font-weight: 650; }
 .picture-picker-button:hover { background: var(--soft); }
 .picture-picker-button.primary { border-color: var(--blue); background: var(--blue); color: #fff; }

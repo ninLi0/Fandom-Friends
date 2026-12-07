@@ -1244,8 +1244,8 @@ export type FandomFriendsWire = {
   };
   "/tags/suggest": {
     input: {
-      "limit"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_suggest"]>[0], ["limit"]>>;
-      "text": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_suggest"]>[0], ["text"]>>;
+      "limit"?: Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_suggest"]>[0], ["limit"]>, AtPath<Parameters<(typeof ApplicationConceptSet.computations)["qualifiedCharacterTags"]["fn"]>[0], ["limit"]>]>>;
+      "text": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_suggest"]>[0], ["text"]>, AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.computations)["mayNameCharacterAndFandom"]["fn"]>[0], ["text"]>, AtPath<Parameters<(typeof ApplicationConceptSet.computations)["qualifiedCharacterTags"]["fn"]>[0], ["text"]>]>]>>;
     };
     output: {
       "tags": {
@@ -1255,6 +1255,8 @@ export type FandomFriendsWire = {
         "tag": Jsonify<AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["_canonical"]>[0], ["item"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_suggest"]>>>, ["tag"]>]>>;
         "zhName": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_get"]>>>, ["zhName"]>>;
       }[];
+    } | {
+      "tags": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.computations)["qualifiedCharacterTags"]["fn"]>>, ["matches"]>>;
     };
     error: { error: AppWideError | "INVALID_INPUT" };
   };
@@ -2429,8 +2431,8 @@ export type FandomFriendsHttp = {
   };
   "/tags/suggest": {
     input: {
-      "limit"?: Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_suggest"]>[0], ["limit"]>>;
-      "text": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_suggest"]>[0], ["text"]>>;
+      "limit"?: Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_suggest"]>[0], ["limit"]>, AtPath<Parameters<(typeof ApplicationConceptSet.computations)["qualifiedCharacterTags"]["fn"]>[0], ["limit"]>]>>;
+      "text": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_suggest"]>[0], ["text"]>, AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.computations)["mayNameCharacterAndFandom"]["fn"]>[0], ["text"]>, AtPath<Parameters<(typeof ApplicationConceptSet.computations)["qualifiedCharacterTags"]["fn"]>[0], ["text"]>]>]>>;
     };
     output: {
       "tags": {
@@ -2440,6 +2442,8 @@ export type FandomFriendsHttp = {
         "tag": Jsonify<AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Synonymizing"]["_canonical"]>[0], ["item"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_suggest"]>>>, ["tag"]>]>>;
         "zhName": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_get"]>>>, ["zhName"]>>;
       }[];
+    } | {
+      "tags": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.computations)["qualifiedCharacterTags"]["fn"]>>, ["matches"]>>;
     };
     error: { error: HttpAppWideError | "INVALID_REQUEST" };
   };

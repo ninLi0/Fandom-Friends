@@ -1,6 +1,8 @@
 # Fandoms
 
 The bio editor lets signed-in users [search for fandoms and characters](reaction:Fandoms.Catalog.Search).
+Entering a character name followed by a fandom name can narrow the choices to
+characters linked to that work, including when the full phrase has no catalog match.
 Looking up possible choices leaves the shared tag list alone.
 [Choosing a fandom](reaction:Fandoms.Catalog.Add) checks the work in the external
 catalog and returns its shared tag and Wikimedia Commons picture when available.

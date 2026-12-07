@@ -7,7 +7,9 @@
  * memory easily, so joining them here is simpler and faster than one query per tag.
  */
 import type { Tag } from "../concepts/Tagging/Tagging.ts";
+import { normalizeCharacterName } from "../pairings.ts";
 import { interestsGroup } from "../seed/offered.ts";
+import { characters as starterCharacters } from "../seed/vocabulary.ts";
 import type { ReviewEntry, ReviewReference } from "./reviewer.ts";
 
 export interface CatalogTag {
@@ -180,6 +182,50 @@ class Vocabulary {
     }
     return false;
   }
+}
+
+export function mayNameCharacterAndFandom({ text }: { text: string }) {
+  return { qualified: normalizeCharacterName(text).includes(" ") };
+}
+
+const starterShortNames = new Map(starterCharacters.flatMap(({ name, pairingName }) => pairingName ? [[name, pairingName]] : []));
+
+/** Find characters with the requested name under a fandom with the requested title. */
+export function qualifiedCharacterTags({ tags, placements, links, text, limit }: {
+  tags: CatalogTag[];
+  placements: Placement[];
+  links: Link[];
+  text: string;
+  limit: number | null;
+}) {
+  const query = normalizeCharacterName(text);
+  const fandomsByCharacterName = new Map<string, string>();
+  for (const { index } of query.matchAll(/ /gu)) {
+    fandomsByCharacterName.set(query.slice(0, index), query.slice(index + 1));
+  }
+  const vocabulary = new Vocabulary(tags, placements, links);
+  const namesOf = ({ tag, name, zhName }: CatalogTag) =>
+    [name, zhName, ...vocabulary.otherNames(tag).map(({ name }) => name)].flatMap((label) => label ? [normalizeCharacterName(label)] : []);
+  const matches = [];
+  for (const character of vocabulary.mains()) {
+    const parentIds = vocabulary.parents(character.tag);
+    if (!parentIds.length || vocabulary.kind(character.tag) !== "character") continue;
+    const names = namesOf(character);
+    const shortName = character.source === null ? starterShortNames.get(character.name) : undefined;
+    if (shortName) names.push(normalizeCharacterName(shortName));
+    const requestedFandoms = new Set(names.flatMap((name) => fandomsByCharacterName.get(name) ?? []));
+    if (!requestedFandoms.size) continue;
+    const matchesFandom = parentIds.some((id) => {
+      const parent = vocabulary.byId.get(id);
+      return parent && vocabulary.kind(id) === "fandom" && namesOf(parent).some((name) => requestedFandoms.has(name));
+    });
+    if (matchesFandom) {
+      const { tag, name, zhName } = character;
+      matches.push({ tag, name, main: tag, mainName: name, zhName: zhName ?? null });
+      if (matches.length === limit) break;
+    }
+  }
+  return { found: matches.length > 0, matches };
 }
 
 /** What the moderators' list shows for one main tag. */

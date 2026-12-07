@@ -131,10 +131,9 @@ body > #status[role="status"]:not(:empty) { margin-top: 12px; padding: 10px 14px
 .editor-page [id="font-Serif"] { font-family: 'Fraunces', Georgia, 'Times New Roman', serif; }
 .editor-page [id="font-Rounded"] { font-family: 'M PLUS Rounded 1c', ui-rounded, 'Arial Rounded MT Bold', 'Trebuchet MS', sans-serif; }
 .editor-page [id="font-Mono"] { font-family: 'DM Mono', ui-monospace, Menlo, Consolas, monospace; font-weight: 500; }
-/* Load the other Chinese families when chosen; the live card previews the selection. */
-.editor-page:lang(zh-Hans) .font-choices [data-font] { font-family: var(--ff-han-sans); }
-.editor-page:lang(zh-Hans) .font-choices [data-font="Serif"][aria-pressed="true"] { font-family: var(--ff-han-serif); }
-.editor-page:lang(zh-Hans) .font-choices [data-font="Mono"][aria-pressed="true"] { font-family: var(--ff-han-mono); }
+.editor-page:lang(zh-Hans) .font-choices [data-font="Sans"] { font-family: var(--ff-han-sans); }
+.editor-page:lang(zh-Hans) .font-choices [data-font="Serif"] { font-family: var(--ff-han-serif); }
+.editor-page:lang(zh-Hans) .font-choices [data-font="Mono"] { font-family: var(--ff-han-mono); }
 /* Sharing. */
 .editor-page .public-link { background: var(--ff-page); border-color: var(--ff-line); color: var(--ff-muted); }
 .editor-page .notice { border-color: var(--ff-line); background: var(--ff-tint); color: var(--ff-ink); }

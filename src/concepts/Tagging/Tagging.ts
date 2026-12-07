@@ -252,11 +252,11 @@ export class TaggingConcept<Item extends string = string> {
     return holder ? [{ tag: holder._id }] : [];
   }
 
-  /** Every visible tag for the people who look after the list. There are a few thousand at most. */
-  async _catalog(_: Record<string, never>) {
+  /** Every visible tag, with usage counts when a caller needs them. */
+  async _catalog({ withUses }: { withUses?: boolean }) {
     const [tags, counts] = await Promise.all([
       this.tags.find(active, { projection: { name: 1, zhName: 1, aliases: 1, qualifier: 1 } }).sort({ _id: 1 }).toArray(),
-      this.added.aggregate<{ _id: Tag; uses: number }>([{ $group: { _id: "$tag", uses: { $sum: 1 } } }]).toArray(),
+      withUses === false ? [] : this.added.aggregate<{ _id: Tag; uses: number }>([{ $group: { _id: "$tag", uses: { $sum: 1 } } }]).toArray(),
     ]);
     const uses = new Map(counts.map(({ _id, uses }) => [_id, uses]));
     return {

@@ -4,8 +4,8 @@
  * Both lists are public, so reading them requires no session.
  */
 import { endpoint, receive, respond } from "@mit-sdg/sync-engine/boundary";
-import { each, former, no, whether, where } from "@mit-sdg/sync-engine/language";
-import { concepts } from "../concepts.ts";
+import { compute, each, former, no, view, whether, where } from "@mit-sdg/sync-engine/language";
+import { computations, concepts } from "../concepts.ts";
 import { noInput, suggestInput, tagDetailsInput, tagDetailsOutput, tagsOutput, templatesOutput } from "./validators.ts";
 
 const { Grouping, Synonymizing, Tagging, Templating } = concepts;
@@ -23,9 +23,23 @@ const MatchingTags = former("the tags matching (text) up to (limit)", ({ text, l
     .form({ tag, name, main, mainName, zhName }),
 );
 
+const QualifiedCharacters = view(
+  "the characters named in (text), up to (limit)",
+  ({ text, limit }, { matches }, { tags, placements, links }) => where(
+    compute(computations.mayNameCharacterAndFandom, { text }, { qualified: true }),
+    Tagging._catalog({ withUses: false }).is({ tags }),
+    Grouping._placements({}).is({ placements }),
+    Synonymizing._links({}).is({ links }),
+    compute(computations.qualifiedCharacterTags, { text, limit, tags, placements, links }, { found: true, matches }),
+  ),
+).optional();
+
 const SuggestTags = endpoint(
   "/tags/suggest",
-  ({ text, limit }) => receive({ text, limit }).then(respond({ tags: MatchingTags({ text, limit }) })),
+  ({ text, limit, matches }) => receive({ text, limit }).then(
+    where(QualifiedCharacters({ text, limit }).is({ matches })).then(respond({ tags: matches })).named("qualified-character"),
+    where(no(QualifiedCharacters({ text, limit }))).then(respond({ tags: MatchingTags({ text, limit }) })).named("name-search"),
+  ),
   { input: { required: ["text"], defaults: { limit: null } }, validators: { input: suggestInput, output: tagsOutput } },
 );
 
@@ -74,6 +88,6 @@ const ListTemplates = endpoint(
 );
 
 export const composition = {
-  Tags: { MatchingTags, SuggestTags, TagParents, Details },
+  Tags: { MatchingTags, QualifiedCharacters, SuggestTags, TagParents, Details },
   Templates: { AllTemplates, ListTemplates },
 };

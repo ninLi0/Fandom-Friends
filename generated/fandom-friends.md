@@ -428,7 +428,7 @@ Defined in [Tagging](../design/concepts/Tagging.md), line 1.
 - `_named(names: Names) : many (tag: Tag, name: String)`
 - `_withName(name: String) : many (tag: Tag, name: String)`
 - `_taken(name: String) : optional (tag: Tag)`
-- `_catalog() : one (tags: Catalog)`
+- `_catalog(withUses?: Flag) : one (tags: Catalog)`
 - `_catalogCharacter(tag: Tag) : optional (tag: Tag)`
 - `_characters(names: Names, curatedNames: Names) : one (matches: Characters)`
 - `_get(tag: Tag) : optional (name: String, zhName: String | null)`
@@ -502,11 +502,13 @@ Concrete types:
 
 ## Computations
 
+- `mayNameCharacterAndFandom(text: String) : QualifiedCharacterQuery` — [Vocabulary](../design/compositions/Vocabulary.md), line 27.
 - `pairingChoices(text: String, matches: CharacterMatches) : PairingChoices` — [Pairings](../design/compositions/Pairings.md), line 31.
 - `pairingDetails(characters: CharacterNames, matches: CharacterMatches) : PairingDetails` — [Pairings](../design/compositions/Pairings.md), line 34.
 - `pairingLookupNames(text?: String, characters?: CharacterNames) : PairingLookup` — [Pairings](../design/compositions/Pairings.md), line 28.
 - `pairingTagSource(first: Tagging.Tag, second: Tagging.Tag, existing: Tagging.Tag) : PairingSource` — [Pairings](../design/compositions/Pairings.md), line 37.
 - `proposalCheck(kind: String, subject: Tagging.Tag, other: Tagging.Tag, value: String, reason: String, tags: TagCatalog, placements: Placements, links: Links) : ProposalCheck` — [Moderation](../design/compositions/Moderation.md), line 150.
+- `qualifiedCharacterTags(tags: TagCatalog, placements: Placements, links: Links, text: String, limit: Number) : QualifiedCharacterTags` — [Vocabulary](../design/compositions/Vocabulary.md), line 30.
 - `reviewVocabulary(tags: TagCatalog, placements: Placements, links: Links, after: String) : ReviewVocabulary` — [Moderation](../design/compositions/Moderation.md), line 147.
 - `searchedTagAt(tags: TagList, at: Number) : SearchedTag` — [Discovery](../design/compositions/Discovery.md), line 30.
 - `searchedTags(tags: TagList) : TagList` — [Discovery](../design/compositions/Discovery.md), line 27.
@@ -692,7 +694,7 @@ Authored path: `Moderation.Tags.OtherName`.
 ### (tag) is blank or a fandom tag
 
 Authored path: `Fandoms.Characters.FandomTag`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 17.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 19.
 
 ```view
 (tag) is blank or a fandom tag — inputs (tag); outputs (); bindings ()
@@ -792,6 +794,21 @@ the character (tag) satisfies its expected fandom (expected) — inputs (tag, ex
   where
     Grouping._above (item: tag) has (broader: fandom, direct: true)
     Tagging._get (tag: fandom) has (name: expected)
+```
+
+### the characters named in (text), up to (limit)
+
+Authored path: `Vocabulary.Tags.QualifiedCharacters`.
+- Covered by [Vocabulary](../design/compositions/Vocabulary.md), line 14.
+
+```view
+the characters named in (text), up to (limit) — inputs (text, limit); outputs (matches); bindings (tags, placements, links) — answers at most one (matches)
+  where
+    (qualified: true) is mayNameCharacterAndFandom (text)
+    Tagging._catalog (withUses: false) has (tags)
+    Grouping._placements () has (placements)
+    Synonymizing._links () has (links)
+    (found: true, matches) is qualifiedCharacterTags (limit, links, placements, tags, text)
 ```
 
 ### the imported tag (tag) stands for on (bio)
@@ -927,7 +944,7 @@ Former "the contact details of (owner)" — inputs (owner); bindings (links, dis
 ### the direct parent tags of (tag)
 
 Authored path: `Vocabulary.Tags.TagParents`.
-- Covered by [Vocabulary](../design/compositions/Vocabulary.md), line 14.
+- Covered by [Vocabulary](../design/compositions/Vocabulary.md), line 19.
 
 ```former
 Former "the direct parent tags of (tag)" — inputs (tag); bindings (parent, name, zhName); promises exactly one record — forms:
@@ -1073,7 +1090,7 @@ Former "the tags matching (text) up to (limit)" — inputs (text, limit); bindin
 ### the templates
 
 Authored path: `Vocabulary.Templates.AllTemplates`.
-- Covered by [Vocabulary](../design/compositions/Vocabulary.md), line 22.
+- Covered by [Vocabulary](../design/compositions/Vocabulary.md), line 35.
 
 ```former
 Former "the templates" — inputs (); bindings (template, name, layout, font, palette, isDefault); promises exactly one record — forms:
@@ -2300,8 +2317,8 @@ then
 ### Fandoms.Catalog.Add
 
 Authored path: `Fandoms.Catalog.Add`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 5.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 26.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 7.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 28.
 
 ```reaction
 when RequestBoundary.request (id, path: "/fandoms/add", requestId, session)
@@ -2312,8 +2329,8 @@ then
 ### Fandoms.Catalog.Add#2
 
 Authored path: `Fandoms.Catalog.Add`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 5.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 26.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 7.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 28.
 
 ```reaction
 when Sessioning.use (session), asked by Fandoms.Catalog.Add
@@ -2326,8 +2343,8 @@ then
 ### Fandoms.Catalog.Add#3
 
 Authored path: `Fandoms.Catalog.Add`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 5.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 26.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 7.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 28.
 
 ```reaction
 when FandomCataloging.lookUp (id, aliases, name, picture, qualifier, source, zhName), asked by Fandoms.Catalog.Add#2
@@ -2338,8 +2355,8 @@ then
 ### Fandoms.Catalog.Add#4
 
 Authored path: `Fandoms.Catalog.Add`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 5.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 26.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 7.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 28.
 
 ```reaction
 when Tagging.defineSourced (aliases, name, picture, qualifier, source, zhName, result.name: savedName, result.picture: savedPicture, tag, result.zhName: savedZhName), asked by Fandoms.Catalog.Add#3
@@ -2352,8 +2369,8 @@ then
 ### Fandoms.Catalog.Request
 
 Authored path: `Fandoms.Catalog.Request`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 21.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 27.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 23.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 29.
 
 ```reaction
 when RequestBoundary.request (name, path: "/fandoms/request", requestId, session)
@@ -2364,8 +2381,8 @@ then
 ### Fandoms.Catalog.Request#2
 
 Authored path: `Fandoms.Catalog.Request`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 21.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 27.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 23.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 29.
 
 ```reaction
 when Sessioning.use (session), asked by Fandoms.Catalog.Request
@@ -2378,8 +2395,8 @@ then
 ### Fandoms.Catalog.Request#3
 
 Authored path: `Fandoms.Catalog.Request`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 21.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 27.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 23.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 29.
 
 ```reaction
 when FandomCataloging.request (name, requested), asked by Fandoms.Catalog.Request#2
@@ -2393,7 +2410,7 @@ then
 
 Authored path: `Fandoms.Catalog.Search`.
 - Covered by [Fandoms](../design/compositions/Fandoms.md), line 3.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 24.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 26.
 
 ```reaction
 when RequestBoundary.request (path: "/fandoms/search", requestId, session, text)
@@ -2405,7 +2422,7 @@ then
 
 Authored path: `Fandoms.Catalog.Search`.
 - Covered by [Fandoms](../design/compositions/Fandoms.md), line 3.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 24.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 26.
 
 ```reaction
 when Sessioning.use (session), asked by Fandoms.Catalog.Search
@@ -2419,7 +2436,7 @@ then
 
 Authored path: `Fandoms.Catalog.Search`.
 - Covered by [Fandoms](../design/compositions/Fandoms.md), line 3.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 24.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 26.
 
 ```reaction
 when FandomCataloging.search (text, candidates), asked by Fandoms.Catalog.Search#2
@@ -2432,8 +2449,8 @@ then
 ### Fandoms.Catalog.SearchPictures
 
 Authored path: `Fandoms.Catalog.SearchPictures`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 10.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 25.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 12.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 27.
 
 ```reaction
 when RequestBoundary.request (path: "/fandoms/pictures/search", requestId, session, source, text)
@@ -2444,8 +2461,8 @@ then
 ### Fandoms.Catalog.SearchPictures#2
 
 Authored path: `Fandoms.Catalog.SearchPictures`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 10.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 25.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 12.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 27.
 
 ```reaction
 when Sessioning.use (session), asked by Fandoms.Catalog.SearchPictures
@@ -2458,8 +2475,8 @@ then
 ### Fandoms.Catalog.SearchPictures#3
 
 Authored path: `Fandoms.Catalog.SearchPictures`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 10.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 25.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 12.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 27.
 
 ```reaction
 when FandomCataloging.searchPictures (source, text, pictures), asked by Fandoms.Catalog.SearchPictures#2
@@ -2472,8 +2489,8 @@ then
 ### Fandoms.Characters.AddCharacter
 
 Authored path: `Fandoms.Characters.AddCharacter`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 14.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 28.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 16.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 30.
 
 ```reaction
 when RequestBoundary.request (fandomTag, id, path: "/characters/add", requestId, session)
@@ -2484,8 +2501,8 @@ then
 ### Fandoms.Characters.AddCharacter:catalog-character#2
 
 Authored path: `Fandoms.Characters.AddCharacter`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 14.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 28.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 16.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 30.
 
 ```reaction
 when Sessioning.use (session), asked by Fandoms.Characters.AddCharacter
@@ -2499,8 +2516,8 @@ then
 ### Fandoms.Characters.AddCharacter:catalog-character#3
 
 Authored path: `Fandoms.Characters.AddCharacter`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 14.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 28.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 16.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 30.
 
 ```reaction
 when FandomCataloging.lookUpCharacter (id, aliases, name, qualifier, source, zhName), asked by Fandoms.Characters.AddCharacter:catalog-character#2
@@ -2513,8 +2530,8 @@ then
 ### Fandoms.Characters.AddCharacter:catalog-character#4
 
 Authored path: `Fandoms.Characters.AddCharacter`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 14.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 28.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 16.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 30.
 
 ```reaction
 when Tagging.defineCharacter (aliases, name, parent: fandomTag, qualifier, source, zhName, result.parent: chosenParent, parents, tag), asked by Fandoms.Characters.AddCharacter:catalog-character#3
@@ -2525,8 +2542,8 @@ then
 ### Fandoms.Characters.AddCharacter:catalog-character#5
 
 Authored path: `Fandoms.Characters.AddCharacter`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 14.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 28.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 16.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 30.
 
 ```reaction
 when Grouping.ensureParents (item: tag, parents), asked by Fandoms.Characters.AddCharacter:catalog-character#4
@@ -2537,8 +2554,8 @@ then
 ### Fandoms.Characters.AddCharacter:catalog-character#6
 
 Authored path: `Fandoms.Characters.AddCharacter`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 14.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 28.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 16.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 30.
 
 ```reaction
 when Tagging.publishCharacter (tag, name: savedName, zhName: savedZhName), asked by Fandoms.Characters.AddCharacter:catalog-character#5
@@ -2552,8 +2569,8 @@ then
 ### Fandoms.Characters.AddCharacter:invalid-fandom#2
 
 Authored path: `Fandoms.Characters.AddCharacter`.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 14.
-- Covered by [Fandoms](../design/compositions/Fandoms.md), line 28.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 16.
+- Covered by [Fandoms](../design/compositions/Fandoms.md), line 30.
 
 ```reaction
 when Sessioning.use (session), asked by Fandoms.Characters.AddCharacter
@@ -5659,8 +5676,8 @@ then
 ### Vocabulary.Tags.Details:known-tag
 
 Authored path: `Vocabulary.Tags.Details`.
-- Covered by [Vocabulary](../design/compositions/Vocabulary.md), line 13.
 - Covered by [Vocabulary](../design/compositions/Vocabulary.md), line 18.
+- Covered by [Vocabulary](../design/compositions/Vocabulary.md), line 23.
 
 ```reaction
 when RequestBoundary.request (path: "/tags/details", requestId, tag)
@@ -5675,8 +5692,8 @@ then
 ### Vocabulary.Tags.Details:unknown-tag
 
 Authored path: `Vocabulary.Tags.Details`.
-- Covered by [Vocabulary](../design/compositions/Vocabulary.md), line 13.
 - Covered by [Vocabulary](../design/compositions/Vocabulary.md), line 18.
+- Covered by [Vocabulary](../design/compositions/Vocabulary.md), line 23.
 
 ```reaction
 when RequestBoundary.request (path: "/tags/details", requestId, tag)
@@ -5687,23 +5704,39 @@ then
   RequestBoundary.respond (error: "TAG_NOT_FOUND", requestId)
 ```
 
-### Vocabulary.Tags.SuggestTags
+### Vocabulary.Tags.SuggestTags:name-search
 
 Authored path: `Vocabulary.Tags.SuggestTags`.
 - Covered by [Vocabulary](../design/compositions/Vocabulary.md), line 7.
-- Covered by [Vocabulary](../design/compositions/Vocabulary.md), line 17.
+- Covered by [Vocabulary](../design/compositions/Vocabulary.md), line 22.
 
 ```reaction
 when RequestBoundary.request (limit, path: "/tags/suggest", requestId, text)
+where
+  no view "the characters named in (text), up to (limit)" with (limit, text)
 then
   RequestBoundary.respond (requestId, tags: former "the tags matching (text) up to (limit)" with (limit, text))
+```
+
+### Vocabulary.Tags.SuggestTags:qualified-character
+
+Authored path: `Vocabulary.Tags.SuggestTags`.
+- Covered by [Vocabulary](../design/compositions/Vocabulary.md), line 7.
+- Covered by [Vocabulary](../design/compositions/Vocabulary.md), line 22.
+
+```reaction
+when RequestBoundary.request (limit, path: "/tags/suggest", requestId, text)
+where
+  view "the characters named in (text), up to (limit)" with (limit, text) has (matches)
+then
+  RequestBoundary.respond (requestId, tags: matches)
 ```
 
 ### Vocabulary.Templates.ListTemplates
 
 Authored path: `Vocabulary.Templates.ListTemplates`.
-- Covered by [Vocabulary](../design/compositions/Vocabulary.md), line 21.
-- Covered by [Vocabulary](../design/compositions/Vocabulary.md), line 26.
+- Covered by [Vocabulary](../design/compositions/Vocabulary.md), line 34.
+- Covered by [Vocabulary](../design/compositions/Vocabulary.md), line 39.
 
 ```reaction
 when RequestBoundary.request (path: "/templates/list", requestId)

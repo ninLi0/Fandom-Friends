@@ -15,7 +15,7 @@ export const categories = [
 /** The layouts the editor offers, in the order it shows them. A bio saved with an older layout keeps it until its owner picks one of these. */
 const offeredLayouts = ["poster", "columns", "minimal", "badge", "snapshot", "ticket"];
 
-type CatalogChoice = { id: string; name: string; zhName?: string | null; description: string; zhDescription?: string; kind: "fandom" | "character"; picture: CatalogPicture | null };
+type CatalogChoice = { id: string; name: string; zhName?: string | null; description: string; zhDescription?: string; kind: "fandom" | "character"; picture: CatalogPicture | null; fandomName: string | null };
 type PairingChoice = { name: string; zhName?: string | null; characters: string[] };
 type KnownPairing = Pick<Tag, "name" | "parents">;
 type SearchResults<T> =
@@ -68,53 +68,61 @@ export function tagSearchView({ query, examples, local, pairings, selectedPairin
       const label = tagLabel(name, tag.zhName);
       const ambiguous = label !== name && localMatches.some((other) => other.id !== id && tagLabel(other.name, other.zhName) === label);
       const alias = label.toLocaleLowerCase().includes(text) ? undefined : [name, ...aliases].find((other) => other.toLocaleLowerCase().includes(text));
+      const precedesPairing = category === "character" && offeredPairings.length > 0;
       const isPairingMatch = category === "pairing" && offeredPairings.some((pairing) => matchesPairing(pairing, tag));
       const fandom = category === "character" ? fandomList(tag.parentLabels?.map((parent) => tagLabel(parent.name, parent.zhName)) ?? tag.parents.map(starterTagLabel)) : undefined;
-      return { isPairingMatch, markup: option("add-tag", id, label, [ambiguous ? name : alias && t("Also known as {name}", { name: alias }), fandom].filter(Boolean).join(" · "), categoryLabel(category)) };
+      return { precedesPairing, isPairingMatch, markup: option("add-tag", id, label, [ambiguous ? name : alias && t("Also known as {name}", { name: alias }), fandom].filter(Boolean).join(" · "), categoryLabel(category)) };
     });
     suggestions = [
+      ...existing.filter(({ precedesPairing }) => precedesPairing).map(({ markup }) => markup),
       ...existing.filter(({ isPairingMatch }) => isPairingMatch).map(({ markup }) => markup),
       ...offeredPairings.filter((pairing) => !takenPairings.some((tag) => matchesPairing(pairing, tag)))
         .map((pairing) => option("add-pairing", pairingChoiceKey(pairing.characters), tagLabel(pairing.name, pairing.zhName), repeatedName(pairing) ? pairing.characters.join(" + ") : "", t("Pairings"))),
-      ...existing.filter(({ isPairingMatch }) => !isPairingMatch).map(({ markup }) => markup),
+      ...existing.filter(({ precedesPairing, isPairingMatch }) => !precedesPairing && !isPairingMatch).map(({ markup }) => markup),
     ].slice(0, 12).join("");
   }
   const localStatus = local.status === "loading" ? t("Searching tags…") : local.status === "error" ? local.message : pairings.status === "error" ? pairings.message : t("No matching tags in Fandom Friends.");
   if (!suggestions) suggestions = `<p class="tag-empty" role="status">${e(localStatus)}</p>`;
   if (pending === "add-pairing") suggestions = `<p class="tag-empty" role="status">${t("Adding pairing…")}</p>${suggestions}`;
 
-  const foundFandom = local.status === "ready" && local.matches.some(({ name, zhName, aliases, category }) =>
-    category === "fandom" && [name, tagLabel(name, zhName), ...aliases].some((label) => label.toLocaleLowerCase() === text),
-  );
-  const lookupLabel = foundFandom ? t("Search for another fandom or character") : t("Search for fandoms and characters");
-  if (!text) return { suggestions, fandoms: "", announcement: "", lookupLabel };
+  if (!text) return { suggestions, fandoms: "", announcement: "" };
 
-  const loading = fandoms.status === "loading";
-  const button = fandoms.status === "ready" ? "" : `<button type="button" class="button secondary small" data-action="search-fandoms"${loading || pending ? " disabled" : ""}>${loading ? t("Searching Wikidata…") : lookupLabel}</button>`;
   let results = "";
-  if (fandoms.status === "ready") {
-    results = fandoms.matches.length
-      ? `<div class="tag-suggestions" role="group" aria-label="${t("Wikidata results")}">${fandoms.matches.map(({ id, name, zhName, description, zhDescription, kind, picture }) => option(kind === "character" ? "add-character" : "add-fandom", id, tagLabel(name, zhName), tagLabel(description, zhDescription), kind === "character" ? t("Character") : t("Fandom"), picture)).join("")}</div>`
-      : `<p class="tag-empty">${t("No fandoms or characters found on Wikidata.")}</p>`;
-    results += requested
-      ? `<p class="help-text">${t("Fandom request submitted for review.")}</p>`
-      : `<button type="button" class="button ghost small" data-action="request-fandom"${pending ? " disabled" : ""}>${pending === "request-fandom" ? t("Sending request…") : t("Request this fandom")}</button>`;
-  } else if (fandoms.status === "error") {
-    results = `<p class="tag-empty">${e(fandoms.message)}</p>`;
-  }
   let announcement = "";
+  if (fandoms.status === "ready") {
+    const localMatches = local.status === "ready" ? local.matches : [];
+    const knownIds = new Set([...selected, ...localMatches.map(({ id }) => id)]);
+    const newMatches = fandoms.matches.filter(({ id, kind }) => !knownIds.has(`source:wikidata${kind === "character" ? "-character" : ""}:${id}`));
+    if (newMatches.length) {
+      results = `<div class="tag-suggestions" role="group" aria-label="${t("Wikidata results")}">${newMatches.map(({ id, name, zhName, description, zhDescription, kind, picture, fandomName }) => {
+        const subtitle = tagLabel(description, zhDescription);
+        const fandom = kind === "character" && fandomName && !subtitle.toLowerCase().includes(fandomName.toLowerCase()) ? fandomName : "";
+        return option(kind === "character" ? "add-character" : "add-fandom", id, tagLabel(name, zhName),
+          [subtitle, fandom].filter(Boolean).join(" · "), kind === "character" ? t("Character") : t("Fandom"), picture);
+      }).join("")}</div>`;
+      const count = newMatches.length;
+      announcement = t(count === 1 ? "{count} result found on Wikidata." : "{count} results found on Wikidata.", { count });
+    } else if (!fandoms.matches.length && local.status === "ready" && !localMatches.length && pairings.status === "ready" && !pairings.matches.length) {
+      announcement = t("No fandoms or characters found on Wikidata.");
+      results = `<p class="tag-empty">${announcement}</p>`;
+      if (!requested) results += `<button type="button" class="button ghost small" data-action="request-fandom"${pending ? " disabled" : ""}>${pending === "request-fandom" ? t("Sending request…") : t("Request this fandom")}</button>`;
+    }
+  } else if (fandoms.status === "loading") {
+    announcement = t("Searching Wikidata…");
+    results = `<p class="tag-empty">${announcement}</p>`;
+  } else if (fandoms.status === "error") {
+    announcement = fandoms.message;
+    results = `<p class="tag-empty">${e(fandoms.message)}</p><button type="button" class="button secondary small" data-action="retry-fandom-search"${pending ? " disabled" : ""}>${t("Try again")}</button>`;
+  }
   if (pending === "add-fandom" || pending === "add-character") {
     announcement = pending === "add-character" ? t("Adding character…") : t("Adding fandom…");
     results = `<p class="help-text">${announcement}</p>${results}`;
   } else if (pending === "request-fandom") announcement = t("Sending fandom request…");
-  else if (requested) announcement = t("Fandom request submitted for review.");
-  else if (loading) announcement = t("Searching Wikidata…");
-  else if (fandoms.status === "error") announcement = fandoms.message;
-  else if (fandoms.status === "ready") {
-    const count = fandoms.matches.length;
-    announcement = count ? t(count === 1 ? "{count} result found on Wikidata." : "{count} results found on Wikidata.", { count }) : t("No fandoms or characters found on Wikidata.");
+  else if (requested) {
+    announcement = t("Fandom request submitted for review.");
+    results += `<p class="help-text">${announcement}</p>`;
   }
-  return { suggestions, fandoms: `${button}${results}`, announcement, lookupLabel };
+  return { suggestions, fandoms: results, announcement };
 }
 
 export interface EditorViewState {
@@ -193,7 +201,7 @@ function renderFields(search: ReturnType<typeof tagSearchView>): string {
     <div class="section-heading"><h2>${t("Your very specific interests")}</h2><p class="panel-description">${t("Fandom and character artwork shows by default. Star fandoms, characters, or pairings to show only their artwork. Each starred tag has an Image button for choosing its picture or uploading your own.")}</p></div><div id="editor-tags">${tagSelection(draft.tagIds, 'editor')}</div>
     <div class="tag-picker">
       <label class="field-label" for="editor-search">${t("Find a tag")}</label>
-      <input class="input tag-search" id="editor-search" type="search" maxlength="200" autocomplete="off" placeholder="${t("Try Fern Stark, sketch swaps, or 葬送…")}" value="${e(tagSearch.query)}" aria-controls="editor-suggestions editor-fandoms">
+      <input class="input tag-search" id="editor-search" type="search" maxlength="200" autocomplete="off" placeholder="${t("Try Anna Frozen, Fern Stark, or sketch swaps…")}" value="${e(tagSearch.query)}" aria-controls="editor-suggestions editor-fandoms">
       <div id="editor-suggestions" class="tag-suggestions" role="group" aria-label="${t("Suggested tags")}">${search.suggestions}</div>
       <div id="editor-fandoms" class="fandom-search">${search.fandoms}</div>
       <span id="editor-fandom-status" class="sr-only" role="status">${e(search.announcement)}</span>

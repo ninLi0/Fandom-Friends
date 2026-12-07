@@ -34,6 +34,7 @@ export const wikidataLabelBatchSize = 50;
 const candidateLimit = 6;
 const lookupTimeoutMs = 5_000;
 const imageTimeoutMs = 2_000;
+const characterWorkProperties = ["P1441", "P1080", "P4584"]; // present in work, narrative universe, first appearance
 
 // Wikidata's common instance-of (P31) values for media works and franchises.
 const mediaTypes = new Map([
@@ -170,6 +171,36 @@ function uniqueNames(names: (string | undefined)[]): string[] {
   });
 }
 
+function entityNames(entity: Entity, titleProperty = "P1476"): string[] {
+  const labels = languages.map((language) => {
+    const term = entity.labels?.[language];
+    return term && (!term.language || term.language === language) && !term["source-language"] ? term.value : undefined;
+  });
+  const titles = statementValues(entity, titleProperty).map(({ text }) => text);
+  const aliases = languages.flatMap((language) => (entity.aliases?.[language] ?? []).map(({ value }) => value));
+  return uniqueNames([labels[0], ...titles, ...labels.slice(1), ...aliases]);
+}
+
+function searchKey(value: string): string {
+  return value.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}\p{M}]+/gu, " ").trim();
+}
+
+const fandomKey = (title: string) => searchKey(title).replace(/^the /u, "");
+
+function characterFandomSplits(query: string): { name: string; fandom: string }[] {
+  const words = query.split(/\s+/u);
+  // Try both short names and short fandoms without multiplying lookups for long queries.
+  return words.slice(1).flatMap((_, i) => {
+    const at = i + 1;
+    return at <= 3 || words.length - at <= 3 ? [{ name: words.slice(0, at).join(" "), fandom: words.slice(at).join(" ") }] : [];
+  });
+}
+
+function linkedWorks(entity: Entity): string[] {
+  return characterWorkProperties.flatMap((property) => statementValues(entity, property)
+    .flatMap(({ id }) => id && itemId.test(id) ? [id] : []));
+}
+
 function chineseTerm(terms: Record<string, Term> | undefined): string | undefined {
   for (const language of chineseLanguages) {
     const term = terms?.[language];
@@ -192,16 +223,10 @@ function candidateFor(entity: Entity | undefined): FandomCandidate | undefined {
   const character = types.some((type) => characterTypes.has(type)) || !structuredType && characterDescription.test(description ?? "");
   if (!character && !structuredType && (!description || !workDescription.test(description) || nonWorkDescription.test(description))) return undefined;
 
-  const labels = languages.map((language) => {
-    const term = entity.labels?.[language];
-    return term && (!term.language || term.language === language) && !term["source-language"] ? term.value : undefined;
-  });
   const zhName = chineseTerm(entity.labels);
   const zhDescription = chineseTerm(entity.descriptions);
   const chinese = { ...(zhName ? { zhName } : {}), ...(zhDescription ? { zhDescription } : {}) };
-  const titles = statementValues(entity, character ? "P1705" : "P1476").map(({ text }) => text);
-  const otherNames = languages.flatMap((language) => (entity.aliases?.[language] ?? []).map(({ value }) => value));
-  const [name, ...aliases] = uniqueNames([labels[0], ...titles, ...labels.slice(1), ...otherNames]);
+  const [name, ...aliases] = entityNames(entity, character ? "P1705" : "P1476");
   if (!name) return undefined;
 
   if (character) {
@@ -230,6 +255,8 @@ type CatalogOptions = {
   userAgent?: string;
 };
 
+type CandidateRow = { candidate: FandomCandidate; files: string[] };
+
 export function createWikidataCatalog({ fetch: request = fetch, userAgent = defaultUserAgent }: CatalogOptions = {}): FandomCatalog & {
   chineseLabels(ids: string[]): Promise<Map<string, string>>;
 } {
@@ -245,24 +272,34 @@ export function createWikidataCatalog({ fetch: request = fetch, userAgent = defa
     return reply;
   }
 
-  async function candidates(ids: string[], signal: AbortSignal): Promise<FandomCandidate[]> {
-    const reply = await call({
-      action: "wbgetentities",
-      ids: ids.join("|"),
-      props: "labels|aliases|descriptions|claims",
-      languages: languages.join("|"),
-      languagefallback: "1",
-    }, signal);
-    if (!reply.entities) throw new Error("Wikidata did not return item details.");
-    const byId = new Map<string, { candidate: FandomCandidate; files: string[] }>();
+  async function entities(ids: string[], props: string, signal: AbortSignal): Promise<Record<string, Entity>> {
+    const batches: string[][] = [];
+    for (let at = 0; at < ids.length; at += wikidataLabelBatchSize) batches.push(ids.slice(at, at + wikidataLabelBatchSize));
+    const records = await Promise.all(batches.map(async (batch) => {
+      const reply = await call({
+        action: "wbgetentities", ids: batch.join("|"), props,
+        languages: languages.join("|"), languagefallback: "1",
+      }, signal);
+      if (!reply.entities) throw new Error("Wikidata did not return item details.");
+      return reply.entities;
+    }));
+    return Object.fromEntries(records.flatMap((record) => Object.entries(record)));
+  }
+
+  async function candidates(ids: string[], signal: AbortSignal): Promise<CandidateRow[]> {
+    const records = await entities(ids, "labels|aliases|descriptions|claims", signal);
+    const byId = new Map<string, CandidateRow>();
     for (const id of ids) {
       // The item is keyed by the requested ID and carries its own canonical ID.
-      const entity = reply.entities[id];
+      const entity = records[id];
       const candidate = candidateFor(entity);
       if (candidate) byId.set(candidate.id, { candidate, files: candidate.kind === "fandom" ? pictureTitles(entity) : [] });
       if (byId.size === candidateLimit) break;
     }
-    const results = [...byId.values()];
+    return [...byId.values()];
+  }
+
+  async function addPictures(results: CandidateRow[], signal: AbortSignal): Promise<FandomCandidate[]> {
     const files = [...new Set(results.flatMap((result) => result.files))];
     const imageSignal = AbortSignal.any([signal, AbortSignal.timeout(imageTimeoutMs)]);
     const pictures = await commonsPictures(files, request, userAgent, imageSignal);
@@ -270,6 +307,53 @@ export function createWikidataCatalog({ fetch: request = fetch, userAgent = defa
       const picture = files.map((file) => pictures.get(file)).find(Boolean);
       return picture ? { ...candidate, picture } : candidate;
     });
+  }
+
+  async function searchIds(query: string, signal: AbortSignal, limit = 12): Promise<string[]> {
+    const replies = await Promise.all(searchLanguages(query).map((language) => call({
+      action: "wbsearchentities", search: query, language, uselang: "en", type: "item", limit: String(limit),
+    }, signal)));
+    const ids = new Set<string>();
+    for (const reply of replies) {
+      if (!Array.isArray(reply.search)) throw new Error("Wikidata did not return search results.");
+      for (const { id } of reply.search) if (id && itemId.test(id)) ids.add(id);
+    }
+    return [...ids];
+  }
+
+  async function qualifiedCharacters(splits: ReturnType<typeof characterFandomSplits>, signal: AbortSignal): Promise<FandomCandidate[]> {
+    const searches = await Promise.all(splits.map(async (split) => ({ ...split, ids: await searchIds(split.name, signal, 10) })));
+    const ids = [...new Set(searches.flatMap((result) => result.ids))];
+    const characters = await entities(ids, "labels|aliases|descriptions|claims", signal);
+    const matches = searches.flatMap(({ name, fandom, ids: found }) => found.flatMap((id) => {
+      const entity = characters[id];
+      const candidate = candidateFor(entity);
+      if (candidate?.kind !== "character") return [];
+      const key = searchKey(name);
+      const labels = [candidate.name, candidate.zhName ?? "", ...candidate.aliases].map(searchKey);
+      if (!key || !labels.some((label) => label === key || label.startsWith(`${key} `))) return [];
+      const title = fandomKey(fandom);
+      if (!title) return [];
+      // For example, "Disney's Frozen" in a description can confirm "Frozen".
+      const described = candidate.fandomName;
+      const withoutOwner = described?.replace(/^.+?['’]s\s+/u, "");
+      const named = [described, withoutOwner].find((value) => value && fandomKey(value) === title);
+      return [{ candidate, title, named, linked: named ? [] : linkedWorks(entity) }];
+    }));
+    const linked = [...new Set(matches.flatMap((match) => match.linked))];
+    const works = await entities(linked, "labels|aliases", signal);
+    const result = new Map<string, FandomCandidate>();
+    for (const { candidate, title, named, linked } of matches) {
+      const fandomName = named ?? linked.flatMap((id) => {
+        const work = works[id];
+        if (!work || work.missing !== undefined) return [];
+        const names = entityNames(work);
+        return names.some((name) => fandomKey(name) === title) ? names.slice(0, 1) : [];
+      })[0];
+      if (fandomName && !result.has(candidate.id)) result.set(candidate.id, { ...candidate, fandomName });
+      if (result.size === candidateLimit) break;
+    }
+    return [...result.values()];
   }
 
   return {
@@ -295,24 +379,24 @@ export function createWikidataCatalog({ fetch: request = fetch, userAgent = defa
       const query = text.trim();
       if (!query) return [];
       const signal = AbortSignal.timeout(lookupTimeoutMs);
-      const replies = await Promise.all(searchLanguages(query).map((language) => call({
-        action: "wbsearchentities",
-        search: query,
-        language,
-        uselang: "en",
-        type: "item",
-        limit: "12",
-      }, signal)));
-      const ids = new Set<string>();
-      for (const reply of replies) {
-        if (!Array.isArray(reply.search)) throw new Error("Wikidata did not return search results.");
-        for (const { id } of reply.search) if (id && itemId.test(id)) ids.add(id);
+      const results = await candidates(await searchIds(query, signal), signal);
+      const splits = characterFandomSplits(query);
+      const key = searchKey(query);
+      const exact = results.some(({ candidate }) => [candidate.name, candidate.zhName ?? "", ...candidate.aliases].some((name) => searchKey(name) === key));
+      if (splits.length && !exact) {
+        // A failed auxiliary lookup must not discard ordinary catalog matches.
+        const qualified = await qualifiedCharacters(splits, signal).catch((error) => {
+          if (!results.length) throw error;
+          return [];
+        });
+        if (qualified.length) return qualified;
       }
-      return ids.size ? candidates([...ids], signal) : [];
+      return addPictures(results, signal);
     },
     async get(id) {
       if (!itemId.test(id)) return undefined;
-      const [found] = await candidates([id], AbortSignal.timeout(lookupTimeoutMs));
+      const signal = AbortSignal.timeout(lookupTimeoutMs);
+      const [found] = await addPictures(await candidates([id], signal), signal);
       return found;
     },
     searchPictures: (text, source = "commons") => source === "anilist"

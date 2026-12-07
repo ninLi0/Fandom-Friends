@@ -234,8 +234,9 @@ _withName (name: String) : many (tag: Tag, name: String)
 _taken (name: String) : optional (tag: Tag)
   answers a tag whose name is name, ignoring case
   answers no row when no tag has that name
-_catalog () : one (tags: Catalog)
+_catalog (withUses?: Flag) : one (tags: Catalog)
   answers every tag with its name, alternate names, source and qualifier when it has them, and how many items have it
+  when withUses is false, answers zero in place of each tag's usage count
   orders tags by identity
 _catalogCharacter (tag: Tag) : optional (tag: Tag)
   answers the tag identity for a published character from the catalog
