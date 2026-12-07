@@ -156,7 +156,7 @@ async function cardPng(source: HTMLElement, signal: AbortSignal, omitLinked = fa
   card.querySelectorAll("[data-card-export-private], .match-handoff, .match-new-badge, .bio-page-link").forEach(node => node.remove());
   if (omitLinked) {
     // Keep the edition's original foil art and every uploaded image/credit.
-    card.querySelectorAll(".fc-panes, .fc-minis, .fc-pins, .fc-stamps, .fc-avs, .fc-credit").forEach(node => node.remove());
+    card.querySelectorAll(".fc-panes, .fc-minis, .fc-badge-strip, .fc-stamps, .fc-avs, .fc-credit").forEach(node => node.remove());
     card.querySelectorAll(".fc-win").forEach(node => { node.classList.remove("has-pics"); node.removeAttribute("data-n"); });
     card.querySelectorAll(".fc-tag").forEach(node => node.classList.remove("has-pic"));
   }

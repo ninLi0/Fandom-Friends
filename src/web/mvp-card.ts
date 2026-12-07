@@ -125,11 +125,12 @@ export function renderCard(card: Pick<PublicCard, 'displayName' | 'note' | 'tagI
   ).join('')}</ul></section>` : '';
   return `<article class="fan-card" data-bio-card data-layout="${e(layout)}" data-font="${e(card.look.font)}" data-palette="${e(edition)}"${customStyle} aria-label="${e(card.displayName || 'Your')} bio card"><div class="fc-face"><div class="fc-paper" data-card-content>
     ${pictures.window}
-    <div class="fc-head" data-card-identity><h2 class="fc-name" style="--fc-ns:${nameSize(name)}"><span>${e(name)}</span>${icon(sparkle)}</h2>
+    <div class="fc-head" data-card-identity><h2 class="fc-name" style="--fc-ns:${nameSize(name)}"><span>${e(name)}</span></h2>
       ${handleLabel || openLabel ? `<div class="fc-byline">${handleLabel}${openLabel}</div>` : ''}
       ${caption || below || quiet ? '' : penned}</div>${below}
     <div class="fc-attrs"${inlineTagStyle ? ` data-inline-tags="${inlineTagStyle}"` : ''}>${quiet ? penned : ''}${sections || `<p class="fc-empty">${baseline}A favorite character. A niche pairing.<br>Add some tags and make yourself at home.</p>`}${boundaries}</div>
     ${ticketBarcode || pictures.credit ? `<div class="fc-foot">${ticketBarcode}${pictures.credit}</div>` : ''}
+    ${pictures.bottomStrip ?? ''}
   </div><div class="fc-foil" aria-hidden="true"></div></div></article>`;
 }
 

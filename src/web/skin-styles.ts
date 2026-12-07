@@ -100,11 +100,12 @@ body > #status[role="status"]:not(:empty) { margin-top: 12px; padding: 10px 14px
 .editor-page .template-mini.minimal > span:nth-child(1) { top: 10px; left: calc(50% - 16px); width: 6px; height: 9px; border-radius: 1px; box-shadow: 9px 0 0 var(--ff-accent), 18px 0 0 var(--ff-accent), 27px 0 0 var(--ff-accent); }
 .editor-page .template-mini.minimal > span:nth-child(2) { top: 25px; left: calc(50% - 16px); width: 20px; }
 .editor-page .template-mini.minimal > span:nth-child(3) { top: 36px; left: calc(50% - 16px); width: 24px; height: 2px; box-shadow: 0 8px 0 var(--ff-shape), 0 16px 0 var(--ff-shape); }
-/* Con badge: a slot, a round picture, the name centered. */
+/* Con badge: a slot and round portrait, with an artwork strip below the bio. */
 .editor-page .template-mini.badge::after { content: ""; position: absolute; top: 8px; left: calc(50% - 6px); right: auto; bottom: auto; width: 12px; height: 3px; border-radius: 2px; background: var(--ff-shape); }
 .editor-page .template-mini.badge > span:nth-child(1) { top: 15px; left: calc(50% - 10px); width: 20px; height: 20px; border-radius: 50%; }
-.editor-page .template-mini.badge > span:nth-child(2) { top: 40px; left: calc(50% - 10px); width: 20px; }
-.editor-page .template-mini.badge > span:nth-child(3) { top: 48px; left: calc(50% - 17px); width: 34px; box-shadow: 0 6px 0 var(--ff-shape); }
+.editor-page .template-mini.badge > span:nth-child(2) { top: 38px; left: calc(50% - 10px); width: 20px; box-shadow: 0 7px 0 -1px var(--ff-shape); }
+.editor-page .template-mini.badge > span:nth-child(3) { top: 53px; left: calc(50% - 21px); width: 42px; height: 11px; border-radius: 0 0 4px 4px;
+  background: linear-gradient(to right, var(--ff-shape) 0 13px, white 13px 15px, var(--ff-accent) 15px 27px, white 27px 29px, var(--ff-shape) 29px); }
 /* Snapshot: a tilted photo with a wide lower margin. */
 .editor-page .template-mini.snapshot > span:nth-child(1) { top: 9px; left: calc(50% - 12px); width: 24px; height: 27px; border: 2px solid #fff; border-bottom-width: 7px; border-radius: 1px; box-shadow: 0 0 0 1px var(--ff-shape); transform: rotate(-5deg); }
 .editor-page .template-mini.snapshot > span:nth-child(2) { top: 42px; left: calc(50% - 10px); width: 20px; }

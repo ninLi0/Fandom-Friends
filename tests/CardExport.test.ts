@@ -181,6 +181,25 @@ describe("foil card integration", () => {
     }
   });
 
+  test("Con Badge places the lead portrait above the name and extra artwork below the bio", () => {
+    const tags: Catalog["tags"] = ["Fern", "Stark", "Himmel", "Heiter", "Eisen"].map(name => ({
+      id: name, name, category: "character", parents: [], aliases: [],
+    }));
+    for (let count = 0; count <= tags.length; count++) {
+      const tagIds = tags.slice(0, count).map(tag => tag.id);
+      const markup = renderCard({ ...base, tagIds, look: { ...base.look, layout: "badge" } }, { ...fullCatalog, tags });
+      const [portrait, bio] = markup.split("data-card-identity");
+      const [body, strip] = bio!.split('<div class="fc-badge-strip">');
+      expect(portrait!.match(/<img /g) ?? []).toHaveLength(Math.min(count, 1));
+      if (count) expect(portrait).toContain('alt="Fern"');
+      expect(body).toContain('class="fc-attrs"');
+      if (count < 2) expect(strip).toBeUndefined();
+      else {
+        expect([...strip!.matchAll(/alt="([^"]+)"/g)].map(match => match[1])).toEqual(tagIds.slice(1, 4));
+      }
+    }
+  });
+
   test("limits personal art and hides images for removed or unstarred tags", () => {
     const tags: Catalog["tags"] = Array.from({ length: 7 }, (_, i) => ({ id: `art-${i}`, name: `Sketch ${i}`, category: "interest", parents: [], aliases: [] }));
     const pictures = tags.map(tag => ({ tag: tag.id, url: image, credit: tag.name }));

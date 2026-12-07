@@ -129,13 +129,12 @@ export function editionArt(palette: string, banner = false): string {
 
 /**
  * The card's pictures and their credits, arranged for its layout. Series pictures come first.
- * Every picture stands upright, as it was drawn: none is cut into a strip.
  *
  * - "poster": one window on top with up to four pictures.
  * - "columns": the first picture in a tall arch, and up to two small portraits side by side under it.
  * - "stacked-columns": all selected artwork in equal-size portraits down the left of a tag-heavy card.
  * - "minimal": a row of up to five small portraits, like a strip of stamps.
- * - "badge": the first picture in a round medallion, and up to three more as round pins on its rim.
+ * - "badge": a circular portrait at the top and up to three pictures across the bottom edge.
  * - "snapshot": one instant photo holding up to four pictures, with `caption` (already escaped) written under it.
  * - "ticket": the first picture upright beside the name, and up to three small portraits in a row.
  *
@@ -143,7 +142,7 @@ export function editionArt(palette: string, banner = false): string {
  */
 export function renderCardPictures(
   tags: readonly Tag[], palette: string, layout: "poster" | "columns" | "stacked-columns" | "minimal" | "badge" | "snapshot" | "ticket", caption = "",
-): { window: string; credit: string } {
+): { window: string; credit: string; bottomStrip?: string } {
   const limit = layout === "minimal" ? STAMPS : layout === "columns" ? 3 : PANES;
   const available = tags.flatMap((tag) => shownPicture(tag) ?? []);
   const own = layout === "stacked-columns" ? available : available.slice(0, limit);
@@ -180,9 +179,10 @@ export function renderCardPictures(
     };
   }
   if (layout === "badge") {
-    const pins = own.slice(1);
+    const tiles = framed("fc-badge-tile", own.slice(1));
     return {
-      window: `<div class="fc-badge">${frame(Math.min(own.length, 1), framed("fc-pane", own.slice(0, 1)))}${pins.length ? `<div class="fc-pins" data-n="${pins.length}">${framed("fc-pin", pins)}</div>` : ""}</div>`,
+      window: frame(Math.min(own.length, 1), framed("fc-pane", own.slice(0, 1))),
+      bottomStrip: tiles ? `<div class="fc-badge-strip">${tiles}</div>` : "",
       credit,
     };
   }
@@ -203,10 +203,10 @@ function fitImportedPicture(loaded: HTMLImageElement): void {
 
 /** Takes one of the window's pictures off its card. The pictures that are left close ranks. */
 function takeOffCard(picture: HTMLImageElement): void {
-  const small = picture.closest(".fc-mini, .fc-stamp, .fc-pin");
+  const small = picture.closest(".fc-mini, .fc-stamp, .fc-badge-tile");
   const frame = picture.closest(".fc-win");
   // Side by side, ticket and badge: when the first picture goes, the next small one steps up into its place.
-  const next = small ? null : frame?.parentElement?.querySelector(".fc-mini, .fc-pin") ?? null;
+  const next = small ? null : frame?.parentElement?.querySelector(".fc-mini, .fc-badge-tile") ?? null;
   const stepping = next?.querySelector("img") ?? null;
   if (small || (next && stepping)) {
     const leaving = small ?? next!;

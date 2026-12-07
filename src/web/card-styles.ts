@@ -89,7 +89,6 @@ export const cardStyles = `
 .fan-card .fc-head { min-width: 0; text-align: center; }
 .fan-card .fc-name { font-family: var(--fc-df); font-weight: var(--fc-dw); font-style: var(--fc-dst); letter-spacing: var(--fc-dls); font-size: var(--fc-ns, 2em); line-height: 1.12; color: var(--fc-ink); overflow-wrap: anywhere; }
 .fan-card .fc-name span { padding: 0 .12em; background: linear-gradient(transparent 68%, var(--fc-h1) 68%, var(--fc-h2) 92%, transparent 92%); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
-.fan-card .fc-name .fc-ico { width: .42em; height: .42em; margin-left: .1em; vertical-align: .6em; }
 .fan-card .fc-byline { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .3em .65em; margin-top: .4em; }
 .fan-card:is([data-layout="minimal"], [data-layout="Spotlight"], [data-layout="ticket"]) .fc-byline { justify-content: flex-start; }
 .fan-card .fc-handle { min-width: 0; font-size: max(.78em, 11.5px); color: var(--fc-soft); overflow-wrap: anywhere; }
@@ -208,26 +207,19 @@ export const cardStyles = `
   -webkit-box-decoration-break: clone; box-decoration-break: clone;
 }
 
-/* Layout: con badge. A slot for the lanyard, the first picture in a round medallion with up to three more as glossy pins on its rim, and the name under it. */
+/* Con badge puts the portrait under the lanyard slot and the remaining artwork along the bottom edge. */
+.fan-card[data-layout="badge"] .fc-paper { box-shadow: none; }
 .fan-card[data-layout="badge"] .fc-paper::before { content: ""; justify-self: center; width: 4.4em; height: 1.05em; border-radius: 999px; background: var(--fc-hole);
   box-shadow: inset 0 .16em .22em rgba(20, 16, 50, .34), 0 0 0 .1em var(--fc-paper), 0 0 0 .2em var(--fc-f3); }
-.fan-card .fc-badge { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; padding-top: 1.1em; }
-.fan-card .fc-badge::before { content: ""; position: absolute; top: .3em; left: 50%; width: 12.4em; height: 12.4em; transform: translateX(-50%); border-radius: 50%; border: .13em dotted var(--fc-f3); }
-.fan-card .fc-badge .fc-win, .fan-card .fc-badge .fc-win[data-n] { width: 10.8em; height: 10.8em; margin: 0; border-radius: 50%; }
-.fan-card .fc-badge .fc-win .fc-pic.fc-imported { padding: 1.5em; }
-.fan-card .fc-pin .fc-pic.fc-imported { padding: .3em; }
-.fan-card .fc-badge .fc-pic.fc-imported.fc-fill { padding: 0; }
-.fan-card .fc-pins { position: relative; display: flex; justify-content: center; gap: .9em; margin-top: -1.75em; }
-.fan-card .fc-pin { position: relative; flex: none; width: 3.5em; height: 3.5em; overflow: hidden; border-radius: 50%; background: linear-gradient(165deg, var(--fc-w1), var(--fc-w2));
-  box-shadow: 0 0 0 .12em var(--fc-paper), 0 0 0 .24em var(--fc-f1), 0 0 0 .3em var(--fc-f3), 0 .5em .55em -.25em rgba(30, 20, 70, .55); }
-/* The pins follow the medallion's rim: a pair sits a little up its sides, and of three the outer two sit higher. */
-.fan-card .fc-pins[data-n="2"] .fc-pin { transform: translateY(-.35em); }
-.fan-card .fc-pins[data-n="3"] { gap: .3em; }
-.fan-card .fc-pins[data-n="3"] .fc-pin:nth-child(odd) { transform: translateY(-1.2em); }
-/* The shine of a pressed tin badge. */
-.fan-card .fc-badge .fc-win::after, .fan-card .fc-pin::after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
-  background: radial-gradient(circle at 30% 20%, rgba(255, 255, 255, .5), rgba(255, 255, 255, 0) 36%), radial-gradient(circle at 72% 88%, rgba(255, 255, 255, .2), rgba(255, 255, 255, 0) 42%); }
-.fan-card[data-layout="badge"] .fc-head { padding-top: .25em; }
+.fan-card[data-layout="badge"] .fc-win { justify-self: center; width: 56%; height: auto; aspect-ratio: 1; margin: .3em 0 .1em;
+  border-radius: 50%; box-shadow: 0 0 0 1px var(--fc-line); }
+.fan-card[data-layout="badge"] .fc-win .fc-imported:not(.fc-fill) { padding: 12%; }
+.fan-card[data-layout="badge"] .fc-paper:has(> .fc-badge-strip) { padding-bottom: 0; overflow: hidden; }
+.fan-card[data-layout="badge"] .fc-foot:empty { display: none; }
+.fan-card .fc-badge-strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px;
+  aspect-ratio: 3 / 1; margin-inline: -.85em; background: var(--fc-paper); }
+.fan-card .fc-badge-strip:has(> :only-child) { aspect-ratio: 5 / 2; }
+.fan-card .fc-badge-tile { position: relative; min-width: 0; overflow: hidden; background: var(--fc-chip); }
 
 /* Layout: snapshot. One instant photo taped to the card at a slight tilt, holding up to four pictures, with a short note written under it. */
 .fan-card .fc-snap { position: relative; justify-self: center; width: 60%; margin: 1.15em 0 .45em; padding: .55em .55em 0; border-radius: .2em; background: var(--fc-chip); transform: rotate(-2.4deg);
@@ -268,15 +260,9 @@ export const cardStyles = `
 .fan-card[data-layout="ticket"] .fc-foot { grid-area: foot; justify-content: flex-start; margin-top: .75em; }
 .fan-card .fc-bars { flex: none; width: 6.4em; height: 1.75em; fill: var(--fc-ink); opacity: .82; }
 
-/* The newer layouts on a phone: a smaller medallion, a smaller photo, a narrower ticket picture. */
+/* The photo strip meets the mobile paper edges. Snapshot and ticket use smaller picture frames. */
 @media (max-width: 540px) {
-  .fan-card .fc-badge { padding-top: .9em; }
-  .fan-card .fc-badge::before { top: .2em; width: 10.3em; height: 10.3em; }
-  .fan-card .fc-badge .fc-win, .fan-card .fc-badge .fc-win[data-n] { width: 8.9em; height: 8.9em; }
-  .fan-card .fc-badge .fc-win .fc-pic.fc-imported { padding: 1.2em; }
-  .fan-card .fc-badge .fc-pic.fc-imported.fc-fill { padding: 0; }
-  .fan-card .fc-pins { margin-top: -1.6em; }
-  .fan-card .fc-pin { width: 3.1em; height: 3.1em; }
+  .fan-card .fc-badge-strip { margin-inline: -.7em; }
   .fan-card .fc-snap { width: 52%; margin: .95em 0 .3em; }
   .fan-card .fc-snap:has(.fc-win[data-n="2"]) { width: 78%; }
   .fan-card .fc-snap:has(.fc-win[data-n="3"]) { width: 74%; }
