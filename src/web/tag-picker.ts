@@ -4,7 +4,7 @@ import { interestsGroup } from "../seed/offered.ts";
 import { tags as seedTags } from "../seed/vocabulary.ts";
 import { api, reason, refused, type Suggestion } from "./api.ts";
 import { button, fill, h } from "./dom.ts";
-import { getLanguage, t, tagLabel } from "./i18n.ts";
+import { getLanguage, listSeparator, t, tagLabel } from "./i18n.ts";
 import { isSourcedCharacter, isSourcedFandom, isSourcedPairing } from "./mvp-types.ts";
 
 let nextId = 0;
@@ -13,7 +13,7 @@ const characterFandoms = new Map<string, { name: string; zhName?: string | null 
 /** A character's fandoms in a suggestion: up to three names, then how many more. */
 export function fandomList(names: readonly string[]) {
   const chinese = getLanguage() === "zh-Hans";
-  const shown = names.slice(0, 3).join(chinese ? "、" : ", ");
+  const shown = names.slice(0, 3).join(listSeparator());
   if (names.length <= 3) return shown;
   return chinese ? `${shown}，另有 ${names.length - 3} 部` : `${shown} +${names.length - 3} more`;
 }

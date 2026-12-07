@@ -66,6 +66,9 @@ function shownPicture(tag: Tag): Shown | undefined {
 const shownImage = ({ name, source, imported }: Shown): string =>
   image(imported ? `fc-pic fc-imported${isUpright(importedRatios.get(source)) ? " fc-fill" : ""}` : "fc-pic", source, name);
 
+export const collagePrintFrame = (img: string): string =>
+  `<span class="fc-print-space"><span class="fc-print-frame">${img}</span></span>`;
+
 /** A four-pointed sparkle centered at (x, y). */
 const spark = (x: number, y: number, r: number): string =>
   `M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z`;
@@ -139,14 +142,15 @@ export function editionArt(palette: string, banner = false): string {
  * - "stacked-columns": all selected artwork in equal-size portraits down the left of a tag-heavy card.
  * - "minimal": a row of up to five small portraits, like a strip of stamps.
  * - "badge": a circular portrait at the top and up to three pictures across the bottom edge.
- * - "snapshot": one instant photo holding up to four pictures, with `caption` (already escaped) written under it.
+ * - "snapshot": the first photo beside the introduction, then the remaining prints beside favorites.
  * - "ticket": the first picture upright beside the name, and up to three small portraits in a row.
  *
  * The color scheme's foil art lies underneath, so it shows when a card has no pictures or none of them load.
  */
 export function renderCardPictures(
-  tags: readonly Tag[], palette: string, layout: "poster" | "columns" | "stacked-columns" | "minimal" | "badge" | "snapshot" | "ticket", caption = "",
-): { window: string; credit: string; bottomStrip?: string } {
+  tags: readonly Tag[], palette: string, layout: "poster" | "columns" | "stacked-columns" | "minimal" | "badge" | "snapshot" | "ticket",
+  collageUploads: readonly string[] = [],
+): { window: string; credit: string; bottomStrip?: string; collagePrints?: string[] } {
   const limit = layout === "minimal" ? STAMPS : layout === "columns" ? 3 : PANES;
   const available = tags.flatMap((tag) => shownPicture(tag) ?? []);
   const own = layout === "stacked-columns" ? available : available.slice(0, limit);
@@ -161,24 +165,25 @@ export function renderCardPictures(
     // The slim strip of foil art is hidden while the stamps are there.
     return { window: `${stamps ? `<div class="fc-stamps">${stamps}</div>` : ""}${frame(0, "", true)}`, credit };
   }
-  if (layout === "columns") {
-    const minis = framed("fc-mini", own.slice(1));
-    return {
-      window: `<div class="fc-side">${frame(Math.min(own.length, 1), framed("fc-pane", own.slice(0, 1)))}${minis ? `<div class="fc-minis">${minis}</div>` : ""}</div>`,
-      credit,
-    };
+  if (layout === "columns" || layout === "ticket" || layout === "snapshot") {
+    const lead = own.slice(0, 1);
+    const main = frame(lead.length, framed("fc-pane", lead));
+    const others = own.slice(1);
+    if (layout === "snapshot") {
+      const collagePrints = others.map(picture => `<figure class="fc-collage-print">${collagePrintFrame(shownImage(picture))}</figure>`);
+      // The first available photo goes beside the introduction, even for an upload-only card.
+      const first = lead.length ? main : collageUploads[0] ?? main;
+      collagePrints.push(...(lead.length ? collageUploads : collageUploads.slice(1)));
+      return { window: `<div class="fc-snap">${first}</div>`, collagePrints, credit };
+    }
+    const wrapper = layout === "columns" ? "fc-side" : "fc-side fc-stub";
+    const strip = others.length ? `<div class="fc-minis">${framed("fc-mini", others)}</div>` : "";
+    return { window: `<div class="${wrapper}">${main}${strip}</div>`, credit };
   }
   if (layout === "stacked-columns") {
     const portraits = framed("fc-mini", own);
     return {
       window: `<div class="fc-side fc-side-stack">${portraits ? `<div class="fc-minis">${portraits}</div>` : ""}${frame(0, "")}</div>`,
-      credit,
-    };
-  }
-  if (layout === "ticket") {
-    const minis = framed("fc-mini", own.slice(1));
-    return {
-      window: `<div class="fc-side fc-stub">${frame(Math.min(own.length, 1), framed("fc-pane", own.slice(0, 1)))}${minis ? `<div class="fc-minis">${minis}</div>` : ""}</div>`,
       credit,
     };
   }
@@ -189,9 +194,6 @@ export function renderCardPictures(
       bottomStrip: tiles ? `<div class="fc-badge-strip">${tiles}</div>` : "",
       credit,
     };
-  }
-  if (layout === "snapshot") {
-    return { window: `<figure class="fc-snap">${frame(own.length, framed("fc-pane", own))}<figcaption class="fc-cap">${caption}</figcaption></figure>`, credit };
   }
   return { window: frame(own.length, framed("fc-pane", own)), credit };
 }
@@ -205,11 +207,38 @@ function fitImportedPicture(loaded: HTMLImageElement): void {
   loaded.classList.toggle("fc-fill", isUpright(ratio));
 }
 
+/** The adjacent sheet can use the full width once its last print disappears. */
+export function removeCollagePrint(print: Element): void {
+  const rail = print.parentElement;
+  print.remove();
+  if (rail?.classList.contains("fc-collage-photos") && !rail.childElementCount) rail.remove();
+}
+
+/** Keep the first surviving photo beside the introduction when linked art disappears. */
+export function promoteCollageUpload(card: Element): void {
+  const frame = card.querySelector(".fc-snap > .fc-win:not(.has-pics)");
+  const upload = card.querySelector(".fc-collage-photos > .fc-personal-picture");
+  if (frame && upload) {
+    removeCollagePrint(upload);
+    frame.replaceWith(upload);
+  }
+}
+
 /** Takes one of the window's pictures off its card. The pictures that are left close ranks. */
 function takeOffCard(picture: HTMLImageElement): void {
-  const small = picture.closest(".fc-mini, .fc-stamp, .fc-badge-tile");
+  const print = picture.closest(".fc-collage-print");
+  if (print) return removeCollagePrint(print);
   const frame = picture.closest(".fc-win");
-  // Side by side, ticket and badge: when the first picture goes, the next small one steps up into its place.
+  if (frame?.closest(".fc-snap")) {
+    const nextPrint = frame.closest(".fan-card")?.querySelector(".fc-collage-print");
+    const nextImage = nextPrint?.querySelector("img");
+    if (nextPrint && nextImage) {
+      picture.replaceWith(nextImage);
+      return removeCollagePrint(nextPrint);
+    }
+  }
+  const small = picture.closest(".fc-mini, .fc-stamp, .fc-badge-tile");
+  // When the lead portrait fails, promote the next small picture from the same group.
   const next = small ? null : frame?.parentElement?.querySelector(".fc-mini, .fc-badge-tile") ?? null;
   const stepping = next?.querySelector("img") ?? null;
   if (small || (next && stepping)) {
@@ -251,7 +280,10 @@ export function hideBrokenCardPictures(root: Document = document): void {
       const card = failed.closest(".fan-card");
       if (card && failed.classList.contains("fc-pic")) takeOffCard(failed);
       // Uploaded pictures keep their own captions; they do not need the catalog artwork's credit line.
-      if (card && card.querySelector(".fc-pic") === null) card.querySelector(".fc-credit")?.remove();
+      if (card && card.querySelector(".fc-pic") === null) {
+        card.querySelector(".fc-credit")?.remove();
+        promoteCollageUpload(card);
+      }
     },
     true,
   );

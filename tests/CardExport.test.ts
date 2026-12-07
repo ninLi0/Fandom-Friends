@@ -19,27 +19,29 @@ describe("bio text export", () => {
     const tags: Catalog["tags"] = [
       { id: "series", name: "Frieren", zhName: "葬送的芙莉莲", category: "fandom", parents: [], aliases: [] },
       { id: "elf", name: "Frieren (character)", zhName: "芙莉莲", category: "character", parents: [], aliases: [] },
+      { id: "fern", name: "Fern", zhName: "菲伦", category: "character", parents: [], aliases: [] },
       { id: "ship", name: "Fern/Stark", zhName: "菲伦/休塔尔克", category: "pairing", parents: [], aliases: [] },
       { id: "other", name: "Frieren", category: "interest", parents: [], aliases: [] },
     ];
     const source = { tags, templates: [], fonts: [], palettes: [] };
-    const bio = { displayName: "Frieren", note: "Favorite characters", tagIds: ["series", "elf", "ship", "other"], starredTagIds: ["elf"], boundaries: ["剧透"],
-      look: { template: "poster", layout: "poster", font: "Sans", palette: "Ocean" } };
+    const bio = { displayName: "Frieren", note: "Favorite characters", tagIds: ["series", "elf", "fern", "ship", "other"], starredTagIds: ["elf"], boundaries: ["剧透", "盗图"],
+      look: { template: "snapshot", layout: "snapshot", font: "Sans", palette: "Ocean" } };
     const previous = getLanguage();
     try {
       setLanguage("zh-Hans");
       const markup = renderCard(bio, source);
       expect(markup).toContain('>葬送的芙莉莲</span>');
-      expect(markup).toContain('>芙莉莲</span>');
+      expect(markup).toContain('>芙莉莲</span>、<span class="fc-tag">菲伦</span>');
+      expect(markup).toContain('剧透、</li><li class="fc-tag">盗图</li>');
       const sections = cardAsText(bio, source).split("\n\n");
       expect(sections.slice(0, 2)).toEqual(["Frieren", "Favorite characters"]);
-      expect(sections).toContain("我喜欢的角色：★ 芙莉莲");
+      expect(sections).toContain("我喜欢的角色：★ 芙莉莲、菲伦");
       expect(sections).toContain("cp：菲伦/休塔尔克");
-      expect(sections).toContain("雷点：剧透");
+      expect(sections).toContain("雷点：剧透、盗图");
       expect(sections.some(section => section.endsWith("：Frieren"))).toBe(true);
       setLanguage("en");
-      expect(cardAsText(bio, source)).toContain("Favorite characters: ★ Frieren");
-      expect(bio.tagIds).toEqual(["series", "elf", "ship", "other"]);
+      expect(cardAsText(bio, source)).toContain("Favorite characters: ★ Frieren, Fern");
+      expect(bio.tagIds).toEqual(["series", "elf", "fern", "ship", "other"]);
     } finally {
       setLanguage(previous);
     }
@@ -184,11 +186,92 @@ describe("foil card integration", () => {
       id: `source:wikidata:Q${index + 1}`, name: `Work ${index}`, category: "fandom", parents: [], aliases: [],
       picture: { url: `https://upload.wikimedia.org/wikipedia/commons/a/ab/Work${index}.png`, sourceUrl: `https://commons.wikimedia.org/wiki/File:Work${index}.png`, credit: `Artist ${index}` },
     }));
-    for (const [layout, limit] of [["poster", 4], ["columns", 3], ["minimal", 5]] as const) {
+    for (const [layout, limit] of [["poster", 4], ["columns", 3], ["minimal", 5], ["snapshot", 4]] as const) {
       const result = renderCardPictures(tags, "Ocean", layout);
-      expect(result.window.match(/<img/g)?.length).toBe(limit);
+      expect([result.window, ...(result.collagePrints ?? [])].join("").match(/<img/g)?.length).toBe(limit);
       expect(result.credit).toContain(`Artist ${limit - 1}`);
       expect(result.credit).not.toContain(`Artist ${limit}`);
+    }
+  });
+
+  // Inspect the rendered structure shared by the saved card, editor preview and PNG export.
+  function elementsIn(markup: string, selector: string, attribute?: string): string[] {
+    const matches: string[] = [];
+    new HTMLRewriter().on(selector, {
+      element(el) { matches.push(attribute ? el.getAttribute(attribute) ?? "" : el.tagName); },
+    }).transform(markup);
+    return matches;
+  }
+
+  test("Snapshot puts the first linked picture beside the identity and every extra beside the favorites", () => {
+    const names = ["Frieren", "Fern", "Stark", "Himmel", "Heiter"];
+    const tags: Catalog["tags"] = names.map(name => ({ id: name, name, category: "character", parents: [], aliases: [] }));
+    const look = { ...base.look, layout: "snapshot" };
+    for (const count of [0, 1, 2, 5]) {
+      for (const boundaries of [[], ["No spoilers"]]) {
+        const card = renderCard({ ...base, look, handle: "maya", note: "My bio", tagIds: names.slice(0, count), boundaries }, { ...fullCatalog, tags });
+        const shown = names.slice(0, Math.min(count, 4));
+        expect(elementsIn(card, ".fc-paper > .fc-head")).toHaveLength(1);
+        expect(elementsIn(card, ".fc-paper > .fc-snap")).toHaveLength(1);
+        expect(elementsIn(card, ".fc-paper > .fc-snap img", "alt")).toEqual(shown.slice(0, 1));
+        if (!count) expect(elementsIn(card, ".fc-paper > .fc-snap .fc-art")).toHaveLength(1);
+        expect(elementsIn(card, ".fc-attrs > .fc-collage-pair > .fc-collage-photos > .fc-collage-print img", "alt")).toEqual(shown.slice(1));
+        expect(elementsIn(card, ".fc-collage-photos")).toHaveLength(count > 1 ? 1 : 0);
+        if (count > 1) expect(elementsIn(card, ".fc-attrs > .fc-collage-pair > .fc-favorites-sheet")).toHaveLength(1);
+        expect(elementsIn(card, ".fc-attrs > .fc-boundaries")).toHaveLength(boundaries.length);
+        expect(elementsIn(card, ".fc-head img, .fc-row img, .fc-favorites-sheet img")).toHaveLength(0);
+        expect(elementsIn(card, "img")).toHaveLength(shown.length);
+        expect(card).toMatch(/<div class="fc-byline"><span class="fc-handle">@maya<\/span><\/div>\s*<p class="fc-note">My bio<\/p><\/div>/u);
+      }
+    }
+  });
+
+  test("Snapshot promotes the first upload when linked art is absent and keeps each caption with its picture", () => {
+    const names = ["Sketch swaps", "Cosplay", "Journaling"];
+    const tags: Catalog["tags"] = [
+      { id: "frieren", name: "Frieren", category: "character", parents: [], aliases: [] },
+      ...names.map(name => ({ id: name, name, category: "interest" as const, parents: [], aliases: [] })),
+    ];
+    const uploads = names.slice(0, 2).map(tag => ({ tag, url: image, credit: tag + " by Maya" }));
+    for (const linked of [false, true]) {
+      for (const count of [1, 2]) {
+        const pictures = uploads.slice(0, count);
+        const selected = linked ? ["frieren", ...names] : names;
+        const card = renderCard({ ...base, look: { ...base.look, layout: "snapshot" },
+          tagIds: selected, starredTagIds: selected, boundaries: ["No spoilers"], pictures,
+        }, { ...fullCatalog, tags });
+        const descriptions = pictures.map(({ tag }) => "Picture shared for " + tag);
+        const lead = ".fc-paper > .fc-snap";
+        const rail = ".fc-attrs > .fc-collage-pair > .fc-collage-photos";
+        expect(elementsIn(card, lead + " img", "alt")).toEqual([linked ? "Frieren" : descriptions[0]!]);
+        expect(elementsIn(card, rail + " > .fc-personal-picture img", "alt")).toEqual(descriptions.slice(linked ? 0 : 1));
+        expect(elementsIn(card, rail)).toHaveLength(linked || count > 1 ? 1 : 0);
+        const captions: string[] = [];
+        new HTMLRewriter()
+          .on(lead + " .fc-personal-picture > figcaption", { text(node) { if (node.text) captions.push("lead: " + node.text); } })
+          .on(rail + " > .fc-personal-picture > figcaption", { text(node) { if (node.text) captions.push("rail: " + node.text); } })
+          .transform(card);
+        expect(captions).toEqual(pictures.map(({ credit }, i) => ((linked || i > 0) ? "rail: " : "lead: ") + credit));
+        expect(elementsIn(card, "img")).toHaveLength(count + Number(linked));
+        expect(card).toContain('Sketch swaps</span>, <span class="fc-tag starred">');
+        expect(card).toContain('Cosplay</span>, <span class="fc-tag starred">');
+      }
+    }
+  });
+
+  test("Snapshot keeps all selected groups on one sheet and places boundaries below it", () => {
+    const cases = [
+      { tagIds: ["fandom", "not-selected", "pair", "art"], groups: ["fandom", "character", "pairing", "interest"] },
+      { tagIds: ["art"], groups: ["interest"] },
+      { tagIds: [], groups: [] },
+    ];
+    for (const { tagIds, groups } of cases) {
+      const card = renderCard({ ...base, tagIds, boundaries: ["No spoilers"], look: { ...base.look, layout: "snapshot" } }, fullCatalog);
+      expect(elementsIn(card, ".fc-favorites-sheet")).toHaveLength(groups.length ? 1 : 0);
+      expect(elementsIn(card, ".fc-favorites-sheet > .fc-row", "data-group")).toEqual(groups);
+      expect(elementsIn(card, ".fc-attrs .fc-empty")).toHaveLength(groups.length ? 0 : 1);
+      expect(elementsIn(card, ".fc-attrs > .fc-boundaries")).toHaveLength(1);
+      expect(card.indexOf(groups.length ? 'class="fc-favorites-sheet"' : 'class="fc-empty"')).toBeLessThan(card.indexOf("fc-row fc-boundaries"));
     }
   });
 

@@ -1,5 +1,5 @@
 import { cardTagLabel, type Catalog, type Draft } from "./mvp-types.ts";
-import { getLanguage, t } from "./i18n.ts";
+import { getLanguage, listSeparator, t } from "./i18n.ts";
 
 type ExportDraft = Pick<Draft, "displayName" | "note" | "tagIds"> & { starredTagIds?: readonly string[]; boundaries?: readonly string[] };
 const groups = [
@@ -16,7 +16,7 @@ export function cardAsText(draft: ExportDraft, catalog: Pick<Catalog, "tags">): 
   const sections = [draft.displayName.trim() || t("My fandom bio"), draft.note.trim()];
   const chinese = getLanguage() === "zh-Hans";
   const colon = chinese ? "：" : ": ";
-  const separator = chinese ? "、" : ", ";
+  const separator = listSeparator();
   let hasStars = false;
   for (const [category, label] of groups) {
     const tags = catalog.tags.filter(tag => selected.has(tag.id) && tag.category === category)

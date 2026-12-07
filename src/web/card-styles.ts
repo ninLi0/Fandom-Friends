@@ -48,7 +48,7 @@ export const cardStyles = `
 .fan-card:lang(zh-Hans) { --fc-df: var(--ff-han-sans); --fc-tw: 400; --fc-dw: 700; --fc-dst: normal; --fc-dls: 0; }
 .fan-card:lang(zh-Hans)[data-font="Serif"] { --fc-df: var(--ff-han-serif); }
 .fan-card:lang(zh-Hans)[data-font="Mono"] { --fc-df: var(--ff-han-mono); }
-.fan-card:lang(zh-Hans) :is(.fc-note, .fc-cap) { font-weight: 400; }
+.fan-card:lang(zh-Hans) .fc-note { font-weight: 400; }
 
 /* The card: a foil border around a sheet of paper. Its type scales with the card's own width. */
 .fan-card .fc-face { position: relative; font-size: 16px; font-size: clamp(12.5px, 4.3cqw, 19px); font-family: var(--fc-df); font-weight: var(--fc-tw); border-radius: 1.5em; padding: .55em;
@@ -223,27 +223,143 @@ export const cardStyles = `
 .fan-card .fc-badge-strip:has(> :only-child) { aspect-ratio: 5 / 2; }
 .fan-card .fc-badge-tile { position: relative; min-width: 0; overflow: hidden; background: var(--fc-chip); }
 
-/* Layout: snapshot. One instant photo taped to the card at a slight tilt, holding up to four pictures, with a short note written under it. */
-.fan-card .fc-snap { position: relative; justify-self: center; width: 60%; margin: 1.15em 0 .45em; padding: .55em .55em 0; border-radius: .2em; background: var(--fc-chip); transform: rotate(-2.4deg);
-  box-shadow: 0 0 0 1px var(--fc-line), 0 1em 1.3em -.9em rgba(40, 30, 90, .6), 0 .12em .3em rgba(40, 30, 90, .14); }
-.fan-card .fc-snap:has(.fc-win[data-n="2"]) { width: 88%; transform: rotate(-1.5deg); }
-.fan-card .fc-snap:has(.fc-win[data-n="3"]) { width: 84%; transform: rotate(-1.5deg); }
-.fan-card .fc-snap:has(.fc-win[data-n="4"]) { width: 70%; transform: rotate(-2deg); }
-.fan-card .fc-snap .fc-win, .fan-card .fc-snap .fc-win[data-n] { width: auto; height: auto; aspect-ratio: 1 / 1; justify-self: normal; margin: 0; border-radius: .12em; box-shadow: none; }
-.fan-card .fc-snap .fc-win[data-n="1"] { aspect-ratio: 4 / 5; }
-.fan-card .fc-snap .fc-win[data-n="2"] { aspect-ratio: 7 / 5; }
-.fan-card .fc-snap .fc-win[data-n="3"] { aspect-ratio: 5 / 4; }
-.fan-card .fc-snap .fc-win[data-n="4"] { aspect-ratio: 9 / 10; }
-/* A lone wide picture, such as a series logo, gets a wide photo. */
-.fan-card .fc-snap:has(.fc-win[data-n="1"] .fc-imported:not(.fc-fill)) { width: 80%; }
-.fan-card .fc-snap .fc-win[data-n="1"]:has(.fc-imported:not(.fc-fill)) { aspect-ratio: 3 / 2; }
-.fan-card .fc-snap .fc-panes { background: var(--fc-chip); }
-.fan-card .fc-cap { display: grid; place-items: center; min-height: 2.5em; padding: .35em .15em .5em; font-family: 'Caveat', 'Bradley Hand', 'Segoe Print', var(--fc-df); font-weight: 600; font-style: normal; font-size: 1.28em; line-height: 1.12; letter-spacing: .005em; text-align: center; text-wrap: balance; color: var(--fc-ink); overflow-wrap: anywhere; }
-.fan-card .fc-cap:empty { min-height: 1.9em; padding: 0; }
-/* A strip of patterned tape holds the photo. */
-.fan-card .fc-snap::before { content: ""; position: absolute; z-index: 1; top: -.8em; left: 50%; width: 5.6em; height: 1.55em; transform: translateX(-50%) rotate(3.5deg);
-  background: repeating-linear-gradient(115deg, color-mix(in srgb, var(--fc-f1) 82%, transparent) 0 .42em, color-mix(in srgb, var(--fc-f4) 82%, transparent) .42em .84em);
-  clip-path: polygon(0 0, 3.5% 25%, 0 50%, 3.5% 75%, 0 100%, 100% 100%, 96.5% 75%, 100% 50%, 96.5% 25%, 100% 0); }
+/* Collage: plain scraps and photo prints held to a kraft backing with torn washi tape. */
+.fan-card[data-layout="snapshot"] {
+  --collage-board: color-mix(in srgb, var(--fc-paper) 70%, #f9e9c5);
+  --collage-sheet: color-mix(in srgb, var(--fc-paper) 24%, var(--fc-chip));
+  --collage-kraft: color-mix(in srgb, #af8050 64%, var(--fc-f1));
+  --collage-tape: color-mix(in srgb, var(--fc-f1) 50%, #efd295);
+  --collage-shadow: 1px 2px 3px rgb(55 40 26 / .2);
+}
+.fan-card[data-layout="snapshot"][data-palette="Midnight"] { --collage-board: #303044; }
+.fan-card[data-layout="snapshot"] .fc-face {
+  padding: .34em; border-radius: .28em .4em .25em .18em; background: var(--collage-kraft);
+  box-shadow: inset 0 0 0 1px rgb(74 49 22 / .24), 0 .2em .6em rgb(65 48 31 / .15);
+}
+.fan-card[data-layout="snapshot"] .fc-foil { display: none; }
+.fan-card[data-layout="snapshot"] .fc-paper {
+  grid-template: "intro portrait" auto "details details" auto "credits credits" auto / minmax(0, 1fr) 39%;
+  align-items: start; gap: 0 .65em;
+  padding: 1.25em .95em 1em; border: 1px solid var(--collage-kraft); border-radius: .12em;
+  background: var(--collage-board);
+  box-shadow: inset 0 0 0 .22em var(--collage-board), inset 0 0 0 calc(.22em + 1px) color-mix(in srgb, var(--collage-kraft) 35%, transparent);
+}
+.fan-card[data-layout="snapshot"] .fc-head {
+  grid-area: intro; padding: .25em 0 .2em .1em; text-align: left;
+}
+.fan-card[data-layout="snapshot"] :is(.fc-favorites-sheet, .fc-boundaries, .fc-empty)::before,
+.fan-card .fc-snap .fc-win::after, .fan-card .fc-print-frame::after {
+  content: ""; position: absolute; z-index: 2; pointer-events: none;
+  background: repeating-linear-gradient(115deg, transparent 0 .28em, rgb(255 255 255 / .38) .28em .42em), var(--collage-tape);
+  opacity: .9;
+  clip-path: polygon(0 0, 100% 2%, 97% 20%, 100% 42%, 97% 64%, 100% 95%, 0 100%, 3% 76%, 0 56%, 3% 33%);
+}
+.fan-card[data-layout="snapshot"] .fc-name { font-size: calc(var(--fc-ns, 2em) * .91); }
+.fan-card[data-layout="snapshot"] .fc-name span { padding: 0; background: none; }
+.fan-card[data-layout="snapshot"] .fc-byline { justify-content: flex-start; }
+.fan-card .fc-snap { grid-area: portrait; position: relative; min-width: 0; margin-block: .15em .25em; }
+.fan-card .fc-snap .fc-win::after { top: -.32em; right: -.24em; width: 43%; height: .62em; transform: rotate(28deg); }
+.fan-card .fc-snap .fc-win, .fan-card .fc-snap .fc-win[data-n] {
+  width: 94%; height: auto; overflow: visible; aspect-ratio: 5 / 6; margin: 0 auto; transform: rotate(4deg);
+  border: .25em solid #fffaf0; border-bottom-width: .65em; border-radius: .04em; box-shadow: var(--collage-shadow);
+}
+.fan-card .fc-snap .fc-win:has(.fc-imported:not(.fc-fill)) { aspect-ratio: 6 / 5; }
+/* The left column starts just below the bio, even when the lead portrait is taller. */
+.fan-card[data-layout="snapshot"] .fc-paper:has(.fc-collage-photos) {
+  --collage-overlap: .5em;
+  grid-template:
+    "intro   intro     portrait" max-content
+    "photos  .         portrait" minmax(0, 1fr)
+    "photos  favorites favorites" auto
+    "dni     dni       dni" auto
+    "credits credits   credits" auto / 37% minmax(0, 1fr) 39%;
+  column-gap: 0; isolation: isolate;
+}
+.fan-card[data-layout="snapshot"] .fc-attrs:has(.fc-collage-photos),
+.fan-card .fc-collage-pair:has(> .fc-collage-photos) { display: contents; }
+.fan-card .fc-paper:has(.fc-collage-photos) > .fc-head { padding-right: .65em; padding-bottom: .2em; }
+.fan-card .fc-paper:has(.fc-collage-photos) > .fc-snap { margin-bottom: 1em; }
+.fan-card .fc-collage-pair:has(> .fc-collage-photos) > :is(.fc-favorites-sheet, .fc-empty) { grid-area: favorites; }
+.fan-card .fc-attrs:has(.fc-collage-photos) > .fc-boundaries { grid-area: dni; }
+.fan-card .fc-collage-photos {
+  --print-columns: 2;
+  grid-area: photos; align-self: stretch; z-index: 1;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(min-content, 1fr);
+  gap: .15em; min-width: 0; margin: .1em calc(-1 * var(--collage-overlap)) .12em -.38em;
+  /* Keep the tilted edges within the blank paper margin on very long cards. */
+  overflow: clip; overflow-clip-margin: .22em;
+}
+.fan-card .fc-collage-photos:has(> :nth-child(3)) { --print-columns: 1; }
+.fan-card .fc-collage-photos:has(> :nth-child(3):last-child) {
+  grid-template-rows: minmax(min-content, 2fr) minmax(min-content, 3fr);
+}
+.fan-card .fc-collage-photos > figure {
+  --print-tilt: -2deg; --tape-angle: -28deg; --print-tape: #e4c591;
+  grid-column: span var(--print-columns); display: grid; grid-template-rows: minmax(.85em, 1fr); grid-auto-rows: max-content;
+  min-width: 0; margin: 0;
+}
+.fan-card .fc-collage-photos > figure:nth-child(3n+2) { --print-tilt: 2deg; --tape-angle: 29deg; --print-tape: #eac5af; }
+.fan-card .fc-collage-photos > figure:nth-child(3n) { --print-tilt: -1.5deg; --tape-angle: -15deg; --print-tape: #dacb9a; }
+.fan-card .fc-collage-photos > figure:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.fan-card .fc-collage-photos > figure:has(figcaption) { grid-template-rows: minmax(3em, 1fr); }
+/* In larger sets, let upload credits wrap across the full photo column. */
+.fan-card .fc-collage-photos:has(> :nth-child(4)) > .fc-personal-picture,
+.fan-card .fc-collage-photos:has(> :nth-child(4)) > .fc-collage-print:nth-child(odd):has(+ .fc-personal-picture) { grid-column: 1 / -1; }
+/* Only text contributes its intrinsic height. Fit each print to the space its grid cell receives. */
+.fan-card .fc-collage-photos .fc-print-space {
+  contain: size; display: grid; min-width: 0; min-height: 0;
+}
+.fan-card .fc-print-frame { display: block; position: relative; }
+.fan-card .fc-collage-photos .fc-print-frame {
+  min-width: 0; min-height: 0;
+  border: .2em solid #fffaf0; border-bottom-width: .46em; border-radius: .04em; background: #fffaf0;
+  transform: rotate(var(--print-tilt));
+  box-shadow: .09em .18em .25em -.07em rgb(55 40 26 / .32);
+}
+.fan-card .fc-collage-photos .fc-print-frame::after {
+  top: -.1em; left: -.2em; width: 48%; max-width: 2.6em; height: .62em; transform: rotate(var(--tape-angle));
+  background: repeating-linear-gradient(8deg, transparent 0 2px, rgb(255 255 255 / .16) 2px 3px), var(--print-tape);
+  opacity: .88;
+}
+.fan-card .fc-collage-photos > figure:nth-child(3n+2) .fc-print-frame::after { left: auto; right: -.18em; }
+.fan-card .fc-collage-photos > figure:nth-child(3n) .fc-print-frame::after { left: 10%; top: -.24em; }
+.fan-card .fc-collage-print .fc-imported:not(.fc-fill) { padding: .12em; }
+.fan-card .fc-snap::after {
+  content: ""; position: absolute; pointer-events: none; left: -.1em; top: 45%; width: 1.45em; aspect-ratio: 1;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg stroke-linejoin='round'%3E%3Cpath d='m18 6 6 11 13-1-8 10 4 13-13-5-10 8 1-14-8-7 12-3z' stroke='%23fffaf0' stroke-width='7' fill='%23fffaf0'/%3E%3Cpath d='m18 6 6 11 13-1-8 10 4 13-13-5-10 8 1-14-8-7 12-3z' stroke='%23704a29' stroke-width='1.5' fill='%23ffd461'/%3E%3C/g%3E%3Cpath d='m17 15-2 7-5 2m25-14 3-4m1 8 5-2' fill='none' stroke='%23a86c39' stroke-linecap='round' stroke-width='2'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.fan-card[data-layout="snapshot"] .fc-note {
+  margin: .5em 0 0; padding: 0; font-size: 1.04em; line-height: 1.35; transform: none; background: none;
+}
+.fan-card[data-layout="snapshot"] .fc-attrs { grid-area: details; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; margin: .8em .1em 0; }
+.fan-card[data-layout="snapshot"] :is(.fc-favorites-sheet, .fc-boundaries, .fc-empty) {
+  position: relative; min-width: 0; padding: .8em .78em .75em; background: var(--collage-sheet);
+  border-radius: .04em; box-shadow: var(--collage-shadow);
+}
+.fan-card[data-layout="snapshot"] .fc-favorites-sheet { display: grid; align-self: start; gap: .65em; }
+.fan-card .fc-collage-pair:has(> .fc-collage-photos) > .fc-favorites-sheet { padding-left: calc(.78em + var(--collage-overlap)); }
+.fan-card[data-layout="snapshot"] :is(.fc-favorites-sheet, .fc-boundaries, .fc-empty)::before {
+  top: -.34em; left: 12%; width: 2.7em; height: .68em; transform: rotate(-6deg);
+}
+.fan-card[data-layout="snapshot"] .fc-boundaries {
+  background: color-mix(in srgb, var(--fc-f1) 18%, var(--collage-sheet));
+}
+.fan-card[data-layout="snapshot"] .fc-boundaries::before {
+  left: auto; right: 12%; transform: rotate(7deg); --collage-tape: color-mix(in srgb, var(--fc-f1) 50%, #e9a38f);
+}
+.fan-card .fc-snap .fc-personal-picture img {
+  border: .2em solid #fffaf0; border-bottom-width: .38em; border-radius: .05em; box-shadow: var(--collage-shadow);
+}
+.fan-card .fc-collage-photos .fc-personal-picture img {
+  position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; object-fit: cover; border-radius: 0;
+}
+.fan-card .fc-snap .fc-personal-picture .fc-print-frame::after {
+  top: -.26em; left: 50%; width: min(52%, 2.2em); height: .58em; transform: translateX(-50%) rotate(-7deg);
+}
+.fan-card .fc-snap > .fc-personal-picture { width: fit-content; max-width: 90%; margin: 0 auto; }
+.fan-card .fc-snap .fc-print-space { display: block; width: fit-content; max-width: 100%; margin-inline: auto; }
+.fan-card[data-layout="snapshot"] .fc-label { margin-bottom: .32em; color: var(--fc-ink); }
+.fan-card[data-layout="snapshot"] .fc-foot { grid-area: credits; margin-top: .7em; padding: 0 .1em; }
 
 /* The ticket stub has a printed band, a perforated tear line, and a barcode in the footer. */
 .fan-card[data-layout="ticket"] .fc-paper { border-top: .45em solid var(--fc-ink); grid-template-columns: 31% minmax(0, 1fr); gap: 0 .95em; grid-template-areas: "win head" "win minis" "note note" "attrs attrs" "foot foot"; }
@@ -262,16 +378,9 @@ export const cardStyles = `
 .fan-card[data-layout="ticket"] .fc-foot { grid-area: foot; justify-content: flex-start; margin-top: .75em; }
 .fan-card .fc-bars { flex: none; width: 6.4em; height: 1.75em; fill: var(--fc-ink); opacity: .82; }
 
-/* The photo strip meets the mobile paper edges. Snapshot and ticket use smaller picture frames. */
+/* The photo strip meets the mobile paper edges. Ticket uses a smaller picture frame. */
 @media (max-width: 540px) {
   .fan-card .fc-badge-strip { margin-inline: -.7em; }
-  .fan-card .fc-snap { width: 52%; margin: .95em 0 .3em; }
-  .fan-card .fc-snap:has(.fc-win[data-n="2"]) { width: 78%; }
-  .fan-card .fc-snap:has(.fc-win[data-n="3"]) { width: 74%; }
-  .fan-card .fc-snap:has(.fc-win[data-n="4"]) { width: 60%; }
-  .fan-card .fc-snap:has(.fc-win[data-n="1"] .fc-imported:not(.fc-fill)) { width: 72%; }
-  .fan-card .fc-cap { min-height: 2.1em; padding: .25em .15em .4em; font-size: 1.2em; }
-  .fan-card .fc-cap:empty { min-height: 1.7em; padding: 0; }
   .fan-card[data-layout="ticket"] .fc-paper { grid-template-columns: 28% minmax(0, 1fr); gap: 0 .85em; }
   .fan-card[data-layout="ticket"] .fc-minis { margin-top: .6em; }
   .fan-card[data-layout="ticket"] .fc-paper > .fc-note { margin-top: .7em; }

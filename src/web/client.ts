@@ -5,7 +5,7 @@
  * so a teammate can restyle or rewrite one page without touching the others.
  * Moving between pages never reloads the browser.
  */
-import { getLanguage, setLanguage, t } from "./i18n.ts";
+import { getLanguage, listSeparator, setLanguage, t } from "./i18n.ts";
 import { api, reason, refused } from "./api.ts";
 import { hideBrokenCardPictures } from "./card-pictures.ts";
 import { cardStyles } from "./card-styles.ts";
@@ -60,7 +60,7 @@ let announcedHandles: string[] = [];
 function drawMatchNotice() {
   matchNotice.ariaLabel = t("New matches");
   fill(matchNotice,
-    h("p", { role: "status" }, t("You matched with {handles}!", { handles: announcedHandles.map(handle => "@" + handle).join(", ") })),
+    h("p", { role: "status" }, t("You matched with {handles}!", { handles: announcedHandles.map(handle => "@" + handle).join(listSeparator()) })),
     button(t("View notifications"), () => { matchNotice.hidden = true; go("/notifications"); }, { className: "match-notice-link" }),
     button(t("Dismiss"), () => { matchNotice.hidden = true; announcedMatches = []; }, { className: "match-notice-dismiss" }),
   );

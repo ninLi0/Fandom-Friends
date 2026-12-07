@@ -114,10 +114,52 @@ body > #status[role="status"]:not(:empty) { margin-top: 12px; padding: 10px 14px
 .editor-page .template-mini.badge > span:nth-child(2) { top: 38px; left: calc(50% - 10px); width: 20px; box-shadow: 0 7px 0 -1px var(--ff-shape); }
 .editor-page .template-mini.badge > span:nth-child(3) { top: 53px; left: calc(50% - 21px); width: 42px; height: 11px; border-radius: 0 0 4px 4px;
   background: linear-gradient(to right, var(--ff-shape) 0 13px, white 13px 15px, var(--ff-accent) 15px 27px, white 27px 29px, var(--ff-shape) 29px); }
-/* Snapshot: a tilted photo with a wide lower margin. */
-.editor-page .template-mini.snapshot > span:nth-child(1) { top: 9px; left: calc(50% - 12px); width: 24px; height: 27px; border: 2px solid #fff; border-bottom-width: 7px; border-radius: 1px; box-shadow: 0 0 0 1px var(--ff-shape); transform: rotate(-5deg); }
-.editor-page .template-mini.snapshot > span:nth-child(2) { top: 42px; left: calc(50% - 10px); width: 20px; }
-.editor-page .template-mini.snapshot > span:nth-child(3) { top: 50px; left: calc(50% - 17px); width: 34px; box-shadow: 0 6px 0 var(--ff-shape); }
+/* Snapshot: a second photo overlaps the favorites sheet, above a separate full-width boundaries slip. */
+.editor-page .template-mini.snapshot::before {
+  border-radius: 2px; background: #eadcc8; box-shadow: 1px 2px 0 #d5c3a8;
+}
+.editor-page .template-mini.snapshot::after {
+  content: ""; top: 12px; left: calc(50% - 19px); width: 18px; height: 3px;
+  border-radius: 2px; background: var(--ff-accent); box-shadow: -1px 6px 0 -1px var(--ff-line-hover);
+}
+.editor-page .template-mini.snapshot > span:nth-child(1),
+.editor-page .template-mini.snapshot > span:nth-child(2) {
+  border: 1.5px solid #fff; border-bottom-width: 3px; border-radius: 0;
+  background: linear-gradient(145deg, var(--ff-shape) 52%, var(--ff-accent) 53%);
+  box-shadow: 0 1px 2px #8b796b77;
+}
+.editor-page .template-mini.snapshot > span:nth-child(1) {
+  top: 9px; left: calc(50% + 5px); width: 15px; height: 17px; transform: rotate(6deg);
+}
+.editor-page .template-mini.snapshot > span:nth-child(2) {
+  top: 30px; left: calc(50% - 17px); width: 18px; height: 18px; z-index: 1; transform: rotate(-6deg);
+  background: linear-gradient(32deg, var(--ff-shape) 44%, var(--ff-accent-ink) 45%);
+  /* The blue edge and white border of a second print peek out at the upper left. */
+  box-shadow: -2px -2px 0 var(--ff-shape), -3px -3px 0 #fff, -3px -2px 2px #8b796b77;
+}
+.editor-page .template-mini.snapshot > span:is(:first-child, :nth-child(2))::before {
+  content: ""; position: absolute; left: calc(50% - 4px); top: -4px; width: 8px; height: 4px;
+  background: #d1ad72; transform: rotate(-9deg);
+}
+.editor-page .template-mini.snapshot > span:nth-child(2)::before {
+  left: -3px; top: -2px; width: 10px; transform: rotate(-32deg);
+}
+.editor-page .template-mini.snapshot > span:nth-child(3) {
+  top: 0; left: calc(50% - 23px); width: 46px; height: 66px; background: transparent;
+}
+.editor-page .template-mini.snapshot > span:nth-child(3)::before,
+.editor-page .template-mini.snapshot > span:nth-child(3)::after {
+  content: ""; position: absolute;
+  background: linear-gradient(#d1ad72 0 0) var(--tape-position, center) top / 9px 4px no-repeat,
+    linear-gradient(var(--ff-shape) 0 0) var(--text-inset, 3px) 8px / 14px 2px no-repeat,
+    linear-gradient(var(--ff-shape) 0 0) var(--text-inset, 3px) 13px / 12px 2px no-repeat,
+    linear-gradient(transparent 2px, var(--slip-color, #fff) 2px);
+  filter: drop-shadow(0 1px 1px #8b796b77);
+}
+.editor-page .template-mini.snapshot > span:nth-child(3)::before { right: 3px; top: 29px; width: 21px; height: 18px; transform: rotate(2deg); --text-inset: 5px; }
+.editor-page .template-mini.snapshot > span:nth-child(3)::after {
+  left: 3px; right: 3px; top: 51px; height: 12px; --tape-position: 80%; --slip-color: #fff3e5;
+}
 /* Ticket stub: a printed band, a picture beside the name, a tear line. */
 .editor-page .template-mini.ticket::after { content: ""; position: absolute; top: 41px; left: calc(50% - 23px); right: auto; bottom: auto; width: 46px; height: 0; border-radius: 0; background: none; border-top: 1.5px dashed var(--ff-shape); }
 .editor-page .template-mini.ticket > span:nth-child(1) { top: 14px; left: calc(50% - 18px); width: 14px; height: 21px; border-radius: 2px; box-shadow: -5px -10px 0 0 transparent; }

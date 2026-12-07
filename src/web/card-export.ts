@@ -1,3 +1,4 @@
+import { promoteCollageUpload, removeCollagePrint } from "./card-pictures.ts";
 import { t } from "./i18n.ts";
 import { toBlob } from "html-to-image";
 import { cardAsText, cardExportFilename } from "./card-export-text.ts";
@@ -176,9 +177,11 @@ async function cardPng(source: HTMLElement, signal: AbortSignal, omitLinked = fa
   // This export is offered only in the owner's preview. Exclude private matched-card additions defensively.
   card.querySelectorAll("[data-card-export-private], .match-handoff, .match-new-badge, .bio-page-link").forEach(node => node.remove());
   if (omitLinked) {
-    // Keep the edition's original foil art and every uploaded image/credit.
+    // After removing linked art, the first available upload can take the collage's lead slot.
+    card.querySelectorAll(".fc-collage-print").forEach(removeCollagePrint);
     card.querySelectorAll(".fc-panes, .fc-minis, .fc-badge-strip, .fc-stamps, .fc-avs, .fc-credit").forEach(node => node.remove());
     card.querySelectorAll(".fc-win").forEach(node => { node.classList.remove("has-pics"); node.removeAttribute("data-n"); });
+    promoteCollageUpload(card);
     card.querySelectorAll(".fc-tag").forEach(node => node.classList.remove("has-pic"));
   }
   const width = source.getBoundingClientRect().width;

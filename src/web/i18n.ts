@@ -16,6 +16,7 @@ function savedLanguage(): Language {
 const chineseCopy = new Map(Object.entries({ ...zhShell, ...zhUi }));
 let language = savedLanguage();
 export const getLanguage = (): Language => language;
+export const listSeparator = (): string => language === "zh-Hans" ? "、" : ", ";
 
 export function setLanguage(next: Language): void {
   language = next;

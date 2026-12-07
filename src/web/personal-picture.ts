@@ -1,12 +1,14 @@
 import { t } from "./i18n.ts";
+import { collagePrintFrame } from "./card-pictures.ts";
 import { maxPictureDataLength, type BioPicture } from "../pictures.ts";
 
 const escape = (value: string) => value.replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]!);
 
 /** Saved cards contain normalized WebP; the owner's local preview may still contain the original raster. */
-export function personalPicture(picture: BioPicture | undefined, tagName: string): string {
+export function personalPicture(picture: BioPicture | undefined, tagName: string, collage = false): string {
   if (!picture || picture.url.length > maxPictureDataLength || !/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/u.test(picture.url)) return "";
-  return `<figure class="fc-personal-picture" data-personal-picture><img src="${picture.url}" alt="${escape(t("Picture shared for {name}", { name: tagName }))}">${picture.credit ? `<figcaption>${escape(picture.credit)}</figcaption>` : ""}</figure>`;
+  const img = `<img src="${picture.url}" alt="${escape(t("Picture shared for {name}", { name: tagName }))}">`;
+  return `<figure class="fc-personal-picture" data-personal-picture>${collage ? collagePrintFrame(img) : img}${picture.credit ? `<figcaption>${escape(picture.credit)}</figcaption>` : ""}</figure>`;
 }
 
 export const personalPictureStyles = `

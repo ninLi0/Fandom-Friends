@@ -1,4 +1,4 @@
-import { t } from "./i18n.ts";
+import { listSeparator, t } from "./i18n.ts";
 /** Card markup retained from local MVP commit 89c72bf. */
 import { customCardPalette, normalizeColor, paletteColor } from '../client/color.ts';
 import { renderCardPictures } from './card-pictures.ts';
@@ -85,10 +85,13 @@ export function renderCard(card: Pick<PublicCard, 'displayName' | 'note' | 'tagI
   const inlineTagStyle = { columns: 'bold', ticket: 'bold', snapshot: 'underline', minimal: 'highlight', badge: '', poster: '' }[arrangement];
   const quiet = arrangement === 'minimal';
   const baseline = quiet ? '<span class="fc-baseline" aria-hidden="true"></span>' : '';
-  const separator = (index: number, count: number) => inlineTagStyle && index < count - 1 ? ', ' : '';
+  const separator = (index: number, count: number) => inlineTagStyle && index < count - 1 ? listSeparator() : '';
   const favoriteMarker = inlineTagStyle
     ? `<span class="fc-favorite-label">${t("Current favorite,")} </span>`
     : `<span class="fc-star" aria-label="${t("Current favorite")}">★</span>`;
+  const pictureLayout = arrangement === 'columns' && selectedTags.length >= stackedPictureTagThreshold ? 'stacked-columns' : arrangement;
+  const collage = arrangement === 'snapshot';
+  const collageUploads: string[] = [];
   const sections = groups.map(({ key, label, mark }) => {
     const tags = tagsIn(key);
     if (!tags.length) return '';
@@ -97,10 +100,11 @@ export function renderCard(card: Pick<PublicCard, 'displayName' | 'note' | 'tagI
     for (const [index, tag] of tags.entries()) {
       const favorite = favorites.has(tag.id);
       const tagLabel = cardTagLabel(tag);
-      const picture = favorite ? personalPicture(personal.get(tag.id), tagLabel) : '';
+      const picture = favorite ? personalPicture(personal.get(tag.id), tagLabel, collage) : '';
       chips += `<span class="fc-tag${favorite ? ' starred' : ''}">${favorite ? favoriteMarker : ''}${e(tagLabel)}</span>`;
-      if (!picture || quiet) chips += separator(index, tags.length);
-      if (inlineTagStyle && picture) {
+      if (!picture || quiet || collage) chips += separator(index, tags.length);
+      if (collage && picture) collageUploads.push(picture);
+      else if (inlineTagStyle && picture) {
         content.push(`<div class="fc-chips">${baseline}${chips}</div>`, picture);
         chips = '';
       } else chips += picture;
@@ -108,28 +112,32 @@ export function renderCard(card: Pick<PublicCard, 'displayName' | 'note' | 'tagI
     if (chips) content.push(`<div class="fc-chips">${baseline}${chips}</div>`);
     return `<section class="fc-row" data-group="${key}"><h3 class="fc-label">${baseline}${icon(mark)}${t(label)}</h3>${content.join('')}</section>`;
   }).join('');
+  const pictures = renderCardPictures(pictured, edition, pictureLayout, collageUploads);
   const name = card.displayName || t('Your name here');
   const handle = card.handle ? String(card.handle) : '';
   const handleLabel = handle && name !== `@${handle}` ? `<span class="fc-handle">@${e(handle)}</span>` : '';
   // Line breaks are kept; a run of blank lines counts as one.
   const note = String(card.note ?? '').replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
   const penned = note ? `<p class="fc-note">${baseline}${e(note)}</p>` : '';
-  // A snapshot carries a short note as the caption written under its photo. A long one stays under the name.
-  const caption = arrangement === 'snapshot' && [...note].length <= 64 && !note.includes('\n') ? e(note) : '';
-  // A ticket prints the note across its full width, under the picture and the name.
+  // The ticket prints the note below both the photo and identity.
   const below = arrangement === 'ticket' ? penned : '';
-  const pictureLayout = arrangement === 'columns' && selectedTags.length >= stackedPictureTagThreshold ? 'stacked-columns' : arrangement;
-  const pictures = renderCardPictures(pictured, edition, pictureLayout, caption);
   const ticketBarcode = arrangement === 'ticket' && handle ? barcode(`/u/${handle}`) : '';
   const boundaries = card.boundaries?.length ? `<section class="fc-row fc-boundaries"><h3 class="fc-label">${baseline}${icon(ban)}${t("Do Not Interact")}</h3><ul>${card.boundaries.map((label, index, labels) =>
     `<li class="fc-tag">${index === 0 ? baseline : ''}${e(label)}${separator(index, labels.length)}</li>`
   ).join('')}</ul></section>` : '';
+  const empty = `<p class="fc-empty">${baseline}${t("A favorite character. A niche pairing.")}<br>${t("Add some tags and make yourself at home.")}</p>`;
+  let attributes = (sections || empty) + boundaries;
+  if (collage) {
+    const sheet = sections ? `<div class="fc-favorites-sheet">${sections}</div>` : empty;
+    const photos = pictures.collagePrints?.join('');
+    attributes = `<div class="fc-collage-pair">${sheet}${photos ? `<div class="fc-collage-photos">${photos}</div>` : ''}</div>${boundaries}`;
+  }
   return `<article class="fan-card" data-bio-card data-layout="${e(layout)}" data-font="${e(card.look.font)}" data-palette="${e(edition)}"${customStyle} aria-label="${e(t("{name} bio card", { name: card.displayName || t("Your") }))}"><div class="fc-face"><div class="fc-paper" data-card-content>
     ${pictures.window}
     <div class="fc-head" data-card-identity><h2 class="fc-name" style="--fc-ns:${nameSize(name)}"><span>${e(name)}</span></h2>
       ${handleLabel ? `<div class="fc-byline">${handleLabel}</div>` : ''}
-      ${caption || below || quiet ? '' : penned}</div>${below}
-    <div class="fc-attrs"${inlineTagStyle ? ` data-inline-tags="${inlineTagStyle}"` : ''}>${quiet ? penned : ''}${sections || `<p class="fc-empty">${baseline}${t("A favorite character. A niche pairing.")}<br>${t("Add some tags and make yourself at home.")}</p>`}${boundaries}</div>
+      ${below || quiet ? '' : penned}</div>${below}
+    <div class="fc-attrs"${inlineTagStyle ? ` data-inline-tags="${inlineTagStyle}"` : ''}>${quiet ? penned : ''}${attributes}</div>
     ${ticketBarcode || pictures.credit ? `<div class="fc-foot">${ticketBarcode}${pictures.credit}</div>` : ''}
     ${pictures.bottomStrip ?? ''}
   </div><div class="fc-foil" aria-hidden="true"></div></div></article>`;
