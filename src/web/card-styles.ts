@@ -109,6 +109,10 @@ export const cardStyles = `
 .fan-card .fc-star { flex: none; color: var(--fc-soft); font-size: .85em; }
 .fan-card .fc-favorite-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .fan-card .fc-boundaries ul { display: flex; flex-wrap: wrap; gap: .32em; margin: 0; padding: 0; list-style: none; }
+.fan-card [data-inline-tags] :is(.fc-chips, .fc-boundaries ul) { display: block; font-size: max(.92em, 14px); overflow-wrap: anywhere; }
+.fan-card [data-inline-tags] .fc-tag { display: inline; padding: 0; border: 0; border-radius: 0; background: none; font-size: inherit; line-height: inherit; }
+.fan-card [data-inline-tags="bold"] .fc-chips { font-weight: min(var(--fc-tw), 500); }
+.fan-card [data-inline-tags="underline"] .fc-tag.starred { font-weight: inherit; text-decoration: underline var(--fc-soft) .09em; text-underline-offset: .14em; }
 .fan-card .fc-empty { padding: .4em .4em .2em; text-align: center; font-size: .82em; font-style: italic; line-height: 1.5; color: var(--fc-soft); }
 
 .fan-card .fc-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .2em .8em; padding: 0 .3em .1em; font-size: max(.66em, 10.5px); color: var(--fc-soft); }
@@ -199,9 +203,7 @@ export const cardStyles = `
   margin-block: 4px; margin-inline: var(--fc-writing-inset) 1em;
   block-size: calc-size(auto, round(up, size, 4px));
 }
-.fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) :is(.fc-chips, .fc-boundaries ul) { display: block; font-size: max(.92em, 14px); overflow-wrap: anywhere; }
-.fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-tag { display: inline; padding: 0; border: 0; border-radius: 0; background: none; font-size: inherit; line-height: inherit; }
-.fan-card:is([data-layout="minimal"], [data-layout="Spotlight"]) .fc-tag.starred {
+.fan-card [data-inline-tags="highlight"] .fc-tag.starred {
   padding-inline: .12em; border-radius: .1em .04em; color: var(--fc-marker-ink); background: var(--fc-marker);
   -webkit-box-decoration-break: clone; box-decoration-break: clone;
 }

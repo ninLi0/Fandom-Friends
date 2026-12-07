@@ -80,10 +80,11 @@ export function renderCard(card: Pick<PublicCard, 'displayName' | 'note' | 'tagI
   const edition = editionOf(palette) ?? (custom ? 'Custom' : 'Ocean');
   const customStyle = custom ? ` data-custom-color style="${Object.entries(custom).map(([name, value]) => `--card-${name}: ${value}`).join('; ')}"` : '';
   const arrangement = Object.hasOwn(arrangements, layout) ? arrangements[layout]! : 'poster';
+  const inlineTagStyle = { columns: 'bold', ticket: 'bold', snapshot: 'underline', minimal: 'highlight', badge: '', poster: '' }[arrangement];
   const quiet = arrangement === 'minimal';
   const baseline = quiet ? '<span class="fc-baseline" aria-hidden="true"></span>' : '';
-  const separator = (index: number, count: number) => quiet && index < count - 1 ? ', ' : '';
-  const favoriteMarker = quiet
+  const separator = (index: number, count: number) => inlineTagStyle && index < count - 1 ? ', ' : '';
+  const favoriteMarker = inlineTagStyle
     ? '<span class="fc-favorite-label">Current favorite, </span>'
     : '<span class="fc-star" aria-label="Current favorite">★</span>';
   const sections = groups.map(({ key, label, mark }) => {
@@ -94,10 +95,10 @@ export function renderCard(card: Pick<PublicCard, 'displayName' | 'note' | 'tagI
     for (const [index, tag] of tags.entries()) {
       const favorite = favorites.has(tag.id);
       const tagLabel = cardTagLabel(tag);
-      chips += `<span class="fc-tag${favorite ? ' starred' : ''}">${favorite ? favoriteMarker : ''}${e(tagLabel)}</span>${separator(index, tags.length)}`;
       const picture = favorite ? personalPicture(personal.get(tag.id), tagLabel) : '';
-      if (quiet && picture) {
-        // Resume writing on a fresh rule after a photo of any height.
+      chips += `<span class="fc-tag${favorite ? ' starred' : ''}">${favorite ? favoriteMarker : ''}${e(tagLabel)}</span>`;
+      if (!picture || quiet) chips += separator(index, tags.length);
+      if (inlineTagStyle && picture) {
         content.push(`<div class="fc-chips">${baseline}${chips}</div>`, picture);
         chips = '';
       } else chips += picture;
@@ -127,7 +128,7 @@ export function renderCard(card: Pick<PublicCard, 'displayName' | 'note' | 'tagI
     <div class="fc-head" data-card-identity><h2 class="fc-name" style="--fc-ns:${nameSize(name)}"><span>${e(name)}</span>${icon(sparkle)}</h2>
       ${handleLabel || openLabel ? `<div class="fc-byline">${handleLabel}${openLabel}</div>` : ''}
       ${caption || below || quiet ? '' : penned}</div>${below}
-    <div class="fc-attrs">${quiet ? penned : ''}${sections || `<p class="fc-empty">${baseline}A favorite character. A niche pairing.<br>Add some tags and make yourself at home.</p>`}${boundaries}</div>
+    <div class="fc-attrs"${inlineTagStyle ? ` data-inline-tags="${inlineTagStyle}"` : ''}>${quiet ? penned : ''}${sections || `<p class="fc-empty">${baseline}A favorite character. A niche pairing.<br>Add some tags and make yourself at home.</p>`}${boundaries}</div>
     ${ticketBarcode || pictures.credit ? `<div class="fc-foot">${ticketBarcode}${pictures.credit}</div>` : ''}
   </div><div class="fc-foil" aria-hidden="true"></div></div></article>`;
 }

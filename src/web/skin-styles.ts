@@ -24,7 +24,6 @@ body, body:has(.editor-page), body:has(.sign-in-page), body:has(.search-page) { 
 #bar { border-bottom-color: var(--ff-line); font-family: var(--ff-font); color: var(--ff-ink); }
 #bar .brand { color: var(--ff-ink); letter-spacing: -.03em; }
 #bar .site-nav a { font-weight: 600; }
-#bar .site-nav a[aria-current="page"] { box-shadow: inset 0 0 0 1px var(--ff-line); }
 #bar .account { color: var(--ff-muted); }
 #bar .account button { border-color: var(--ff-line-strong); color: var(--ff-ink); font-weight: 600; }
 #bar .account button:hover { border-color: var(--ff-line-hover); background: #fff; color: var(--ff-ink); }

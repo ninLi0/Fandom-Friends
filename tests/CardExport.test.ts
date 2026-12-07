@@ -62,6 +62,26 @@ describe("foil card integration", () => {
     expect(tags[0]!.name).toBe("Frieren (character)");
   });
 
+  test("inline layouts punctuate tag lists and identify favorites, including on older saved bios", () => {
+    const tags: Catalog["tags"] = ["Fern", "Stark"].map(name => ({ id: name, name, category: "character", parents: [], aliases: [] }));
+    const render = (layout: string) => renderCard({
+      ...base, look: { ...base.look, layout }, tagIds: ["Fern", "Stark"], starredTagIds: ["Stark"],
+      boundaries: ["Spoilers", "Leaks"],
+    }, { ...fullCatalog, tags });
+    for (const [layout, style] of Object.entries({ columns: "bold", "Two columns": "bold", ticket: "bold", snapshot: "underline", minimal: "highlight", Spotlight: "highlight" })) {
+      const markup = render(layout);
+      expect(markup).toContain(`data-inline-tags="${style}"`);
+      expect(markup).toContain('class="fc-favorite-label">Current favorite, </span>Stark</span>, <span class="fc-tag">Fern</span></div>');
+      expect(markup).toContain('Spoilers, </li><li class="fc-tag">Leaks</li>');
+      expect(markup).not.toContain('class="fc-star"');
+    }
+    for (const layout of ["poster", "badge", "unknown"]) {
+      const markup = render(layout);
+      expect(markup).not.toContain("data-inline-tags");
+      expect(markup).toContain('aria-label="Current favorite">★</span>Stark</span><span class="fc-tag">Fern</span>');
+    }
+  });
+
   test("keeps foil layouts, stable hooks, public boundaries and credited favorite uploads together", () => {
     for (const layout of ["poster", "columns", "minimal"]) {
       const markup = renderCard({ ...base, look: { ...base.look, layout }, handle: "maya", listed: true,
