@@ -123,7 +123,7 @@ body > #status[role="status"]:not(:empty) { margin-top: 12px; padding: 10px 14px
 }
 .editor-page .template-mini.snapshot::before {
   border-radius: 2px; background: color-mix(in srgb, var(--layout-color) 26%, white);
-  box-shadow: 1px 2px 0 color-mix(in srgb, var(--layout-color) 65%, var(--ff-muted));
+  box-shadow: none;
 }
 .editor-page .template-mini.snapshot::after {
   content: ""; top: 12px; left: calc(50% - 19px); width: 18px; height: 3px;
@@ -131,7 +131,7 @@ body > #status[role="status"]:not(:empty) { margin-top: 12px; padding: 10px 14px
 }
 .editor-page .template-mini.snapshot > span:nth-child(1),
 .editor-page .template-mini.snapshot > span:nth-child(2) {
-  border: 1.5px solid #fff; border-bottom-width: 3px; border-radius: 0;
+  border-radius: 0;
   background: linear-gradient(145deg, var(--ff-shape) 52%, var(--ff-accent) 53%);
   box-shadow: 0 1px 2px #8b796b77;
 }
@@ -141,8 +141,8 @@ body > #status[role="status"]:not(:empty) { margin-top: 12px; padding: 10px 14px
 .editor-page .template-mini.snapshot > span:nth-child(2) {
   top: 30px; left: calc(50% - 17px); width: 18px; height: 18px; z-index: 1; transform: rotate(-6deg);
   background: linear-gradient(32deg, var(--ff-shape) 44%, var(--ff-accent-ink) 45%);
-  /* The blue edge and white border of a second print peek out at the upper left. */
-  box-shadow: -2px -2px 0 var(--ff-shape), -3px -3px 0 #fff, -3px -2px 2px #8b796b77;
+  /* An offset print peeks out at the upper left. */
+  box-shadow: -3px -3px 0 var(--ff-shape), -3px -2px 2px #8b796b77;
 }
 .editor-page .template-mini.snapshot > span:is(:first-child, :nth-child(2))::before {
   content: ""; position: absolute; left: calc(50% - 4px); top: -4px; width: 8px; height: 4px;

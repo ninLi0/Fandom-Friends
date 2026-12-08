@@ -230,14 +230,13 @@ export const cardStyles = `
   --collage-shadow: 1px 2px 3px rgb(55 40 26 / .2);
 }
 .fan-card[data-layout="snapshot"] .fc-face {
-  padding: .34em; border-radius: .28em .4em .25em .18em; background: var(--fc-f1);
-  box-shadow: inset 0 0 0 1px var(--fc-line), 0 .2em .6em rgb(0 0 0 / .15);
+  padding: 0; background: none; box-shadow: none;
 }
 .fan-card[data-layout="snapshot"] .fc-foil { display: none; }
 .fan-card[data-layout="snapshot"] .fc-paper {
   grid-template: "intro portrait" auto "details details" auto "credits credits" auto / minmax(0, 1fr) 39%;
   align-items: start; gap: 0 .65em;
-  padding: 1.25em .95em 1em; border: 1px solid var(--fc-line); border-radius: .12em;
+  padding: 1.6em 1.3em 1.35em; border-radius: .28em .4em .25em .18em; box-shadow: none;
 }
 .fan-card[data-layout="snapshot"] .fc-head {
   grid-area: intro; padding: .25em 0 .2em .1em; text-align: left;
@@ -256,8 +255,9 @@ export const cardStyles = `
 .fan-card .fc-snap .fc-win::after { top: -.32em; right: -.24em; width: 43%; height: .62em; transform: rotate(28deg); }
 .fan-card .fc-snap .fc-win, .fan-card .fc-snap .fc-win[data-n] {
   width: 94%; height: auto; overflow: visible; aspect-ratio: 5 / 6; margin: 0 auto; transform: rotate(4deg);
-  border: .25em solid #fffaf0; border-bottom-width: .65em; border-radius: .04em; box-shadow: var(--collage-shadow);
+  border-radius: .04em; box-shadow: var(--collage-shadow);
 }
+.fan-card .fc-snap .fc-pane { background: var(--fc-paper); }
 .fan-card .fc-snap .fc-win:has(.fc-imported:not(.fc-fill)) { aspect-ratio: 6 / 5; }
 /* The left column starts just below the bio, even when the lead portrait is taller. */
 .fan-card[data-layout="snapshot"] .fc-paper:has(.fc-collage-photos) {
@@ -307,7 +307,6 @@ export const cardStyles = `
 .fan-card .fc-print-frame { display: block; position: relative; }
 .fan-card .fc-collage-photos .fc-print-frame {
   min-width: 0; min-height: 0;
-  border: .2em solid #fffaf0; border-bottom-width: .46em; border-radius: .04em; background: #fffaf0;
   transform: rotate(var(--print-tilt));
   box-shadow: .09em .18em .25em -.07em rgb(55 40 26 / .32);
 }
@@ -318,7 +317,7 @@ export const cardStyles = `
 }
 .fan-card .fc-collage-photos > figure:nth-child(3n+2) .fc-print-frame::after { left: auto; right: -.18em; }
 .fan-card .fc-collage-photos > figure:nth-child(3n) .fc-print-frame::after { left: 10%; top: -.24em; }
-.fan-card .fc-collage-print .fc-imported:not(.fc-fill) { padding: .12em; }
+.fan-card[data-layout="snapshot"] .fc-pic.fc-imported { padding: 0; background: transparent; }
 .fan-card .fc-snap::after {
   content: ""; position: absolute; pointer-events: none; left: -.1em; top: 45%; width: 1.45em; aspect-ratio: 1;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg stroke-linejoin='round'%3E%3Cpath d='m18 6 6 11 13-1-8 10 4 13-13-5-10 8 1-14-8-7 12-3z' stroke='%23fffaf0' stroke-width='7' fill='%23fffaf0'/%3E%3Cpath d='m18 6 6 11 13-1-8 10 4 13-13-5-10 8 1-14-8-7 12-3z' stroke='%23704a29' stroke-width='1.5' fill='%23ffd461'/%3E%3C/g%3E%3Cpath d='m17 15-2 7-5 2m25-14 3-4m1 8 5-2' fill='none' stroke='%23a86c39' stroke-linecap='round' stroke-width='2'/%3E%3C/svg%3E") center / contain no-repeat;
@@ -343,12 +342,12 @@ export const cardStyles = `
   left: auto; right: 12%; transform: rotate(7deg); --collage-tape: color-mix(in srgb, var(--fc-f1) 50%, #e9a38f);
 }
 .fan-card .fc-snap .fc-personal-picture img {
-  border: .2em solid #fffaf0; border-bottom-width: .38em; border-radius: .05em; box-shadow: var(--collage-shadow);
+  border-radius: .05em; box-shadow: var(--collage-shadow);
 }
 .fan-card .fc-collage-photos .fc-personal-picture img {
   position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; object-fit: cover; border-radius: 0;
 }
-/* With just one secondary photo, wrap the tape and mat around the whole image. */
+/* With just one secondary photo, size the taped print to the whole image. */
 .fan-card .fc-collage-photos > figure:only-child .fc-print-space {
   container-type: size; place-items: center;
 }
