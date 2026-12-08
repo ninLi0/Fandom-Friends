@@ -275,6 +275,45 @@ describe("foil card integration", () => {
     }
   });
 
+  test("Snapshot groups ten or more visible works and characters for the adaptive layout", () => {
+    const portraits = ["Frieren", "Fern", "Stark"];
+    const fandoms = Array.from({ length: 10 }, (_, i) => `Work ${i}`);
+    const characters = [...portraits, ...Array.from({ length: 7 }, (_, i) => `Character ${i}`)];
+    const tags: Catalog["tags"] = [
+      ...fandoms.map(name => ({ id: name, name, category: "fandom" as const, parents: [], aliases: [] })),
+      ...characters.map(name => ({ id: name, name, category: "character" as const, parents: [], aliases: [] })),
+      ...catalog.tags.filter(tag => tag.category === "interest" || tag.category === "pairing"),
+    ];
+    const render = (tagIds: string[], starredTagIds = portraits, layout = "snapshot") =>
+      renderCard({ ...base, look: { ...base.look, layout }, tagIds, starredTagIds }, { ...fullCatalog, tags });
+    const nine = [...fandoms.slice(0, 6), ...portraits];
+    const ten = [...nine, fandoms[6]!];
+    const extras = ["pair", "art"];
+    const sheet = ".fc-favorites-sheet[data-long-favorites]";
+
+    // Other categories, stale selections, and repeated IDs do not count toward ten.
+    const short = render([...nine, ...extras, "removed", nine[0]!]);
+    expect(elementsIn(short, sheet + ", .fc-other-favorites")).toHaveLength(0);
+    expect(elementsIn(short, ".fc-favorites-sheet > .fc-row", "data-group")).toEqual(["fandom", "character", "pairing", "interest"]);
+    for (const singleGroup of [fandoms, characters]) {
+      expect(elementsIn(render([...singleGroup, ...extras]), sheet + ", .fc-other-favorites")).toHaveLength(0);
+    }
+    expect(elementsIn(render(ten, portraits, "columns"), "[data-long-favorites], .fc-other-favorites")).toHaveLength(0);
+
+    // The same markup supports changes in available photos as images load or fail.
+    for (const count of [1, 2, 3]) {
+      const card = render([...ten, ...extras], portraits.slice(0, count));
+      expect(elementsIn(card, sheet)).toHaveLength(1);
+      expect(elementsIn(card, sheet + " > *", "class")).toEqual(["fc-row", "fc-other-favorites"]);
+      expect(elementsIn(card, sheet + " > .fc-row", "data-group")).toEqual(["fandom"]);
+      expect(elementsIn(card, sheet + " > .fc-other-favorites > .fc-row", "data-group")).toEqual(["character", "pairing", "interest"]);
+      expect(elementsIn(card, ".fc-paper > .fc-snap img", "alt")).toEqual(["Frieren"]);
+      expect(elementsIn(card, ".fc-collage-photos > figure img", "alt")).toEqual(portraits.slice(1, count));
+    }
+    const longer = render([...ten, characters[3]!]);
+    expect(elementsIn(longer, sheet + " > .fc-other-favorites > .fc-row", "data-group")).toEqual(["character"]);
+  });
+
   test("Side by Side stacks every selected portrait at ten visible tags, including on older bios", () => {
     const portraits = ["Frieren", "Fern", "Stark", "Himmel"];
     const tags: Catalog["tags"] = [

@@ -31,7 +31,7 @@ const editionOf = (palette: string): string | undefined => {
 const arrangements: Record<string, 'columns' | 'minimal' | 'badge' | 'snapshot' | 'ticket'> = {
   columns: 'columns', 'Two columns': 'columns', minimal: 'minimal', Spotlight: 'minimal', badge: 'badge', snapshot: 'snapshot', ticket: 'ticket',
 };
-const stackedPictureTagThreshold = 10;
+const longTagListThreshold = 10;
 
 /** The ticket's barcode: bars whose widths come from the letters of the card's address. Decoration, not a code a scanner reads. */
 const barcode = (text: string): string => {
@@ -89,10 +89,10 @@ export function renderCard(card: Pick<PublicCard, 'displayName' | 'note' | 'tagI
   const favoriteMarker = inlineTagStyle
     ? `<span class="fc-favorite-label">${t("Current favorite,")} </span>`
     : `<span class="fc-star" aria-label="${t("Current favorite")}">★</span>`;
-  const pictureLayout = arrangement === 'columns' && selectedTags.length >= stackedPictureTagThreshold ? 'stacked-columns' : arrangement;
+  const pictureLayout = arrangement === 'columns' && selectedTags.length >= longTagListThreshold ? 'stacked-columns' : arrangement;
   const collage = arrangement === 'snapshot';
   const collageUploads: string[] = [];
-  const sections = groups.map(({ key, label, mark }) => {
+  const rows = groups.map(({ key, label, mark }) => {
     const tags = tagsIn(key);
     if (!tags.length) return '';
     const content: string[] = [];
@@ -111,7 +111,8 @@ export function renderCard(card: Pick<PublicCard, 'displayName' | 'note' | 'tagI
     }
     if (chips) content.push(`<div class="fc-chips">${baseline}${chips}</div>`);
     return `<section class="fc-row" data-group="${key}"><h3 class="fc-label">${baseline}${icon(mark)}${t(label)}</h3>${content.join('')}</section>`;
-  }).join('');
+  });
+  const sections = rows.join('');
   const pictures = renderCardPictures(pictured, edition, pictureLayout, collageUploads);
   const name = card.displayName || t('Your name here');
   const handle = card.handle ? String(card.handle) : '';
@@ -128,7 +129,12 @@ export function renderCard(card: Pick<PublicCard, 'displayName' | 'note' | 'tagI
   const empty = `<p class="fc-empty">${baseline}${t("A favorite character. A niche pairing.")}<br>${t("Add some tags and make yourself at home.")}</p>`;
   let attributes = (sections || empty) + boundaries;
   if (collage) {
-    const sheet = sections ? `<div class="fc-favorites-sheet">${sections}</div>` : empty;
+    const [fandomRow, characterRow] = rows;
+    const longFavorites = fandomRow && characterRow && selectedTags.filter(tag =>
+      tag.category === 'fandom' || tag.category === 'character').length >= longTagListThreshold;
+    // CSS splits these groups when exactly one photo remains beside the sheet.
+    const contents = longFavorites ? fandomRow + `<div class="fc-other-favorites">${rows.slice(1).join('')}</div>` : sections;
+    const sheet = contents ? `<div class="fc-favorites-sheet"${longFavorites ? ' data-long-favorites' : ''}>${contents}</div>` : empty;
     const photos = pictures.collagePrints?.join('');
     attributes = `<div class="fc-collage-pair">${sheet}${photos ? `<div class="fc-collage-photos">${photos}</div>` : ''}</div>${boundaries}`;
   }

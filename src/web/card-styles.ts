@@ -14,6 +14,10 @@ import { personalPictureStyles } from "./personal-picture.ts";
 // Tile one opaque, device-snapped stroke at each baseline.
 const notebookRule = (hex: string) => `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' shape-rendering='crispEdges'%3E%3Crect width='100%25' height='1' fill='%23${hex}'/%3E%3C/svg%3E")`;
 
+// Count the photos present in the rendered card so a missing or omitted image also updates the layout.
+const splitFavorites = '.fc-collage-pair:has(> .fc-collage-photos > figure:only-child) > [data-long-favorites]';
+const collageSheets = `:is(.fc-favorites-sheet, .fc-boundaries, .fc-empty, :where(${splitFavorites}) > *)`;
+
 export const cardStyles = `
 .fan-card {
   --fc-paper: #EEF7FB; --fc-ink: #123247; --fc-soft: #3A667C; --fc-line: #B3D8E8; --fc-chip: #FFFFFF;
@@ -241,7 +245,7 @@ export const cardStyles = `
 .fan-card[data-layout="snapshot"] .fc-head {
   grid-area: intro; padding: .25em 0 .2em .1em; text-align: left;
 }
-.fan-card[data-layout="snapshot"] :is(.fc-favorites-sheet, .fc-boundaries, .fc-empty)::before,
+.fan-card[data-layout="snapshot"] ${collageSheets}::before,
 .fan-card .fc-snap .fc-win::after, .fan-card .fc-print-frame::after {
   content: ""; position: absolute; z-index: 2; pointer-events: none;
   background: repeating-linear-gradient(115deg, transparent 0 .28em, rgb(255 255 255 / .38) .28em .42em), var(--collage-tape);
@@ -266,6 +270,7 @@ export const cardStyles = `
     "intro   intro     portrait" max-content
     "photos  .         portrait" minmax(0, 1fr)
     "photos  favorites favorites" auto
+    "more    more      more" auto
     "dni     dni       dni" auto
     "credits credits   credits" auto / 37% minmax(0, 1fr) 39%;
   column-gap: 0; isolation: isolate;
@@ -326,15 +331,21 @@ export const cardStyles = `
   margin: .5em 0 0; padding: 0; font-size: 1.04em; line-height: 1.35; transform: none; background: none;
 }
 .fan-card[data-layout="snapshot"] .fc-attrs { grid-area: details; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; margin: .8em .1em 0; }
-.fan-card[data-layout="snapshot"] :is(.fc-favorites-sheet, .fc-boundaries, .fc-empty) {
+.fan-card[data-layout="snapshot"] ${collageSheets} {
   position: relative; min-width: 0; padding: .8em .78em .75em; background: var(--collage-sheet);
   border-radius: .04em; box-shadow: var(--collage-shadow);
 }
 .fan-card[data-layout="snapshot"] .fc-favorites-sheet { display: grid; align-self: start; gap: .65em; }
 .fan-card .fc-collage-pair:has(> .fc-collage-photos) > .fc-favorites-sheet { padding-left: calc(.78em + var(--collage-overlap)); }
-.fan-card[data-layout="snapshot"] :is(.fc-favorites-sheet, .fc-boundaries, .fc-empty)::before {
+.fan-card[data-layout="snapshot"] ${collageSheets}::before {
   top: -.34em; left: 12%; width: 2.7em; height: .68em; transform: rotate(-6deg);
 }
+.fan-card .fc-other-favorites { display: contents; }
+.fan-card ${splitFavorites} { display: contents; }
+.fan-card ${splitFavorites}::before { content: none; }
+.fan-card ${splitFavorites} > [data-group="fandom"] { grid-area: favorites; padding-left: calc(.78em + var(--collage-overlap)); }
+.fan-card ${splitFavorites} > .fc-other-favorites { grid-area: more; display: grid; gap: .65em; }
+.fan-card ${splitFavorites} > .fc-other-favorites::before { left: 16%; transform: rotate(4deg); }
 .fan-card[data-layout="snapshot"] .fc-boundaries {
   background: color-mix(in srgb, var(--fc-f1) 18%, var(--collage-sheet));
 }
