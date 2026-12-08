@@ -8,6 +8,7 @@ Fandom Friends helps people in online fandoms introduce themselves with a bio ca
 
 - [Task list and session plan](user-testing/task-list.md)
 - [Study 1 report](user-testing/study-1.md) and [Study 2 report](user-testing/study-2.md)
+- [Summary of lessons](user-testing/lessons.md)
 
 
 ## The beta (F5)
