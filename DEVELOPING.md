@@ -214,7 +214,7 @@ Every starred tag in the editor has an Image button that opens one picture dialo
 
 The current foil renderer and its consumers share `data-bio-card`, `data-card-content`, and `data-card-identity` hooks. Match visibility tracking, integrated contacts, uploaded pictures, boundaries, and export use this combined card. [Integration notes](design/f5-teammate-integration-notes.md) record how the card redesign and the beta features were combined.
 
-`card-export.ts` captures only the owner's current card preview. Download PNG includes unsaved changes without saving or publishing. If linked artwork cannot be embedded because of CORS or availability, a separate **Download PNG without linked pictures** action keeps uploaded art and credits while omitting that linked art. Copy as text includes public content, stars, and boundaries; it excludes contact settings and private saved-bio names. Clipboard refusal offers selected text for manual copying.
+`card-export.ts` captures only the owner's current card preview. Download PNG includes unsaved changes without saving or publishing. When the browser cannot read linked artwork directly, the export retries through the app server for AniList and Wikimedia Commons images. If the picture still cannot be embedded, **Download PNG without linked pictures** keeps uploaded art and its credits. Copy as text includes public content, stars, and boundaries. It excludes contact settings and private saved-bio names. Clipboard refusal offers selected text for manual copying.
 
 ## Matching, Undo, and Notifications
 

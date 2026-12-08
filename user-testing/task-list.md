@@ -19,7 +19,6 @@ Start signed in to the fresh test account. Give participants the scenario and th
 | 3. Search for fans by tag | Find fans of Frieren, then narrow the results to people who also like Fern. Pick one result and explain why it fits. | Observe whether participants can find tag search in Find friends, combine filters, and interpret the narrower results. |
 | 4. Explore suggested fans and express interest | Look through the fans the app suggests. Explain one suggestion using what you see on the card. Then, express interest in a bio you’d be open to connecting to and state what you think that person can see now. | Observe how participants find and browse recommendations, interpret shared interests, and understand what happens when one person expresses interest. |
 | 5. Follow up on a match | The other fan has also expressed interest. Find out how you could reach them and tell us when you think that contact information became visible. | Observe whether participants recognize the mutual match, find its contact details, and understand when those details become visible. |
-| 6. Edit your bio and search for new fandoms | 
 
 **Note:** During task 4, let the participant browse before identifying the team-controlled profile. After they express interest, have a teammate reciprocate from that account for task 5.
 

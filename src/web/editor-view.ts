@@ -138,7 +138,8 @@ export interface EditorViewState {
 
 export function renderEditorPreview(draft: Draft, catalog: Catalog, handle: string | null, previewColor?: string): string {
   const look = effectiveLook(previewColor ? { ...draft, palette: previewColor } : draft, catalog);
-  return renderCard({ ...draft, look, handle }, catalog);
+  const pictureHint = t("Add and star a tag. Choose “Image” to use tag artwork or upload your own.");
+  return renderCard({ ...draft, look, handle }, catalog, pictureHint);
 }
 
 export function editorView({ draft, catalog, bios, publication, user, dirty, tagSearch, previewColor }: EditorViewState) {

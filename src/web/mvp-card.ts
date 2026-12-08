@@ -58,8 +58,7 @@ const nameSize = (name: string): string => {
  * scheme's foil art), the name, the note in pen, and the tags in their four groups. Its color scheme is a named
  * edition or a color the person picked (../client/color.ts works out readable shades of it).
  */
-export function renderCard(card: Pick<PublicCard, 'displayName' | 'note' | 'tagIds' | 'starredTagIds' | 'boundaries' | 'pictures' | 'look'> & { handle?: string | null; artwork?: Draft['artwork'] }, catalog: Catalog, example = false): string {
-  void example;
+export function renderCard(card: Pick<PublicCard, 'displayName' | 'note' | 'tagIds' | 'starredTagIds' | 'boundaries' | 'pictures' | 'look'> & { handle?: string | null; artwork?: Draft['artwork'] }, catalog: Catalog, pictureHint?: string): string {
   const favorites = new Set(card.starredTagIds ?? []);
   const selectedIds = new Set(card.tagIds);
   const selectedTags = catalog.tags.filter(tag => selectedIds.has(tag.id));
@@ -113,7 +112,7 @@ export function renderCard(card: Pick<PublicCard, 'displayName' | 'note' | 'tagI
     return `<section class="fc-row" data-group="${key}"><h3 class="fc-label">${baseline}${icon(mark)}${t(label)}</h3>${content.join('')}</section>`;
   });
   const sections = rows.join('');
-  const pictures = renderCardPictures(pictured, edition, pictureLayout, collageUploads);
+  const pictures = renderCardPictures(pictured, edition, pictureLayout, collageUploads, pictureHint);
   const name = card.displayName || t('Your name here');
   const handle = card.handle ? String(card.handle) : '';
   const handleLabel = handle && name !== `@${handle}` ? `<span class="fc-handle">@${e(handle)}</span>` : '';
@@ -126,7 +125,8 @@ export function renderCard(card: Pick<PublicCard, 'displayName' | 'note' | 'tagI
   const boundaries = card.boundaries?.length ? `<section class="fc-row fc-boundaries"><h3 class="fc-label">${baseline}${icon(ban)}${t("Do Not Interact")}</h3><ul>${card.boundaries.map((label, index, labels) =>
     `<li class="fc-tag">${index === 0 ? baseline : ''}${e(label)}${separator(index, labels.length)}</li>`
   ).join('')}</ul></section>` : '';
-  const empty = `<p class="fc-empty">${baseline}${t("A favorite character. A niche pairing.")}<br>${t("Add some tags and make yourself at home.")}</p>`;
+  const emptyCopy = t("A favorite character. A niche pairing.\nAdd some tags and make yourself at home.");
+  const empty = `<p class="fc-empty">${baseline}${e(emptyCopy).replace("\n", "<br>")}</p>`;
   let attributes = (sections || empty) + boundaries;
   if (collage) {
     const [fandomRow, characterRow] = rows;

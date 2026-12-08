@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { cardAsText, cardExportFilename } from "../src/web/card-export-text.ts";
 import type { Catalog } from "../src/web/mvp-types.ts";
 import { renderCard } from "../src/web/mvp-card.ts";
+import { renderEditorPreview } from "../src/web/editor-view.ts";
 import { personalPicture } from "../src/web/personal-picture.ts";
 import { maxBioPictures } from "../src/pictures.ts";
 import { renderCardPictures } from "../src/web/card-pictures.ts";
@@ -77,6 +78,36 @@ describe("foil card integration", () => {
   const image = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l9sAAAAASUVORK5CYII=";
   const fullCatalog: Catalog = { ...catalog, templates: [], fonts: [], palettes: [] };
   const base = { displayName: "Maya", note: "Hello!", tagIds: ["art", "fandom"], starredTagIds: ["art"], look: { template: "poster", layout: "poster", font: "Sans", palette: "Ocean" } };
+
+  test("empty cards localize the tag prompt and show private picture instructions in the editor", () => {
+    const draft = {
+      id: null, name: "Draft", displayName: "", note: "", tagIds: [], starredTagIds: [], boundaries: [], pictures: [],
+      artwork: new Map(), templateId: "poster", font: null, palette: null,
+    };
+    const source = { ...fullCatalog, templates: [{ ...base.look, id: "poster", name: "Poster" }] };
+    const textIn = (markup: string, selector: string) => {
+      const pieces: string[] = [];
+      new HTMLRewriter().on(selector, { text(node) { if (node.text.trim()) pieces.push(node.text.trim()); } }).transform(markup);
+      return pieces.join(" ");
+    };
+    const previous = getLanguage();
+    try {
+      for (const language of ["en", "zh-Hans"] as const) {
+        setLanguage(language);
+        const preview = renderEditorPreview(draft, source, null);
+        const publicCard = renderCard({ ...draft, look: base.look }, source);
+        const prompt = language === "en" ? "A favorite character. A niche pairing. Add some tags and make yourself at home." : "加上几个标签，让同好认识你。";
+        for (const markup of [preview, publicCard]) expect(textIn(markup, ".fc-empty")).toBe(prompt);
+        const hint = textIn(preview, ".fc-picture-hint[data-card-export-private]");
+        expect(hint).toMatch(language === "en" ? /tag/i : /标签/);
+        expect(hint).toMatch(language === "en" ? /choose|pick|select/i : /选|挑/);
+        expect(hint).toMatch(language === "en" ? /upload/i : /上传/);
+        expect(publicCard).not.toContain("fc-picture-hint");
+      }
+    } finally {
+      setLanguage(previous);
+    }
+  });
 
   test("Favorite characters omits the character suffix in the card and copied bio", () => {
     const tags: Catalog["tags"] = [

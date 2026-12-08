@@ -16,7 +16,11 @@ const notebookRule = (hex: string) => `url("data:image/svg+xml,%3Csvg xmlns='htt
 
 // Count the photos present in the rendered card so a missing or omitted image also updates the layout.
 const splitFavorites = '.fc-collage-pair:has(> .fc-collage-photos > figure:only-child) > [data-long-favorites]';
+const pairedPrints = '.fc-collage-photos:has(> figure:nth-child(2):last-child)';
+const captionedLowerPrint = `${pairedPrints} > figure:last-child:has(figcaption)`;
+const wholePrints = '.fc-collage-photos:not(:has(> figure:nth-child(3)))';
 const collageSheets = `:is(.fc-favorites-sheet, .fc-boundaries, .fc-empty, :where(${splitFavorites}) > *)`;
+const previewWithoutPictures = '.fan-card:has(.fc-picture-hint):not(:has(img))';
 
 export const cardStyles = `
 .fan-card {
@@ -358,15 +362,29 @@ export const cardStyles = `
 .fan-card .fc-collage-photos .fc-personal-picture img {
   position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; object-fit: cover; border-radius: 0;
 }
-/* With just one secondary photo, size the taped print to the whole image. */
-.fan-card .fc-collage-photos > figure:only-child .fc-print-space {
+/* One or two secondary prints keep their source proportions within the space beside the text. */
+.fan-card ${wholePrints} .fc-print-space {
   container-type: size; place-items: center;
 }
+.fan-card ${pairedPrints} { row-gap: .8em; }
+.fan-card ${pairedPrints} > figure:first-child .fc-print-space,
 .fan-card .fc-collage-photos > figure:only-child:has(figcaption) .fc-print-space { align-items: end; }
-.fan-card .fc-collage-photos > figure:only-child .fc-print-frame > img {
+.fan-card ${pairedPrints} > figure:last-child .fc-print-space { align-items: start; }
+.fan-card ${wholePrints} .fc-print-frame > img {
   position: static; width: auto; height: auto; padding: 0; object-fit: contain;
   max-width: calc(100cqw - .5em); max-height: calc(100cqh - .8em);
 }
+/* Keep an upload credit directly below the lower print as the neighboring sheet gets longer. */
+.fan-card ${pairedPrints}:has(> figure:last-child > figcaption) {
+  grid-template-rows: minmax(min-content, 2fr) auto minmax(0, 1fr);
+}
+.fan-card ${captionedLowerPrint} {
+  grid-template-rows: auto auto; align-content: start;
+}
+.fan-card ${captionedLowerPrint} .fc-print-space {
+  contain: inline-size; container-type: inline-size;
+}
+.fan-card ${captionedLowerPrint} img { max-height: 9em; }
 .fan-card .fc-snap .fc-personal-picture .fc-print-frame::after {
   top: -.26em; left: 50%; width: min(52%, 2.2em); height: .58em; transform: translateX(-50%) rotate(-7deg);
 }
@@ -401,6 +419,31 @@ export const cardStyles = `
   .fan-card[data-layout="ticket"] .fc-attrs { margin-top: 2.3em; }
   .fan-card[data-layout="ticket"] .fc-attrs::before { left: -.7em; right: -.7em; top: -1.95em; }
   .fan-card[data-layout="ticket"] .fc-foot { margin-top: .55em; }
+}
+
+/* An empty editor frame explains the image picker. The card's normal art returns on export. */
+.fan-card .fc-picture-hint { display: none; }
+${previewWithoutPictures} .fc-win {
+  display: grid; place-items: center; height: auto; min-height: 4.8em; aspect-ratio: auto;
+  border-radius: .65em; background: var(--fc-chip);
+}
+${previewWithoutPictures} .fc-art, ${previewWithoutPictures} .fc-snap::after { display: none; }
+${previewWithoutPictures} .fc-snap .fc-win::after { right: 8%; width: 29%; transform: rotate(8deg); }
+${previewWithoutPictures} .fc-picture-hint {
+  display: block; max-width: 26ch; padding: .9em .6em; color: var(--fc-ink);
+  font-size: max(12px, .84em); line-height: 1.4; text-align: center; overflow-wrap: anywhere;
+}
+@container (max-width: 350px) {
+  ${previewWithoutPictures}:is([data-layout="columns"], [data-layout="Two columns"]) .fc-paper {
+    grid-template: "head" auto "win" auto "attrs" auto / minmax(0, 1fr);
+  }
+  ${previewWithoutPictures}[data-layout="snapshot"] .fc-paper {
+    grid-template: "intro" auto "portrait" auto "details" auto "credits" auto / minmax(0, 1fr);
+  }
+  ${previewWithoutPictures} .fc-snap { margin-block-start: 1.2em; }
+  ${previewWithoutPictures}[data-layout="ticket"] .fc-paper {
+    grid-template: "head" auto "note" auto "win" auto "attrs" auto "foot" auto / minmax(0, 1fr);
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

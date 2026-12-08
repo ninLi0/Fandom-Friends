@@ -149,7 +149,7 @@ export function editionArt(palette: string, banner = false): string {
  */
 export function renderCardPictures(
   tags: readonly Tag[], palette: string, layout: "poster" | "columns" | "stacked-columns" | "minimal" | "badge" | "snapshot" | "ticket",
-  collageUploads: readonly string[] = [],
+  collageUploads: readonly string[] = [], pictureHint?: string,
 ): { window: string; credit: string; bottomStrip?: string; collagePrints?: string[] } {
   const limit = layout === "minimal" ? STAMPS : layout === "columns" ? 3 : PANES;
   const available = tags.flatMap((tag) => shownPicture(tag) ?? []);
@@ -158,8 +158,9 @@ export function renderCardPictures(
   const credit = credits.length ? `<span class="fc-credit">${credits.map((text) => `<span>${text}</span>`).join("")}</span>` : "";
   const framed = (className: string, shown: readonly Shown[]): string =>
     shown.map((picture) => `<figure class="${className}">${shownImage(picture)}</figure>`).join("");
+  const hint = pictureHint ? `<p class="fc-picture-hint" data-card-export-private>${escape(pictureHint)}</p>` : "";
   const frame = (count: number, panes: string, banner = false): string =>
-    `<div class="fc-win${count ? " has-pics" : ""}"${count ? ` data-n="${count}"` : ""}>${editionArt(palette, banner)}${count ? `<div class="fc-panes">${panes}</div>` : ""}</div>`;
+    `<div class="fc-win${count ? " has-pics" : ""}"${count ? ` data-n="${count}"` : ""}>${editionArt(palette, banner)}${hint}${count ? `<div class="fc-panes">${panes}</div>` : ""}</div>`;
   if (layout === "minimal") {
     const stamps = framed("fc-stamp", own);
     // The slim strip of foil art is hidden while the stamps are there.

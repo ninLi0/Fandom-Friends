@@ -25,12 +25,12 @@ favorite emphasis, public boundaries, personal pictures, and credits. Copy as te
 includes the introduction, selected tags, star markers, and a separate Do Not
 Interact section. Account contact methods and private saved-bio names are excluded.
 
-PNG export uses html-to-image 1.11.13. Linked artwork must allow browser embedding;
-when it does not, the app gives an explicit Download PNG without linked pictures
-fallback. That fallback retains the user's uploaded art and its credits while
-omitting linked artwork. The app never proxies an arbitrary URL or silently drops
-an image from a purportedly complete export. Clipboard refusal exposes a selected,
-read-only text field for manual copying.
+PNG export uses html-to-image 1.11.13. When the browser cannot read linked artwork,
+the app retries through the server for supported AniList and Wikimedia Commons
+image URLs. If the picture still cannot be embedded, the app offers Download PNG
+without linked pictures. That fallback retains the user's uploaded art and its
+credits. Clipboard refusal exposes a selected, read-only text field for manual
+copying.
 
 ## Validation
 

@@ -1,6 +1,7 @@
+import { answerExportPicture } from "./export-picture.ts";
+
 /**
- * Routes a request to the API, the health check, or the pages.
- * `/api/...` goes to the application. `/health` answers the class platform's check. Everything else is a page file.
+ * Routes a request to the API, the card export picture relay, the health check, or the pages.
  */
 export function serveSite({ api, pages }: {
   api: (request: Request) => Promise<Response>;
@@ -10,6 +11,7 @@ export function serveSite({ api, pages }: {
   const headers = { "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store" };
   return async (request: Request) => {
     const path = new URL(request.url).pathname;
+    if (path === "/card-export/picture") return answerExportPicture(request);
     if (path.startsWith("/api/")) {
       const response = await api(request);
       response.headers.set("Referrer-Policy", "no-referrer");

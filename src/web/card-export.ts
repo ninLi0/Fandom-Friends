@@ -126,18 +126,32 @@ async function embedCardFonts(card: HTMLElement, signal: AbortSignal): Promise<s
 /** Read and embed images ourselves so an unavailable image cannot silently disappear from a download. */
 async function embedPictures(card: HTMLElement, signal: AbortSignal) {
   const resources = new Map<string, Promise<string>>();
-  async function resource(url: string): Promise<string> {
-    if (url.startsWith("data:image/")) return url;
-    const response = await fetch(url, { mode: "cors", credentials: "omit", referrerPolicy: "no-referrer", signal });
+  async function pictureData(url: string, mode: RequestMode, signal: AbortSignal): Promise<string> {
+    const response = await fetch(url, { mode, credentials: "omit", referrerPolicy: "no-referrer", signal });
     if (!response.ok) throw new Error("Picture unavailable");
     const blob = await response.blob();
     if (!blob.type.startsWith("image/")) throw new Error("Picture unavailable");
-    return new Promise<string>((resolve, reject) => {
+    return untilAborted(new Promise<string>((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(String(reader.result));
       reader.onerror = () => reject(reader.error);
       reader.readAsDataURL(blob);
-    });
+    }), signal);
+  }
+  async function resource(url: string): Promise<string> {
+    if (url.startsWith("data:image/")) return url;
+    const directSignal = AbortSignal.any([signal, AbortSignal.timeout(5_000)]);
+    try {
+      const data = await pictureData(url, "cors", directSignal);
+      const picture = new Image();
+      picture.src = data;
+      await untilAborted(picture.decode(), directSignal);
+      return data;
+    } catch {
+      // A host can allow its picture to appear in an <img> while blocking JavaScript from reading it.
+      signal.throwIfAborted();
+      return pictureData(`/card-export/picture?${new URLSearchParams({ url })}`, "same-origin", signal);
+    }
   }
   await Promise.all([...card.querySelectorAll("img")].map(async image => {
     const url = image.src;
@@ -146,8 +160,9 @@ async function embedPictures(card: HTMLElement, signal: AbortSignal) {
     image.removeAttribute("srcset");
     try {
       image.src = await resources.get(url)!;
-      await image.decode();
+      await untilAborted(image.decode(), signal);
     } catch {
+      signal.throwIfAborted();
       if (!url.startsWith("data:image/")) throw new LinkedPictureUnavailable("A linked picture couldn’t be included. Download without linked pictures, or use Copy bio text. Your uploaded art will still be included.");
       throw new Error("Your uploaded picture couldn’t be included. Try again, or use Copy bio text.");
     }
@@ -280,6 +295,7 @@ export function createCardExport(read: () => { draft: Draft; catalog: Catalog; p
       const signal = AbortSignal.any([lifetime.signal, AbortSignal.timeout(20_000)]);
       const blob = await cardPng(preview, signal, omitLinked);
       if (lifetime.signal.aborted) return;
+      if (!omitLinked) withoutLinked.hidden = true;
       const url = URL.createObjectURL(blob);
       downloads.add(url);
       const link = h("a", { href: url, download: filename });

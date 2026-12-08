@@ -15,6 +15,16 @@ test("notifications and account URLs serve the app on direct visits and reloads"
   expect((await handle(new Request("http://localhost:3000/missing"))).status).toBe(404);
 });
 
+test("card export pictures use the image route", async () => {
+  const handle = serveSite({
+    api: async () => new Response("API"),
+    pages: async () => ({ page: "<main>app</main>", script: "" }),
+  });
+  const response = await handle(new Request("http://localhost/card-export/picture"));
+  expect(response.status).toBe(400);
+  expect(response.headers.get("Cross-Origin-Resource-Policy")).toBe("same-origin");
+});
+
 test("the Chinese font stylesheet serves local WOFF2 faces for each advertised weight", async () => {
   const handle = serveSite({
     api: async () => new Response("API"),
