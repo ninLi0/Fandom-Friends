@@ -544,6 +544,7 @@ export const editorPage: Page = (context) => {
     if (!draft || !preview) return;
     previewColor = color;
     const swatchColor = color ?? paletteColor(effectiveLook(draft, catalog).palette);
+    root.querySelector<HTMLElement>(".template-options")?.style.setProperty("--layout-color", swatchColor);
     const toggle = root.querySelector<HTMLButtonElement>("#card-color-toggle");
     toggle?.querySelector<HTMLElement>(".card-color-sample")?.style.setProperty("--swatch-color", swatchColor);
     toggle?.setAttribute("aria-label", t("Color, {color}", { color: swatchColor }));

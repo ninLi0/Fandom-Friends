@@ -115,8 +115,15 @@ body > #status[role="status"]:not(:empty) { margin-top: 12px; padding: 10px 14px
 .editor-page .template-mini.badge > span:nth-child(3) { top: 53px; left: calc(50% - 21px); width: 42px; height: 11px; border-radius: 0 0 4px 4px;
   background: linear-gradient(to right, var(--ff-shape) 0 13px, white 13px 15px, var(--ff-accent) 15px 27px, white 27px 29px, var(--ff-shape) 29px); }
 /* Snapshot: a second photo overlaps the favorites sheet, above a separate full-width boundaries slip. */
+.editor-page .template-mini.snapshot {
+  --ff-accent: color-mix(in srgb, var(--layout-color) 76%, var(--ff-ink));
+  --ff-shape: color-mix(in srgb, var(--ff-accent) 32%, white);
+  --ff-accent-ink: color-mix(in srgb, var(--ff-accent) 70%, var(--ff-ink));
+  --slip-color: color-mix(in srgb, var(--layout-color) 6%, white);
+}
 .editor-page .template-mini.snapshot::before {
-  border-radius: 2px; background: #eadcc8; box-shadow: 1px 2px 0 #d5c3a8;
+  border-radius: 2px; background: color-mix(in srgb, var(--layout-color) 26%, white);
+  box-shadow: 1px 2px 0 color-mix(in srgb, var(--layout-color) 65%, var(--ff-muted));
 }
 .editor-page .template-mini.snapshot::after {
   content: ""; top: 12px; left: calc(50% - 19px); width: 18px; height: 3px;
@@ -158,7 +165,7 @@ body > #status[role="status"]:not(:empty) { margin-top: 12px; padding: 10px 14px
 }
 .editor-page .template-mini.snapshot > span:nth-child(3)::before { right: 3px; top: 29px; width: 21px; height: 18px; transform: rotate(2deg); --text-inset: 5px; }
 .editor-page .template-mini.snapshot > span:nth-child(3)::after {
-  left: 3px; right: 3px; top: 51px; height: 12px; --tape-position: 80%; --slip-color: #fff3e5;
+  left: 3px; right: 3px; top: 51px; height: 12px; --tape-position: 80%; --slip-color: color-mix(in srgb, var(--layout-color) 14%, white);
 }
 /* Ticket stub: a printed band, a picture beside the name, a tear line. */
 .editor-page .template-mini.ticket::after { content: ""; position: absolute; top: 41px; left: calc(50% - 23px); right: auto; bottom: auto; width: 46px; height: 0; border-radius: 0; background: none; border-top: 1.5px dashed var(--ff-shape); }

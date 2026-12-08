@@ -223,26 +223,21 @@ export const cardStyles = `
 .fan-card .fc-badge-strip:has(> :only-child) { aspect-ratio: 5 / 2; }
 .fan-card .fc-badge-tile { position: relative; min-width: 0; overflow: hidden; background: var(--fc-chip); }
 
-/* Collage: plain scraps and photo prints held to a kraft backing with torn washi tape. */
+/* Collage: paper scraps and photo prints taped to the selected palette's paper. */
 .fan-card[data-layout="snapshot"] {
-  --collage-board: color-mix(in srgb, var(--fc-paper) 70%, #f9e9c5);
-  --collage-sheet: color-mix(in srgb, var(--fc-paper) 24%, var(--fc-chip));
-  --collage-kraft: color-mix(in srgb, #af8050 64%, var(--fc-f1));
+  --collage-sheet: color-mix(in srgb, var(--fc-paper) 45%, var(--fc-chip));
   --collage-tape: color-mix(in srgb, var(--fc-f1) 50%, #efd295);
   --collage-shadow: 1px 2px 3px rgb(55 40 26 / .2);
 }
-.fan-card[data-layout="snapshot"][data-palette="Midnight"] { --collage-board: #303044; }
 .fan-card[data-layout="snapshot"] .fc-face {
-  padding: .34em; border-radius: .28em .4em .25em .18em; background: var(--collage-kraft);
-  box-shadow: inset 0 0 0 1px rgb(74 49 22 / .24), 0 .2em .6em rgb(65 48 31 / .15);
+  padding: .34em; border-radius: .28em .4em .25em .18em; background: var(--fc-f1);
+  box-shadow: inset 0 0 0 1px var(--fc-line), 0 .2em .6em rgb(0 0 0 / .15);
 }
 .fan-card[data-layout="snapshot"] .fc-foil { display: none; }
 .fan-card[data-layout="snapshot"] .fc-paper {
   grid-template: "intro portrait" auto "details details" auto "credits credits" auto / minmax(0, 1fr) 39%;
   align-items: start; gap: 0 .65em;
-  padding: 1.25em .95em 1em; border: 1px solid var(--collage-kraft); border-radius: .12em;
-  background: var(--collage-board);
-  box-shadow: inset 0 0 0 .22em var(--collage-board), inset 0 0 0 calc(.22em + 1px) color-mix(in srgb, var(--collage-kraft) 35%, transparent);
+  padding: 1.25em .95em 1em; border: 1px solid var(--fc-line); border-radius: .12em;
 }
 .fan-card[data-layout="snapshot"] .fc-head {
   grid-area: intro; padding: .25em 0 .2em .1em; text-align: left;
@@ -352,6 +347,15 @@ export const cardStyles = `
 }
 .fan-card .fc-collage-photos .fc-personal-picture img {
   position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; object-fit: cover; border-radius: 0;
+}
+/* With just one secondary photo, wrap the tape and mat around the whole image. */
+.fan-card .fc-collage-photos > figure:only-child .fc-print-space {
+  container-type: size; place-items: center;
+}
+.fan-card .fc-collage-photos > figure:only-child:has(figcaption) .fc-print-space { align-items: end; }
+.fan-card .fc-collage-photos > figure:only-child .fc-print-frame > img {
+  position: static; width: auto; height: auto; padding: 0; object-fit: contain;
+  max-width: calc(100cqw - .5em); max-height: calc(100cqh - .8em);
 }
 .fan-card .fc-snap .fc-personal-picture .fc-print-frame::after {
   top: -.26em; left: 50%; width: min(52%, 2.2em); height: .58em; transform: translateX(-50%) rotate(-7deg);
