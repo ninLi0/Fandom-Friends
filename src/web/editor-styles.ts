@@ -38,8 +38,6 @@ body:has(.editor-page) > #bar, body:has(.editor-page) > #status { max-width: 130
 .editor-page ::selection, .tag-picker ::selection, .card.bio-card ::selection { background: #dfe6ff; color: #162b91; }
 .editor-page .sr-only, .tag-picker .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 .page.editor-page { padding-top: 20px; }
-.editor-page .saved-toolbar { margin-bottom: -1px; }
-.editor-page .editor-fields > .editor-intro { padding-top: 16px; }
 .editor-page .editor-public-note { margin: 0 0 12px;
   color: #85612e;
   font-size: 0.875rem; }
@@ -103,7 +101,7 @@ body:has(.editor-page) > #bar, body:has(.editor-page) > #status { max-width: 130
 .editor-page .checkbox-field { display: flex; align-items: flex-start; gap: 11px; font-size: 14px; color: #526078; line-height: 1.6; margin: 19px 0; }
 .editor-page .checkbox-field input { margin: 4px 0 0; width: 17px; height: 17px; accent-color: var(--blue); flex: 0 0 auto; }
 .editor-page .section-label { display: block; color: #58647d; font-size: 12px; font-weight: 750; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 12px; }
-.editor-page .saved-toolbar { position: relative; z-index: 1; display: flex; align-items: flex-end; gap: 8px; margin: 0 0 -1px; min-width: 0; }
+.editor-page .saved-toolbar { position: relative; z-index: 3; display: flex; align-items: flex-end; gap: 8px; margin: 0 0 -1px; min-width: 0; }
 .editor-page .bio-tabs { display: flex; align-items: flex-end; gap: 4px; overflow-x: auto; overflow-y: hidden; min-width: 0; padding: 3px 1px 0; scrollbar-width: none; overscroll-behavior-x: contain; scroll-padding-inline: 8px; }
 .editor-page .bio-tabs::-webkit-scrollbar { display: none; }
 .editor-page .bio-tab { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: flex-start; gap: 7px; height: 36px; min-width: 0; max-width: 230px; padding: 0 13px; border: 1px solid transparent; border-bottom-color: var(--line); border-radius: 9px 9px 0 0; background: #edf0f8; color: #63708b; text-align: left; white-space: nowrap; transition: color .15s, background .15s; }
@@ -117,7 +115,18 @@ body:has(.editor-page) > #bar, body:has(.editor-page) > #status { max-width: 130
 .editor-page .bio-tab.published .bio-status { color: #26765c; }
 .editor-page .new-bio-tab { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 5px; height: 32px; margin-bottom: 4px; padding: 0 9px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--blue); font-size: 14px; font-weight: 650; line-height: 1.25; white-space: nowrap; }
 .editor-page .new-bio-tab:hover { background: #eaf0ff; border-color: #dce4fc; }
-.editor-page .saved-toolbar + .editor-fields > .editor-intro { border-top-left-radius: 0; }
+/* The saved bio owns both sections. Its section tabs stay at the top while scrolling its fields. */
+.editor-page .editor-fields { --section-tab-height: 44px; --section-tab-top: env(safe-area-inset-top, 0px); --section-tab-inset: 26px; }
+.editor-page .editor-section-tabs { position: sticky; top: var(--section-tab-top); z-index: 2; display: flex; gap: 16px; padding-inline: var(--section-tab-inset);
+  border: 1px solid var(--line); border-radius: 0 var(--radius) 0 0; background: #fff; }
+.editor-page .editor-section-tab { min-height: var(--section-tab-height); min-width: 44px; padding: 0 6px; border-radius: 0;
+  border-block-end: 3px solid transparent; background: transparent; color: var(--muted); font-size: 14px; font-weight: 600; line-height: 1.35; }
+.editor-page .editor-section-tab:hover { color: var(--ink); }
+.editor-page .editor-section-tab[aria-selected="true"] { border-block-end-color: var(--blue); color: var(--blue-dark); }
+.editor-page .editor-section-tab:focus-visible { outline-offset: -4px; }
+.editor-page .editor-section-panel.panel, .editor-page .editor-section-panel > .editor-intro { border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; padding-top: 16px; }
+.editor-page .editor-section-panel, .editor-page .editor-fields :is(input, textarea, select, button, [tabindex]):not(.editor-section-tab) {
+  scroll-margin-block-start: calc(var(--section-tab-top) + var(--section-tab-height) + 10px); }
 .tag-picker { position: relative; margin-bottom: 20px; }
 .tag-picker > .field-label { display: block; margin-bottom: 8px; }
 .tag-picker > .help-text { margin-top: 8px; }
@@ -324,6 +333,7 @@ body:has(.editor-page) > #bar, body:has(.editor-page) > #status { max-width: 130
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (max-width: 1080px) {
 .editor-page { padding-left: 28px; padding-right: 28px; }
+.editor-page .editor-fields { --section-tab-inset: 22px; }
 .editor-page .editor-layout { gap: 23px; }
 .editor-page .panel { padding: 22px; }
 .card.bio-card { padding: 25px; }

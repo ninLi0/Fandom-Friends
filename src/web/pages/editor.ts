@@ -10,7 +10,7 @@ import { createCardExport } from "../card-export.ts";
 import { createTagUpload } from "../picture-editor.ts";
 import { h } from "../dom.ts";
 import { tagLabel, t } from "../i18n.ts";
-import { categories, editorView, pairingChoiceKey, renderEditorPreview, tagSearchView, type EditorTagSearch } from "../editor-view.ts";
+import { categories, editorView, pairingChoiceKey, renderEditorPreview, tagSearchView, type EditorSection, type EditorTagSearch } from "../editor-view.ts";
 import { cardTagGroup } from "../card.ts";
 import { effectiveLook, escapeHtml } from "../mvp-card.ts";
 import { canChooseTagArtwork, isSourcedCharacter, isSourcedFandom, isSourcedPairing, type Bio, type Catalog, type Category, type Draft, type Publication, type Tag, type User } from "../mvp-types.ts";
@@ -76,6 +76,7 @@ export const editorPage: Page = (context) => {
   let fandomRequested = false;
   let pendingSaveID: string | null = null;
   let previewColor: string | undefined;
+  let section: EditorSection = "content";
   let nameInput: HTMLInputElement | undefined;
   let toastTimer: ReturnType<typeof setTimeout> | undefined;
   const toastRegion = document.createElement("div");
@@ -188,7 +189,23 @@ export const editorPage: Page = (context) => {
   }
 
   function state() {
-    return { draft: draft!, catalog, bios, publication, user, dirty, tagSearch: tagSearch(), previewColor };
+    return { draft: draft!, catalog, bios, publication, user, dirty, section, tagSearch: tagSearch(), previewColor };
+  }
+
+  function selectSection(next: EditorSection) {
+    if (next === section) return;
+    const fields = root.querySelector<HTMLElement>(".editor-fields")!;
+    const scrolledPastStart = fields.getBoundingClientRect().top < 0;
+    setCardColorOpen(false);
+    section = next;
+    for (const tab of fields.querySelectorAll<HTMLButtonElement>(".editor-section-tab")) {
+      const active = tab.dataset.id === section;
+      tab.setAttribute("aria-selected", String(active));
+      tab.tabIndex = active ? 0 : -1;
+      fields.querySelector<HTMLElement>(`#${tab.getAttribute("aria-controls")}`)!.hidden = !active;
+    }
+    fields.querySelector<HTMLButtonElement>(`#editor-tab-${section}`)!.focus({ preventScroll: true });
+    if (scrolledPastStart) fields.scrollIntoView({ block: "start" });
   }
 
   function drawTagSearch(view: ReturnType<typeof tagSearchView>, section?: "local" | "fandoms") {
@@ -544,7 +561,6 @@ export const editorPage: Page = (context) => {
     if (!draft || !preview) return;
     previewColor = color;
     const swatchColor = color ?? paletteColor(effectiveLook(draft, catalog).palette);
-    root.querySelector<HTMLElement>(".template-options")?.style.setProperty("--layout-color", swatchColor);
     const toggle = root.querySelector<HTMLButtonElement>("#card-color-toggle");
     toggle?.querySelector<HTMLElement>(".card-color-sample")?.style.setProperty("--swatch-color", swatchColor);
     toggle?.setAttribute("aria-label", t("Color, {color}", { color: swatchColor }));
@@ -615,9 +631,18 @@ export const editorPage: Page = (context) => {
   /** Keep the original explicit Save workflow; API calls happen only after Save or Publish. */
   async function save(asNew = false): Promise<Bio> {
     if (!draft) throw new Error(t("Choose a bio first."));
-    if (!draft.name.trim() || !draft.displayName.trim()) throw new Error(t("Give your bio a saved name and a display name first."));
-    if (draft.name.length > maxBioNameLength || draft.displayName.length > 60 || draft.note.length > 280) throw new Error(t("Check the length of your bio fields."));
-    if (draft.boundaries.length > 10 || draft.boundaries.some(label => label.length > 64)) throw new Error(t("Use up to ten Do Not Interact tags, with at most 64 characters each."));
+    if (!draft.name.trim() || !draft.displayName.trim()) {
+      section = "content";
+      throw new Error(t("Give your bio a saved name and a display name first."));
+    }
+    if (draft.name.length > maxBioNameLength || draft.displayName.length > 60 || draft.note.length > 280) {
+      section = "content";
+      throw new Error(t("Check the length of your bio fields."));
+    }
+    if (draft.boundaries.length > 10 || draft.boundaries.some(label => label.length > 64)) {
+      section = "content";
+      throw new Error(t("Use up to ten Do Not Interact tags, with at most 64 characters each."));
+    }
     const input = { ...draft, tagIds: [...draft.tagIds], starredTagIds: [...draft.starredTagIds], artwork: new Map(draft.artwork), boundaries: [...draft.boundaries], pictures: draft.pictures.map(picture => ({ ...picture })) };
     // The alpha's Drafting concept requires unique saved names. A copy keeps a distinct private name.
     if (asNew && !pendingSaveID && bios.some((bio) => bio.name === input.name)) {
@@ -704,6 +729,7 @@ export const editorPage: Page = (context) => {
     if (name === "new-bio") {
       if (!mayDiscard()) return;
       draft = newDraft();
+      section = "content";
       pendingSaveID = null;
       dirty = false; resetTagSearch(); render();
       root.querySelector<HTMLButtonElement>('.bio-tab[aria-pressed="true"]')?.focus({ preventScroll: true });
@@ -818,6 +844,10 @@ export const editorPage: Page = (context) => {
     if (!control || busy || control instanceof HTMLButtonElement && control.disabled) return;
     event.preventDefault();
     const name = control.dataset.action ?? "";
+    if (name === "editor-section") {
+      if (control.dataset.id === "content" || control.dataset.id === "layout") selectSection(control.dataset.id);
+      return;
+    }
     if (name === "retry") { void run(loadAll); return; }
     if (name === "retry-fandom-search") {
       searchInput().focus({ preventScroll: true });
@@ -849,7 +879,13 @@ export const editorPage: Page = (context) => {
   root.addEventListener("keydown", (event) => {
     const button = event.target;
     if (event.isComposing || busy || !(button instanceof HTMLButtonElement)) return;
-    if (button.dataset.action === "pick-card-color") {
+    if (button.dataset.action === "editor-section") {
+      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+      event.preventDefault();
+      if (event.key === "Home") selectSection("content");
+      else if (event.key === "End") selectSection("layout");
+      else selectSection(section === "content" ? "layout" : "content");
+    } else if (button.dataset.action === "pick-card-color") {
       const swatches = Array.from(root.querySelectorAll<HTMLButtonElement>(".card-color-swatch"));
       const index = swatches.indexOf(button);
       const columns = CARD_COLOR_ROWS[0]!.length;

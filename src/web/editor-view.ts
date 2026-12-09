@@ -125,6 +125,8 @@ export function tagSearchView({ query, examples, local, pairings, selectedPairin
   return { suggestions, fandoms: results, announcement };
 }
 
+export type EditorSection = "content" | "layout";
+
 export interface EditorViewState {
   draft: Draft;
   catalog: Catalog;
@@ -132,6 +134,7 @@ export interface EditorViewState {
   publication: Publication | null;
   user: User;
   dirty: boolean;
+  section: EditorSection;
   tagSearch: EditorTagSearch;
   previewColor?: string;
 }
@@ -142,7 +145,7 @@ export function renderEditorPreview(draft: Draft, catalog: Catalog, handle: stri
   return renderCard({ ...draft, look, handle }, catalog, pictureHint);
 }
 
-export function editorView({ draft, catalog, bios, publication, user, dirty, tagSearch, previewColor }: EditorViewState) {
+export function editorView({ draft, catalog, bios, publication, user, dirty, section, tagSearch, previewColor }: EditorViewState) {
 function bioTab(id: string, name: string, active: boolean, published: boolean, unsaved = false): string {
   return `<button type="button" class="bio-tab${active ? ' active' : ''}${published ? ' published' : ''}"
     data-action="select-bio" data-id="${e(id)}" ${unsaved ? 'data-unsaved-tab' : ''} aria-pressed="${active}" aria-keyshortcuts="F2" title="${e(t("{name} · Double-click to rename", { name }))}">
@@ -196,7 +199,13 @@ function cardColorPicker(palette: string): string {
 function renderFields(search: ReturnType<typeof tagSearchView>): string {
   const current = publication?.item === draft.id;
   const look = effectiveLook(draft, catalog);
-  return `<section class="panel editor-intro">
+  const sectionTab = (id: EditorSection, label: string) =>
+    `<button type="button" class="editor-section-tab" id="editor-tab-${id}" role="tab" aria-selected="${section === id}" aria-controls="editor-panel-${id}" tabindex="${section === id ? 0 : -1}" data-action="editor-section" data-id="${id}">${e(label)}</button>`;
+  return `<div class="editor-section-tabs" role="tablist" aria-label="${t("Bio editor")}">
+    ${sectionTab("content", t("Bio & tags"))}${sectionTab("layout", t("Layout"))}
+  </div>
+  <div id="editor-panel-content" class="editor-section-panel" role="tabpanel" aria-labelledby="editor-tab-content"${section === "content" ? "" : " hidden"}>
+    <section class="panel editor-intro">
     ${current ? `<p class="editor-public-note">${t("Saving updates your public card.")}</p>` : ''}
     <div class="field"><label class="field-label" for="display-name">${t("Display name")}</label><input class="input" id="display-name" data-field="displayName" value="${e(draft.displayName)}" maxlength="60" required autocomplete="nickname"></div><div class="field"><label class="field-label" for="bio-note">${t("A little about you")} <span class="help-inline">${t("Optional")}</span></label><textarea class="textarea" id="bio-note" data-field="note" rows="3" maxlength="280" placeholder="${t("Currently thinking about…")}">${e(draft.note)}</textarea><p class="help-text">${t("Skip sensitive details such as your exact age or location.")} <span id="note-count">${draft.note.length}</span>/280</p></div>
     <div class="section-heading"><h2>${t("Your very specific interests")}</h2><p class="panel-description">${t("Fandom and character artwork shows by default. Star fandoms, characters, or pairings to show only their artwork. Each starred tag has an Image button for choosing its picture or uploading your own.")}</p></div><div id="editor-tags">${tagSelection(draft.tagIds, 'editor')}</div>
@@ -214,9 +223,10 @@ function renderFields(search: ReturnType<typeof tagSearchView>): string {
       <textarea class="textarea" id="bio-boundaries" data-field="boundaries" rows="3" maxlength="649" aria-describedby="bio-boundaries-help" placeholder="${t("One short boundary per line")}">${e(draft.boundaries.join('\n'))}</textarea>
       <p class="help-text" id="bio-boundaries-help">${t("Up to 10 tags, one per line; 64 characters each. Save bio to publish your changes.")}</p>
     </section>
-    <section class="panel">
-      <div class="panel-heading"><div><h2>${t("Layout")}</h2></div><button class="button ghost small" data-action="reset-style">${t("Reset font & color")}</button></div>
-      <p class="field-label">${t("Layout")}</p><div class="template-options" role="group" aria-label="${t("Card layout")}" style="--layout-color: ${paletteColor(previewColor ?? look.palette)}">${offeredLayouts.flatMap((layout) => catalog.templates.filter((item) => item.layout === layout)).map((item) => `<button id="template-${e(item.id)}" class="template-option ${draft.templateId === item.id ? 'selected' : ''}" data-action="template" data-id="${e(item.id)}" aria-pressed="${draft.templateId === item.id}"><span class="template-mini ${e(item.layout)}" aria-hidden="true"><span></span><span></span><span></span></span><span class="template-name">${e(t(item.name))}</span></button>`).join('')}</div>
+  </div>
+    <section id="editor-panel-layout" class="panel editor-section-panel" role="tabpanel" aria-labelledby="editor-tab-layout"${section === "layout" ? "" : " hidden"}>
+      <div class="panel-heading"><h2>${t("Card layout")}</h2><button class="button ghost small" data-action="reset-style">${t("Reset font & color")}</button></div>
+      <div class="template-options" role="group" aria-label="${t("Card layout")}">${offeredLayouts.flatMap((layout) => catalog.templates.filter((item) => item.layout === layout)).map((item) => `<button id="template-${e(item.id)}" class="template-option ${draft.templateId === item.id ? 'selected' : ''}" data-action="template" data-id="${e(item.id)}" aria-pressed="${draft.templateId === item.id}"><span class="template-mini ${e(item.layout)}" aria-hidden="true"><span></span><span></span><span></span></span><span class="template-name">${e(t(item.name))}</span></button>`).join('')}</div>
       <p class="field-label">${t("Font")}</p><div class="choice-row font-choices" role="group" aria-label="${t("Card font")}">${catalog.fonts.map((font) => `<button id="font-${e(font)}" class="choice-button ${look.font === font ? 'selected' : ''}" data-action="font" data-id="${e(font)}" data-font="${e(font)}" aria-pressed="${look.font === font}">${e(t(font))}</button>`).join('')}</div>
       ${cardColorPicker(look.palette)}
       <p class="help-text">${t("Your font and color choices carry over when you switch layouts.")}</p>

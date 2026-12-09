@@ -101,6 +101,8 @@ export const zhUi: Record<string, string> = {
   "Unsaved": "未保存",
   "Unsaved changes": "有未保存的修改",
   "Saved bios": "已保存的名片",
+  "Bio editor": "名片编辑器",
+  "Bio & tags": "简介与标签",
   "New bio": "新建名片",
   "Saving updates your public card.": "保存后，你的公开名片会同步更新。",
   "Display name": "公开昵称",
