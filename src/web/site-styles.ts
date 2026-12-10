@@ -30,11 +30,11 @@ body:has(.sign-in-page) > #status, body:has(.search-page) > #status { width: min
 .sign-in-page :focus-visible, .search-page :focus-visible { outline: 3px solid #809aff; outline-offset: 3px; }
 
 /* Buttons, shaped like the editor's. */
-:is(.sign-in-page, .match-page, .account-page) .site-button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 11px 19px; border: 1px solid transparent; border-radius: 10px; font: inherit; font-size: 14px; font-weight: 700; line-height: 1.4; text-decoration: none; cursor: pointer; transition: background .15s ease, border-color .15s ease; }
-:is(.sign-in-page, .match-page, .account-page) .site-button.primary { background: #234ee8; color: #fff; box-shadow: 0 3px 0 rgba(21, 47, 156, .15); }
-:is(.sign-in-page, .match-page, .account-page) .site-button.primary:hover { background: #193bc0; }
-:is(.sign-in-page, .match-page, .account-page) .site-button.secondary { background: #fff; color: #18203b; border-color: #dfe3ef; }
-:is(.sign-in-page, .match-page, .account-page) .site-button.secondary:hover { border-color: #abb6d2; background: #fafbff; }
+:is(.sign-in-page, .match-page, .account-page, .public-card-page) .site-button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 11px 19px; border: 1px solid transparent; border-radius: 10px; font: inherit; font-size: 14px; font-weight: 700; line-height: 1.4; text-decoration: none; cursor: pointer; transition: background .15s ease, border-color .15s ease; }
+:is(.sign-in-page, .match-page, .account-page, .public-card-page) .site-button.primary { background: #234ee8; color: #fff; box-shadow: 0 3px 0 rgba(21, 47, 156, .15); }
+:is(.sign-in-page, .match-page, .account-page, .public-card-page) .site-button.primary:hover { background: #193bc0; }
+:is(.sign-in-page, .match-page, .account-page, .public-card-page) .site-button.secondary { background: #fff; color: #18203b; border-color: #dfe3ef; }
+:is(.sign-in-page, .match-page, .account-page, .public-card-page) .site-button.secondary:hover { border-color: #abb6d2; background: #fafbff; }
 
 /* Account deletion keeps its consequences and confirmation together. */
 .account-page > p, .account-page form { max-width: 680px; }
@@ -164,7 +164,7 @@ body:has(.sign-in-page) > #status, body:has(.search-page) > #status { width: min
   body:has(.sign-in-page) > #status, body:has(.search-page) > #status { width: calc(100% - 32px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  :is(.sign-in-page, .match-page, .account-page) .site-button { transition: none; }
+  :is(.sign-in-page, .match-page, .account-page, .public-card-page) .site-button { transition: none; }
 }
 
 /* A compact inbox, separate from full matched bio cards. */

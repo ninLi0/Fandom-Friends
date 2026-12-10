@@ -23,6 +23,13 @@ export const headerStyles = `
 #bar .header-notification-row > a { display: flex; align-items: flex-start; gap: 11px; padding: 15px 17px; color: inherit; text-decoration: none; }
 #bar .header-notification-row > a:hover { background: var(--ff-tint); }
 #bar .header-notification-row > a:focus-visible { outline-offset: -3px; }
+#bar .header-notification-row.connection-request { display: flex; align-items: flex-start; gap: 11px; padding: 15px 17px; }
+.connection-request .request-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
+#bar .request-actions { margin-top: 8px; }
+#bar .request-actions button { min-height: 34px; padding: 6px 10px; border: 1px solid var(--ff-line-strong); border-radius: 8px; background: #fff; color: var(--ff-ink); font: inherit; font-weight: 650; font-size: 13px; cursor: pointer; }
+#bar .request-actions button.primary { background: var(--ff-accent-ink); border-color: var(--ff-accent-ink); color: #fff; }
+.connection-request .request-actions button:disabled { opacity: .65; cursor: wait; }
+#bar .request-actions .notification-link { color: var(--ff-accent-ink); font-size: 13px; }
 #bar .header-notification-avatar { display: grid; place-items: center; flex: 0 0 34px; height: 34px; border-radius: 50%; background: var(--ff-tint); color: var(--ff-accent-ink); font-size: 13px; font-weight: 750; }
 #bar .header-notification-copy { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 #bar .header-notification-title { display: block; margin: 0; font-size: 13px; line-height: 1.5; font-weight: 500; }
@@ -58,6 +65,6 @@ export const headerStyles = `
   #bar .site-nav a { padding-inline: 10px; }
 }
 @media (pointer: coarse) {
-  #bar .header-icon-button, #bar .header-account-button, #bar .header-account-action, #bar .header-popover-heading .header-icon-button { min-height: 44px; min-width: 44px; }
+  #bar .header-icon-button, #bar .header-account-button, #bar .header-account-action, #bar .request-actions button, #bar .header-popover-heading .header-icon-button { min-height: 44px; min-width: 44px; }
 }
 `;

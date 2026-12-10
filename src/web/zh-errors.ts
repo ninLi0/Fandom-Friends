@@ -77,6 +77,8 @@ export const zhErrors: Readonly<Record<string, string>> = {
   BIO_NOT_FOUND: "你保存的名片中没有这一张。",
   CARD_NOT_FOUND: "这个公开用户名目前没有展示名片。",
   MATCH_CARD_UNAVAILABLE: "这张名片已无法参与配对。",
+  CONNECTION_BIO_REQUIRED: "请先公开一张名片，再发送好友申请。",
+  NO_CONNECTION_REQUEST: "这条好友申请已无法处理。",
   MATCHING_CLOSED: "请先公开一张名片，并开启「扩列」，再选择「感兴趣」或「跳过」。",
   PAIRING_NOT_FOUND: "请从标签列表中选择两个不同的角色。",
   CHARACTER_FANDOM_NOT_FOUND: "请选择一个作品标签。",

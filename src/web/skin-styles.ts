@@ -190,10 +190,10 @@ body > #status[role="status"]:not(:empty) { margin-top: 12px; padding: 10px 14px
 .sign-in-page, .search-page { font-family: var(--ff-font); color: var(--ff-ink); }
 .sign-in-page h1, .search-page > h1 { letter-spacing: -.03em; }
 .sign-in-page :focus-visible, .search-page :focus-visible { outline-color: var(--ff-accent); }
-:is(.sign-in-page, .match-page, .account-page) .site-button.primary { background: var(--ff-accent); box-shadow: 0 3px 0 color-mix(in srgb, var(--ff-accent) 18%, transparent); }
-:is(.sign-in-page, .match-page, .account-page) .site-button.primary:hover { background: var(--ff-accent-deep); }
-:is(.sign-in-page, .match-page, .account-page) .site-button.secondary, .search-page .result > a { border-color: var(--ff-line-strong); color: var(--ff-ink); }
-:is(.sign-in-page, .match-page, .account-page) .site-button.secondary:hover, .search-page .result > a:hover { border-color: var(--ff-line-hover); background: var(--ff-tint); }
+:is(.sign-in-page, .match-page, .account-page, .public-card-page) .site-button.primary { background: var(--ff-accent); box-shadow: 0 3px 0 color-mix(in srgb, var(--ff-accent) 18%, transparent); }
+:is(.sign-in-page, .match-page, .account-page, .public-card-page) .site-button.primary:hover { background: var(--ff-accent-deep); }
+:is(.sign-in-page, .match-page, .account-page, .public-card-page) .site-button.secondary, .search-page .result > a { border-color: var(--ff-line-strong); color: var(--ff-ink); }
+:is(.sign-in-page, .match-page, .account-page, .public-card-page) .site-button.secondary:hover, .search-page .result > a:hover { border-color: var(--ff-line-hover); background: var(--ff-tint); }
 .sign-in-page .sign-in-panel { border-color: var(--ff-line); box-shadow: 0 5px 15px rgba(34, 30, 43, .04); }
 .sign-in-page .pitch, .sign-in-page .help, .sign-in-page .sign-in-sample > p, .search-page :is(.search-intro, .search-result-count) { color: var(--ff-muted); }
 .sign-in-page input { border-color: var(--ff-line-strong); color: var(--ff-ink); }
@@ -235,8 +235,12 @@ body > #status[role="status"]:not(:empty) { margin-top: 12px; padding: 10px 14px
 .account-page input[type="checkbox"] { accent-color: var(--ff-accent); }
 .account-page input[readonly] { background: var(--ff-page); color: var(--ff-muted); }
 
-/* The public page of one handle: the card on its own, with room above and below it. */
+/* Keep the connection action within reach above even a long public bio. */
 #view > section:has(> .fan-card) { padding: 28px 0 64px; }
+.card-connection:not(:empty) { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 14px; max-width: 440px; margin: 0 auto 16px; text-align: center; }
+.card-connection p { margin: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.card-connection small { flex-basis: 100%; color: var(--ff-muted); line-height: 1.4; overflow-wrap: anywhere; }
+.card-connection .site-button:disabled { cursor: wait; opacity: .65; }
 
 /* On a phone, less to scroll. The top bar takes two rows, the page headings and the editor's rows sit closer, and
    on the match page the two answers stay in reach. A screen wider than a phone is not touched. */

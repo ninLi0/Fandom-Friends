@@ -30,7 +30,7 @@ const declaredCodes = [...new Set(declared.map(({ code }) => code))];
 /** The codes an endpoint answers itself, without any concept refusing. */
 const endpointCodes = [
   "BIO_NOT_FOUND", "CARD_NOT_FOUND", "PAIRING_NOT_FOUND", "CHARACTER_FANDOM_NOT_FOUND", "MATCH_CARD_UNAVAILABLE", "MATCHING_CLOSED", "PICTURE_REQUIRES_STAR",
-  "SUGGESTION_OUTDATED", "TAG_HAS_MEMBERS",
+  "SUGGESTION_OUTDATED", "TAG_HAS_MEMBERS", "CONNECTION_BIO_REQUIRED",
 ];
 
 /** The sentence a concept's specification gives a code, as written under design/concepts/. */
@@ -126,7 +126,8 @@ describe("refusal codes and their sentences", () => {
   test("endpoint refusals distinguish missing cards from a closed caller, with a sentence", () => {
     expect(endpointCodes.filter((code) => declaredCodes.includes(code))).toEqual([]);
     expect(publicErrors.MATCHING_CLOSED).toBe("CONFLICT");
-    expect(endpointCodes.filter((code) => !["MATCHING_CLOSED", "PICTURE_REQUIRES_STAR", "TAG_HAS_MEMBERS"].includes(code) && publicErrors[code] !== "NOT_FOUND")).toEqual([]);
+    expect(publicErrors.CONNECTION_BIO_REQUIRED).toBe("CONFLICT");
+    expect(endpointCodes.filter((code) => !["MATCHING_CLOSED", "CONNECTION_BIO_REQUIRED", "PICTURE_REQUIRES_STAR", "TAG_HAS_MEMBERS"].includes(code) && publicErrors[code] !== "NOT_FOUND")).toEqual([]);
     expect(endpointCodes.filter((code) => !/^\S.*\.$/.test(refusalSentence(code) ?? ""))).toEqual([]);
   });
 

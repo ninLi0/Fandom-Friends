@@ -96,11 +96,11 @@ export function headerActions({ username, go, signOut, moderator = false }: {
   document.addEventListener("pointerdown", outside);
   document.addEventListener("focusin", focusLeft);
   document.addEventListener("keydown", escape);
-  const unwatch = watchMatchUpdates(updates => {
-    const unread = updates.filter(update => !update.seen).length;
-    count.hidden = unread === 0;
-    count.textContent = unread > 99 ? "99+" : String(unread);
-    bell.ariaLabel = unread ? t("Notifications, {count} unread {unit}", { count: unread, unit: unread === 1 ? "match" : "matches" }) : t("Notifications, no unread matches");
+  const unwatch = watchMatchUpdates((updates, _arrivals, requests) => {
+    const total = requests.length + updates.filter(update => !update.seen).length;
+    count.hidden = total === 0;
+    count.textContent = total > 99 ? "99+" : String(total);
+    bell.ariaLabel = total ? t("Notifications ({count})", { count: total }) : t("Notifications");
   });
   // Keep each trigger immediately before its disclosure in keyboard order.
   root.append(bell, notificationPanel, account, accountPanel);

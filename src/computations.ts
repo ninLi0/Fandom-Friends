@@ -9,6 +9,16 @@ import { characters as starterCharacters } from "./seed/vocabulary.ts";
 /** The most tags one search may ask for. The request validator and the search rule both use it. */
 export const mostSearchedTags = 10;
 
+/** Existing requests and matches keep their status when either person closes discovery. */
+export function connectionCardStatus({ viewer, other, listed, displayed, relationship }: {
+  viewer: string; other: string; listed: boolean; displayed: string | null; relationship: string;
+}) {
+  if (viewer === other) return "unavailable";
+  if (relationship !== "available") return relationship;
+  if (!listed) return "unavailable";
+  return displayed ? "available" : "needs-bio";
+}
+
 /** The tags a search asks for, each once, in the order first given. */
 export function searchedTags({ tags }: { tags: Tag[] }): Tag[] {
   return [...new Set(tags)];

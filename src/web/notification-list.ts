@@ -1,6 +1,7 @@
 import { t } from "./i18n.ts";
 import { button, fill, h } from "./dom.ts";
-import { markMatchSeen, matchUpdateStatus, refreshMatchUpdates, watchMatchUpdates, type MatchUpdate } from "./match-updates.ts";
+import { createRequestList } from "./connection-requests.ts";
+import { markMatchSeen, matchUpdateStatus, refreshMatchUpdates, watchMatchUpdates, type ConnectionRequest, type MatchUpdate } from "./match-updates.ts";
 
 interface NotificationRow {
   row: HTMLLIElement;
@@ -11,15 +12,17 @@ interface NotificationRow {
   update: MatchUpdate;
 }
 
-/** Both notification surfaces acknowledge only a full second of foreground visibility. */
+/** Both notification surfaces acknowledge match notices after a full second of foreground visibility. */
 export function createNotificationList({ go, compact = false }: { go: (path: string) => void; compact?: boolean }) {
   const list = h("ul", { className: compact ? "header-notification-list" : "notification-list", ariaLabel: t("Match notifications") });
   const status = h("div", { className: compact ? "header-notification-status" : "notification-status", role: "status" });
-  const element = h("div", { className: "notification-feed" }, status, list);
+  const pending = createRequestList(compact, go);
+  const element = h("div", { className: "notification-feed" }, pending.feedback, status, pending.list, list);
   const rows = new Map<string, NotificationRow>();
   const visible = new Set<string>();
   const timers = new Map<string, { timer: number }>();
   let updates: readonly MatchUpdate[] = [];
+  let requests: readonly ConnectionRequest[] = [];
   let active = !compact;
   let disposed = false;
   let focused = document.hasFocus();
@@ -94,6 +97,7 @@ export function createNotificationList({ go, compact = false }: { go: (path: str
   }
 
   function render(reselect = false) {
+    pending.update(requests);
     const byNotice = new Map(updates.map(update => [update.notice, update]));
     const unreadFirst = [...updates].sort((a, b) => Number(a.seen) - Number(b.seen));
     let selected = unreadFirst;
@@ -103,7 +107,8 @@ export function createNotificationList({ go, compact = false }: { go: (path: str
       const retainedIds = new Set(retained.map(update => update.notice));
       selected = [...retained, ...unreadFirst.filter(update => !retainedIds.has(update.notice))];
     }
-    if (compact) selected = selected.slice(0, 3);
+    if (compact) selected = selected.slice(0, Math.max(0, 3 - requests.length));
+    list.hidden = !selected.length;
     const current = new Set(selected.map(update => update.notice));
     for (const [notice, entry] of rows) {
       if (current.has(notice)) continue;
@@ -129,14 +134,15 @@ export function createNotificationList({ go, compact = false }: { go: (path: str
       if (update.seen) stop(update.notice); else schedule(update.notice);
     }
     const state = matchUpdateStatus();
+    if (!state.loaded) pending.feedback.textContent = "";
     fill(status, state.error ? h("p", {}, state.error)
       : !state.loaded ? h("p", {}, t("Loading notifications…"))
-      : updates.length ? null
-      : h("p", {}, compact ? t("No match notifications yet.") : t("No match notifications yet. When you both choose Interested, a notice will appear here.")),
+      : updates.length || requests.length ? null
+      : h("p", {}, t("No notifications yet.")),
       state.error ? button(t("Try again"), refreshMatchUpdates, { className: compact ? "header-notification-retry" : "site-button secondary" }) : null);
   }
 
-  const unwatch = watchMatchUpdates(next => { updates = next; render(); });
+  const unwatch = watchMatchUpdates((next, _arrivals, incoming) => { updates = next; requests = incoming; render(); });
   const visibilityChanged = () => {
     stopAll();
     if (active && !document.hidden && focused && document.hasFocus()) {

@@ -24,6 +24,25 @@ Matching.UndoPass at /match/undo
 Matching.UndoChoice at /match/undo-choice
 Matching.CheckUpdates at /match/updates
 Matching.MarkSeen at /match/seen
+Connections.CardView at /connections/card
+Connections.Send at /connections/send
+Connections.Respond at /connections/respond
+```
+
+Opening a card from Find Friends shows its [connection status](reaction:Connections.CardView).
+A viewer with a displayed bio can [send a request](reaction:Connections.Send) to another
+person whose current displayed card is open to new friends. The viewer's own listing
+can be closed. The server checks both the handle and bio on submission.
+Requests identify the sender by their current public handle and appear among the
+recipient's [pending requests](former:Matching.IncomingRequests) in match updates while
+the sender has a displayed bio. Only the recipient can [accept or decline](reaction:Connections.Respond)
+the request. Acceptance creates a mutual match and enables the same contact sharing as
+two Interested choices. A decline removes the notice. The original sender continues
+to see their request as sent. A private swipe alone never sends a request.
+
+```computations
+connectionCardStatus(viewer: Matching.User, other: Matching.User, listed: Flag, displayed: Drafting.Draft | null, relationship: String) : String
+  The status shown on a displayed card. Existing requests and matches retain their status when discovery closes. A new request requires another listed person and a displayed bio for the viewer.
 ```
 
 [Interested and Pass](reaction:Matching.Choose) each record the viewer's first

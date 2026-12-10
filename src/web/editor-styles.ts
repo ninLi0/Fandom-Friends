@@ -72,7 +72,21 @@ body:has(.editor-page) > #bar, body:has(.editor-page) > #status { max-width: 130
 .editor-page .panel-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 23px; padding-top: 22px; border-top: 1px solid var(--line); }
 .editor-page .editor-layout { display: grid; grid-template-columns: minmax(0,1.1fr) minmax(0,1fr); gap: 32px; align-items: start; }
 .editor-page .editor-main, .editor-page .editor-aside { min-width: 0; }
-.editor-page .editor-aside { position: sticky; top: 24px; }
+/* In the two-column editor, the header and notices take their natural height.
+   Each column scrolls in the space left below them. */
+@media (width > 800px) {
+  body:has(.editor-layout) { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+  body:has(.editor-layout) > :is(#bar, #status, .match-global-notice) { flex: none; }
+  body:has(.editor-layout) > #bar { width: 100%; }
+  #view:has(.editor-layout) { flex: 1 1 0; min-height: 0; }
+  #view > .bio-editor, .bio-editor > .editor-page, .editor-page .editor-layout { height: 100%; }
+  .bio-editor > .page.editor-page { box-sizing: border-box; padding-bottom: 0; }
+  .editor-page .editor-layout { grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+  .editor-page :is(.editor-main, .editor-aside) {
+    position: relative; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-gutter: stable;
+    padding: 6px 6px 24px; margin-inline: -6px;
+  }
+}
 .editor-page .preview-label { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 12px; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; margin: 0 0 14px; }
 .editor-page .card-export { width: 100%; max-width: 440px; margin: 22px auto 0; text-align: center; }
 .editor-page .card-export-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
@@ -344,7 +358,6 @@ body:has(.editor-page) > #bar, body:has(.editor-page) > #status { max-width: 130
 @media (max-width: 800px) {
 .editor-page { padding: 35px 22px 54px; }
 .editor-page .editor-layout { grid-template-columns: 1fr; gap: 30px; }
-.editor-page .editor-aside { position: static; }
 .editor-page .preview-stage .bio-card { max-width: 480px; margin: 0 auto; }
 .editor-page .publish-panel { margin-top: 20px; }
 .card.bio-card .card-name { font-size: 36px; }

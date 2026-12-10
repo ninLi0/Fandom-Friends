@@ -215,13 +215,14 @@ function renderFields(search: ReturnType<typeof tagSearchView>): string {
       <div id="editor-suggestions" class="tag-suggestions" role="group" aria-label="${t("Suggested tags")}">${search.suggestions}</div>
       <div id="editor-fandoms" class="fandom-search">${search.fandoms}</div>
       <span id="editor-fandom-status" class="sr-only" role="status">${e(search.announcement)}</span>
-    </div></section>
-    <section class="panel">
+    </div>
+    <div class="section-heading">
       <h2>${t("Do Not Interact")} <span class="help-inline">${t("Optional")}</span></h2>
       <p class="panel-description">${t("State your boundaries in a separate public section of this bio. This list does not block people or filter recommendations.")}</p>
-      <label class="field-label" for="bio-boundaries">${t("Boundary tags")}</label>
-      <textarea class="textarea" id="bio-boundaries" data-field="boundaries" rows="3" maxlength="649" aria-describedby="bio-boundaries-help" placeholder="${t("One short boundary per line")}">${e(draft.boundaries.join('\n'))}</textarea>
-      <p class="help-text" id="bio-boundaries-help">${t("Up to 10 tags, one per line; 64 characters each. Save bio to publish your changes.")}</p>
+    </div>
+    <label class="field-label" for="bio-boundaries">${t("Boundary tags")}</label>
+    <textarea class="textarea" id="bio-boundaries" data-field="boundaries" rows="3" maxlength="649" aria-describedby="bio-boundaries-help" placeholder="${t("One short boundary per line")}">${e(draft.boundaries.join('\n'))}</textarea>
+    <p class="help-text" id="bio-boundaries-help">${t("Up to 10 tags, one per line; 64 characters each. Save bio to publish your changes.")}</p>
     </section>
   </div>
     <section id="editor-panel-layout" class="panel editor-section-panel" role="tabpanel" aria-labelledby="editor-tab-layout"${section === "layout" ? "" : " hidden"}>
@@ -279,7 +280,7 @@ function tagSelection(ids: string[], context: 'editor' | 'discover'): string {
   const preview = renderEditorPreview(draft, catalog, user.handle, previewColor);
   const aside = `<div class="preview-label"><span>${t("Live preview")}</span></div><div id="card-preview" class="preview-stage">${preview}</div><p class="preview-footer">${t("Only one saved bio is public at a time. The rest stay yours.")}</p><section class="panel publish-panel">${publishingPanel()}</section>`;
   return {
-    html: `<div class="page editor-page"><div class="editor-layout"><div class="editor-main">${renderBioTabs()}<div class="editor-fields">${fields}</div></div><aside class="editor-aside">${aside}</aside></div></div>`,
+    html: `<div class="page editor-page"><div class="editor-layout"><section class="editor-main" aria-label="${t("Bio editor")}" tabindex="0">${renderBioTabs()}<div class="editor-fields">${fields}</div></section><aside class="editor-aside" aria-label="${t("Live preview and publishing")}" tabindex="0">${aside}</aside></div></div>`,
     fields,
     aside,
     preview,

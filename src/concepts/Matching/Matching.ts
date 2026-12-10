@@ -1,4 +1,4 @@
-import { MongoServerError, type Collection, type Db } from "mongodb";
+import { MongoServerError, type Collection, type Db, type Document } from "mongodb";
 
 type User = string;
 
@@ -13,6 +13,7 @@ interface Pair {
   firstChoice?: string;
   secondChoice?: string;
   notice?: string;
+  request?: { id: string; from: User; to: User; state: "pending" | "declined" | "accepted" };
 }
 
 function pairFor(user: User, other: User) {
@@ -24,6 +25,16 @@ export class SelfMatch extends Error {}
 export class NoPass extends Error {}
 export class NoMatch extends Error {}
 export class NoChoice extends Error {}
+export class NoConnectionRequest extends Error {}
+
+function relationship(pair: Pair | null, user: User) {
+  if (pair?.firstInterested && pair.secondInterested) return "connected";
+  if (pair?.request?.from === user) return "sent";
+  if (pair?.request?.state === "pending") return "incoming";
+  return "available";
+}
+
+const mutual = { $and: [{ $eq: ["$firstInterested", true] }, { $eq: ["$secondInterested", true] }] };
 
 /** Each unordered pair has one document. Receipts identify the exact choice being undone. */
 export class Matching {
@@ -33,13 +44,61 @@ export class Matching {
     this.pairs = database.collection("matching.pairs");
   }
 
+  /** Both swipes and requests may be the first concurrent write to the same unordered pair. */
+  async #updatePair(id: string, update: Document[]) {
+    const filter = { _id: id };
+    try {
+      return (await this.pairs.findOneAndUpdate(filter, update, { upsert: true, returnDocument: "after" }))!;
+    } catch (error) {
+      if (!(error instanceof MongoServerError) || error.code !== 11000) throw error;
+      return (await this.pairs.findOneAndUpdate(filter, update, { returnDocument: "after" }))!;
+    }
+  }
+
+  async requestConnection({ user, other }: { user: User; other: User }) {
+    if (user === other) throw new SelfMatch("You cannot choose your own card.");
+    const pair = pairFor(user, other);
+    const request = { id: crypto.randomUUID(), from: user, to: other, state: "pending" };
+    const saved = await this.#updatePair(pair._id, [{ $set: {
+      first: { $literal: pair.first }, second: { $literal: pair.second },
+      request: { $cond: [
+        { $or: [mutual, { $eq: ["$request.state", "pending"] }, { $eq: ["$request.from", { $literal: user }] }] },
+        "$request", { $literal: request },
+      ] },
+    } }]);
+    return { status: relationship(saved, user) };
+  }
+
+  async respondToRequest({ user, request, accept }: { user: User; request: string; accept: boolean }) {
+    const receipt = { "request.id": request, "request.to": user };
+    const state = accept ? "accepted" : "declined";
+    const update = accept
+      ? { $set: { "request.state": state, firstInterested: true, secondInterested: true, notice: crypto.randomUUID() },
+          $unset: { firstChoice: "", secondChoice: "", firstSeen: "", secondSeen: "" } } as const
+      : { $set: { "request.state": state } } as const;
+    const saved = await this.pairs.updateOne({ ...receipt, "request.state": "pending" }, update);
+    if (!saved.matchedCount && !await this.pairs.findOne({ ...receipt, "request.state": state })) {
+      throw new NoConnectionRequest("This connection request is no longer available.");
+    }
+    return { request };
+  }
+
+  async _connection({ user, other }: { user: User; other: User }) {
+    const pair = await this.pairs.findOne({ _id: pairFor(user, other)._id });
+    return { status: relationship(pair, user) };
+  }
+
+  async _incoming({ user }: { user: User }) {
+    const pairs = await this.pairs.find({ "request.to": user, "request.state": "pending" }).sort({ _id: 1 }).toArray();
+    return pairs.map(({ request }) => ({ request: request!.id, other: request!.from }));
+  }
+
   async choose({ user, other, interested }: { user: User; other: User; interested: boolean }) {
     if (user === other) throw new SelfMatch("You cannot choose your own card.");
 
     const pair = pairFor(user, other);
     const choice = user === pair.first ? "firstInterested" : "secondInterested";
     const receipt = user === pair.first ? "firstChoice" : "secondChoice";
-    const filter = { _id: pair._id };
     // Preserve false (Pass) as well as true. Both choices live in the same atomic write boundary.
     const update = [{ $set: {
       first: { $literal: pair.first },
@@ -47,29 +106,21 @@ export class Matching {
       [choice]: { $ifNull: ["$" + choice, interested] },
       [receipt]: { $ifNull: ["$" + receipt, crypto.randomUUID()] },
     } }, { $set: {
-      notice: { $cond: [
-        { $and: [{ $eq: ["$firstInterested", true] }, { $eq: ["$secondInterested", true] }] },
-        { $ifNull: ["$notice", crypto.randomUUID()] }, "$$REMOVE",
-      ] },
+      notice: { $cond: [mutual, { $ifNull: ["$notice", crypto.randomUUID()] }, "$$REMOVE"] },
+      request: { $cond: [{ $and: [mutual, { $ne: ["$request.state", "accepted"] }] }, "$$REMOVE", "$request"] },
     } }];
-    let saved: Pair | null;
-    try {
-      saved = await this.pairs.findOneAndUpdate(filter, update, { upsert: true, returnDocument: "after" });
-    } catch (error) {
-      // A simultaneous first choice may have inserted the pair while this upsert was running.
-      if (!(error instanceof MongoServerError) || error.code !== 11000) throw error;
-      saved = await this.pairs.findOneAndUpdate(filter, update, { returnDocument: "after" });
-    }
-    return { other, choice: saved![receipt]! };
+    const saved = await this.#updatePair(pair._id, update);
+    return { other, choice: saved[receipt]! };
   }
 
   async undoChoice({ user, choice }: { user: User; choice: string }) {
     const pair = await this.pairs.findOne({ $or: [{ first: user, firstChoice: choice }, { second: user, secondChoice: choice }] });
     if (!pair) throw new NoChoice("That choice is no longer available to undo.");
     const side = pair.first === user ? "first" : "second";
-    const result = await this.pairs.updateOne({ _id: pair._id, [side + "Choice"]: choice }, {
-      $unset: { [side + "Interested"]: "", [side + "Choice"]: "", firstSeen: "", secondSeen: "", notice: "" },
-    });
+    const result = await this.pairs.updateOne({ _id: pair._id, [side + "Choice"]: choice }, [
+      { $unset: [side + "Interested", side + "Choice", "firstSeen", "secondSeen", "notice"] },
+      { $set: { request: { $cond: [{ $eq: ["$request.state", "accepted"] }, "$$REMOVE", "$request"] } } },
+    ]);
     if (!result.modifiedCount) throw new NoChoice("That choice is no longer available to undo.");
     return { other: pair.first === user ? pair.second : pair.first };
   }

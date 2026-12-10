@@ -2,7 +2,7 @@
 
 6.1040 Fall 2026 team project.
 
-Fandom Friends helps people in online fandoms introduce themselves with a bio card built from tags and find fans who share their specific interests. The Match page recommends profiles and reveals a match only when both people choose Interested.
+Fandom Friends helps people introduce themselves with a bio card and find fans who share their interests. In **Find friends**, open someone’s card and send a connection request. They’ll see your handle in **Notifications** and can accept or decline. Accepting adds each person to the other’s matches and shares their saved contact details. The **Match** page also lets people choose Interested privately.
 
 ## User testing (F6)
 

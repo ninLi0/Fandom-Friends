@@ -252,6 +252,10 @@ Defined in [Matching](../design/concepts/Matching.md), line 1.
 
 #### Actions
 
+- `requestConnection(user: User, other: User) : returns (status: String)`
+  - Refuses `SELF_MATCH`: You cannot choose your own card.
+- `respondToRequest(user: User, request: Request, accept: Flag) : returns (request: Request)`
+  - Refuses `NO_CONNECTION_REQUEST`: This connection request is no longer available.
 - `choose(user: User, other: User, interested: Flag) : returns (other: User, choice: Receipt)`
   - Refuses `SELF_MATCH`: You cannot choose your own card.
 - `undoChoice(user: User, choice: Receipt) : returns (other: User)`
@@ -264,6 +268,8 @@ Defined in [Matching](../design/concepts/Matching.md), line 1.
 
 #### Queries
 
+- `_connection(user: User, other: User) : one (status: String)`
+- `_incoming(user: User) : many (request: Request, other: User)`
 - `_reviewed(user: User, other: User) : optional (other: User)`
 - `_matches(user: User) : many (other: User, seen: Flag, notice: Notice)`
 
@@ -502,6 +508,7 @@ Concrete types:
 
 ## Computations
 
+- `connectionCardStatus(viewer: Matching.User, other: Matching.User, listed: Flag, displayed: Drafting.Draft | null, relationship: String) : String` — [Matching](../design/compositions/Matching.md), line 44.
 - `mayNameCharacterAndFandom(text: String) : QualifiedCharacterQuery` — [Vocabulary](../design/compositions/Vocabulary.md), line 27.
 - `pairingChoices(text: String, matches: CharacterMatches) : PairingChoices` — [Pairings](../design/compositions/Pairings.md), line 31.
 - `pairingDetails(characters: CharacterNames, matches: CharacterMatches) : PairingDetails` — [Pairings](../design/compositions/Pairings.md), line 34.
@@ -710,7 +717,7 @@ Authored path: `Fandoms.Characters.FandomTag`.
 ### (viewer) has a displayed bio open to new friends
 
 Authored path: `Matching.CanChoose`.
-- Covered by [Matching](../design/compositions/Matching.md), line 31.
+- Covered by [Matching](../design/compositions/Matching.md), line 50.
 
 ```view
 (viewer) has a displayed bio open to new friends — inputs (viewer); outputs (); bindings ()
@@ -733,7 +740,7 @@ a canonical tag shared by (viewer)'s published bio and (bio) — inputs (viewer,
 ### a mutual match with a published bio for (viewer)
 
 Authored path: `Matching.AvailableMatch`.
-- Covered by [Matching](../design/compositions/Matching.md), line 63.
+- Covered by [Matching](../design/compositions/Matching.md), line 82.
 
 ```view
 a mutual match with a published bio for (viewer) — inputs (viewer); outputs (other, bio, handle, seen, notice); bindings () — answers any number of (other, bio, handle, seen, notice)
@@ -761,7 +768,7 @@ an inferred series shared by (viewer)'s published bio and (bio) — inputs (view
 ### the available match card at (handle) for (viewer) with (bio)
 
 Authored path: `Matching.EligibleTarget`.
-- Covered by [Matching](../design/compositions/Matching.md), line 33.
+- Covered by [Matching](../design/compositions/Matching.md), line 52.
 
 ```view
 the available match card at (handle) for (viewer) with (bio) — inputs (viewer, handle, bio); outputs (other); bindings () — answers at most one (other)
@@ -874,7 +881,7 @@ Former "how (user) is sharing" — inputs (user); bindings (handle, bio, open); 
 ### the available match notices for (viewer)
 
 Authored path: `Matching.Updates`.
-- Covered by [Matching](../design/compositions/Matching.md), line 64.
+- Covered by [Matching](../design/compositions/Matching.md), line 83.
 
 ```former
 Former "the available match notices for (viewer)" — inputs (viewer); bindings (other, handle, seen, notice); promises exactly one record — forms:
@@ -989,7 +996,7 @@ Former "the latest tag review" — inputs (); bindings (status, startedAt, finis
 ### the mutual matches with available cards for (viewer)
 
 Authored path: `Matching.Matches`.
-- Covered by [Matching](../design/compositions/Matching.md), line 52.
+- Covered by [Matching](../design/compositions/Matching.md), line 71.
 
 ```former
 Former "the mutual matches with available cards for (viewer)" — inputs (viewer); bindings (other, bio, handle, seen, notice); promises exactly one record — forms:
@@ -1001,6 +1008,21 @@ Former "the mutual matches with available cards for (viewer)" — inputs (viewer
       match: other
       notice
       seen
+```
+
+### the pending connection requests received by (viewer)
+
+Authored path: `Matching.IncomingRequests`.
+- Covered by [Matching](../design/compositions/Matching.md), line 37.
+
+```former
+Former "the pending connection requests received by (viewer)" — inputs (viewer); bindings (request, other, handle); promises exactly one record — forms:
+  each Matching._incoming (user: viewer) has (other, request)
+    where Publishing._published (publisher: other)
+    where Publishing._handle (user: other) has (handle)
+    form a record of
+      handle
+      request
 ```
 
 ### the pending fandom requests
@@ -2200,6 +2222,170 @@ then
   RequestBoundary.respond (error: "BIO_NOT_FOUND", requestId)
 ```
 
+### Connections.CardView
+
+Authored path: `Connections.CardView`.
+- Covered by [Matching](../design/compositions/Matching.md), line 27.
+- Covered by [Matching](../design/compositions/Matching.md), line 32.
+
+```reaction
+when RequestBoundary.request (handle, path: "/connections/card", requestId, session)
+then
+  Sessioning.use (session)
+```
+
+### Connections.CardView:displayed#2
+
+Authored path: `Connections.CardView`.
+- Covered by [Matching](../design/compositions/Matching.md), line 27.
+- Covered by [Matching](../design/compositions/Matching.md), line 32.
+
+```reaction
+when Sessioning.use (session, subject: viewer), asked by Connections.CardView
+at the flow's settlement frontier
+where
+  whether Publishing._published (publisher: viewer) has (item: displayed)
+  earlier, RequestBoundary.request (handle, path: "/connections/card", requestId, session)
+  Publishing._byHandle (handle) has (user: other)
+  Publishing._published (publisher: other) has (item: bio, listed)
+  Matching._connection (other, user: viewer) has (status: relationship)
+  status is connectionCardStatus (displayed, listed, other, relationship, viewer)
+then
+  RequestBoundary.respond (bio, card: former "the card of (bio)" with (bio), handle, requestId, status)
+```
+
+### Connections.CardView:unavailable#2
+
+Authored path: `Connections.CardView`.
+- Covered by [Matching](../design/compositions/Matching.md), line 27.
+- Covered by [Matching](../design/compositions/Matching.md), line 32.
+
+```reaction
+when Sessioning.use (session, subject: viewer), asked by Connections.CardView
+at the flow's settlement frontier
+where
+  earlier, RequestBoundary.request (handle, path: "/connections/card", requestId, session)
+  no view "the bio shown at (handle)" with (handle)
+then
+  RequestBoundary.respond (error: "CARD_NOT_FOUND", requestId)
+```
+
+### Connections.Respond
+
+Authored path: `Connections.Respond`.
+- Covered by [Matching](../design/compositions/Matching.md), line 29.
+- Covered by [Matching](../design/compositions/Matching.md), line 38.
+
+```reaction
+when RequestBoundary.request (accept, path: "/connections/respond", request, requestId, session)
+then
+  Sessioning.use (session)
+```
+
+### Connections.Respond#2
+
+Authored path: `Connections.Respond`.
+- Covered by [Matching](../design/compositions/Matching.md), line 29.
+- Covered by [Matching](../design/compositions/Matching.md), line 38.
+
+```reaction
+when Sessioning.use (session, subject: viewer), asked by Connections.Respond
+where
+  earlier, RequestBoundary.request (accept, path: "/connections/respond", request, requestId, session)
+then
+  Matching.respondToRequest (accept, request, user: viewer)
+```
+
+### Connections.Respond#3
+
+Authored path: `Connections.Respond`.
+- Covered by [Matching](../design/compositions/Matching.md), line 29.
+- Covered by [Matching](../design/compositions/Matching.md), line 38.
+
+```reaction
+when Matching.respondToRequest (accept, request, user: viewer), asked by Connections.Respond#2
+where
+  earlier, RequestBoundary.request (accept, path: "/connections/respond", request, requestId, session)
+then
+  RequestBoundary.respond (requestId, saved: true)
+```
+
+### Connections.Send
+
+Authored path: `Connections.Send`.
+- Covered by [Matching](../design/compositions/Matching.md), line 28.
+- Covered by [Matching](../design/compositions/Matching.md), line 33.
+
+```reaction
+when RequestBoundary.request (bio, handle, path: "/connections/send", requestId, session)
+then
+  Sessioning.use (session)
+```
+
+### Connections.Send:available#2
+
+Authored path: `Connections.Send`.
+- Covered by [Matching](../design/compositions/Matching.md), line 28.
+- Covered by [Matching](../design/compositions/Matching.md), line 33.
+
+```reaction
+when Sessioning.use (session, subject: viewer), asked by Connections.Send
+at the flow's settlement frontier
+where
+  Publishing._published (publisher: viewer)
+  earlier, RequestBoundary.request (bio, handle, path: "/connections/send", requestId, session)
+  view "the available match card at (handle) for (viewer) with (bio)" with (bio, handle, viewer) has (other)
+then
+  Matching.requestConnection (other, user: viewer)
+```
+
+### Connections.Send:available#3
+
+Authored path: `Connections.Send`.
+- Covered by [Matching](../design/compositions/Matching.md), line 28.
+- Covered by [Matching](../design/compositions/Matching.md), line 33.
+
+```reaction
+when Matching.requestConnection (other, user: viewer, status), asked by Connections.Send:available#2
+where
+  earlier, RequestBoundary.request (bio, handle, path: "/connections/send", requestId, session)
+then
+  RequestBoundary.respond (requestId, status)
+```
+
+### Connections.Send:sender-needs-bio#2
+
+Authored path: `Connections.Send`.
+- Covered by [Matching](../design/compositions/Matching.md), line 28.
+- Covered by [Matching](../design/compositions/Matching.md), line 33.
+
+```reaction
+when Sessioning.use (session, subject: viewer), asked by Connections.Send
+at the flow's settlement frontier
+where
+  no Publishing._published (publisher: viewer)
+  earlier, RequestBoundary.request (bio, handle, path: "/connections/send", requestId, session)
+  view "the available match card at (handle) for (viewer) with (bio)" with (bio, handle, viewer)
+then
+  RequestBoundary.respond (error: "CONNECTION_BIO_REQUIRED", requestId)
+```
+
+### Connections.Send:unavailable#2
+
+Authored path: `Connections.Send`.
+- Covered by [Matching](../design/compositions/Matching.md), line 28.
+- Covered by [Matching](../design/compositions/Matching.md), line 33.
+
+```reaction
+when Sessioning.use (session, subject: viewer), asked by Connections.Send
+at the flow's settlement frontier
+where
+  earlier, RequestBoundary.request (bio, handle, path: "/connections/send", requestId, session)
+  no view "the available match card at (handle) for (viewer) with (bio)" with (bio, handle, viewer)
+then
+  RequestBoundary.respond (error: "MATCH_CARD_UNAVAILABLE", requestId)
+```
+
 ### Contacts.Set
 
 Authored path: `Contacts.Set`.
@@ -2585,7 +2771,7 @@ then
 
 Authored path: `Matching.CheckUpdates`.
 - Covered by [Matching](../design/compositions/Matching.md), line 25.
-- Covered by [Matching](../design/compositions/Matching.md), line 66.
+- Covered by [Matching](../design/compositions/Matching.md), line 85.
 
 ```reaction
 when RequestBoundary.request (path: "/match/updates", requestId, session)
@@ -2597,21 +2783,21 @@ then
 
 Authored path: `Matching.CheckUpdates`.
 - Covered by [Matching](../design/compositions/Matching.md), line 25.
-- Covered by [Matching](../design/compositions/Matching.md), line 66.
+- Covered by [Matching](../design/compositions/Matching.md), line 85.
 
 ```reaction
 when Sessioning.use (session, subject: viewer), asked by Matching.CheckUpdates
 where
   earlier, RequestBoundary.request (path: "/match/updates", requestId, session)
 then
-  RequestBoundary.respond (matches: former "the available match notices for (viewer)" with (viewer), requestId)
+  RequestBoundary.respond (matches: former "the available match notices for (viewer)" with (viewer), requestId, requests: former "the pending connection requests received by (viewer)" with (viewer))
 ```
 
 ### Matching.Choose
 
 Authored path: `Matching.Choose`.
 - Covered by [Matching](../design/compositions/Matching.md), line 22.
-- Covered by [Matching](../design/compositions/Matching.md), line 29.
+- Covered by [Matching](../design/compositions/Matching.md), line 48.
 
 ```reaction
 when RequestBoundary.request (bio, handle, interested, path: "/match/choose", requestId, session)
@@ -2623,7 +2809,7 @@ then
 
 Authored path: `Matching.Choose`.
 - Covered by [Matching](../design/compositions/Matching.md), line 22.
-- Covered by [Matching](../design/compositions/Matching.md), line 29.
+- Covered by [Matching](../design/compositions/Matching.md), line 48.
 
 ```reaction
 when Sessioning.use (session, subject: viewer), asked by Matching.Choose
@@ -2640,7 +2826,7 @@ then
 
 Authored path: `Matching.Choose`.
 - Covered by [Matching](../design/compositions/Matching.md), line 22.
-- Covered by [Matching](../design/compositions/Matching.md), line 29.
+- Covered by [Matching](../design/compositions/Matching.md), line 48.
 
 ```reaction
 when Matching.choose (interested, other, user: viewer, choice), asked by Matching.Choose:available#2
@@ -2654,7 +2840,7 @@ then
 
 Authored path: `Matching.Choose`.
 - Covered by [Matching](../design/compositions/Matching.md), line 22.
-- Covered by [Matching](../design/compositions/Matching.md), line 29.
+- Covered by [Matching](../design/compositions/Matching.md), line 48.
 
 ```reaction
 when Sessioning.use (session, subject: viewer), asked by Matching.Choose
@@ -2671,7 +2857,7 @@ then
 
 Authored path: `Matching.Choose`.
 - Covered by [Matching](../design/compositions/Matching.md), line 22.
-- Covered by [Matching](../design/compositions/Matching.md), line 29.
+- Covered by [Matching](../design/compositions/Matching.md), line 48.
 
 ```reaction
 when Sessioning.use (session, subject: viewer), asked by Matching.Choose
@@ -2687,7 +2873,7 @@ then
 
 Authored path: `Matching.MarkSeen`.
 - Covered by [Matching](../design/compositions/Matching.md), line 26.
-- Covered by [Matching](../design/compositions/Matching.md), line 67.
+- Covered by [Matching](../design/compositions/Matching.md), line 86.
 
 ```reaction
 when RequestBoundary.request (match, notice, path: "/match/seen", requestId, session)
@@ -2699,7 +2885,7 @@ then
 
 Authored path: `Matching.MarkSeen`.
 - Covered by [Matching](../design/compositions/Matching.md), line 26.
-- Covered by [Matching](../design/compositions/Matching.md), line 67.
+- Covered by [Matching](../design/compositions/Matching.md), line 86.
 
 ```reaction
 when Sessioning.use (session, subject: viewer), asked by Matching.MarkSeen
@@ -2713,7 +2899,7 @@ then
 
 Authored path: `Matching.MarkSeen`.
 - Covered by [Matching](../design/compositions/Matching.md), line 26.
-- Covered by [Matching](../design/compositions/Matching.md), line 67.
+- Covered by [Matching](../design/compositions/Matching.md), line 86.
 
 ```reaction
 when Matching.markSeen (notice, other: match, user: viewer), asked by Matching.MarkSeen#2
@@ -2754,7 +2940,7 @@ then
 
 Authored path: `Matching.UndoChoice`.
 - Covered by [Matching](../design/compositions/Matching.md), line 24.
-- Covered by [Matching](../design/compositions/Matching.md), line 37.
+- Covered by [Matching](../design/compositions/Matching.md), line 56.
 
 ```reaction
 when RequestBoundary.request (choice, path: "/match/undo-choice", requestId, session)
@@ -2766,7 +2952,7 @@ then
 
 Authored path: `Matching.UndoChoice`.
 - Covered by [Matching](../design/compositions/Matching.md), line 24.
-- Covered by [Matching](../design/compositions/Matching.md), line 37.
+- Covered by [Matching](../design/compositions/Matching.md), line 56.
 
 ```reaction
 when Sessioning.use (session, subject: viewer), asked by Matching.UndoChoice
@@ -2780,7 +2966,7 @@ then
 
 Authored path: `Matching.UndoChoice`.
 - Covered by [Matching](../design/compositions/Matching.md), line 24.
-- Covered by [Matching](../design/compositions/Matching.md), line 37.
+- Covered by [Matching](../design/compositions/Matching.md), line 56.
 
 ```reaction
 when Matching.undoChoice (choice, user: viewer), asked by Matching.UndoChoice#2
@@ -2794,7 +2980,7 @@ then
 
 Authored path: `Matching.UndoPass`.
 - Covered by [Matching](../design/compositions/Matching.md), line 23.
-- Covered by [Matching](../design/compositions/Matching.md), line 45.
+- Covered by [Matching](../design/compositions/Matching.md), line 64.
 
 ```reaction
 when RequestBoundary.request (bio, handle, path: "/match/undo", requestId, session)
@@ -2806,7 +2992,7 @@ then
 
 Authored path: `Matching.UndoPass`.
 - Covered by [Matching](../design/compositions/Matching.md), line 23.
-- Covered by [Matching](../design/compositions/Matching.md), line 45.
+- Covered by [Matching](../design/compositions/Matching.md), line 64.
 
 ```reaction
 when Sessioning.use (session, subject: viewer), asked by Matching.UndoPass
@@ -2822,7 +3008,7 @@ then
 
 Authored path: `Matching.UndoPass`.
 - Covered by [Matching](../design/compositions/Matching.md), line 23.
-- Covered by [Matching](../design/compositions/Matching.md), line 45.
+- Covered by [Matching](../design/compositions/Matching.md), line 64.
 
 ```reaction
 when Matching.undoPass (other, user: viewer), asked by Matching.UndoPass:available#2
@@ -2836,7 +3022,7 @@ then
 
 Authored path: `Matching.UndoPass`.
 - Covered by [Matching](../design/compositions/Matching.md), line 23.
-- Covered by [Matching](../design/compositions/Matching.md), line 45.
+- Covered by [Matching](../design/compositions/Matching.md), line 64.
 
 ```reaction
 when Sessioning.use (session, subject: viewer), asked by Matching.UndoPass
@@ -5775,6 +5961,9 @@ not listed here have no explicit input contract.
 - `/bios/view` — requires `session`, `bio`
 - `/cards/view` — requires `handle`
 - `/characters/add` — requires `session`, `id`; fills `fandomTag` with null when absent
+- `/connections/card` — requires `session`, `handle`
+- `/connections/respond` — requires `session`, `request`, `accept`
+- `/connections/send` — requires `session`, `handle`, `bio`
 - `/contacts/set` — requires `session`, `links`, `discord`
 - `/contacts/view` — requires `session`
 - `/fandoms/add` — requires `session`, `id`

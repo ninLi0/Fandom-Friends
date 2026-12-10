@@ -303,7 +303,7 @@ export const matchPage: Page = ({ say, go, onLeave, onLanguageChange }) => {
         matchElements.set(id, { snapshot, element, contacts, contactsSnapshot, badge, heading, intro, notice: match.notice, newThisVisit });
         observer.observe(heading);
       }
-      if (!result.matches.length) fill(matches, h("p", {}, t("No matches yet. When you both choose Interested, their card will appear here.")));
+      if (!result.matches.length) fill(matches, h("p", {}, t("No matches yet. Cards appear here when you both choose Interested or one of you accepts a connection request.")));
     }
     updateGroupHeadings();
     for (const match of visible) scheduleSeen(match);

@@ -2,12 +2,14 @@ import { api, reason, refused } from "./api.ts";
 
 type UpdateAnswer = Exclude<Awaited<ReturnType<typeof api.match.updates>>, { error: unknown }>;
 export type MatchUpdate = UpdateAnswer["matches"][number];
-type Listener = (matches: readonly MatchUpdate[], arrivals: readonly MatchUpdate[]) => void;
+export type ConnectionRequest = UpdateAnswer["requests"][number];
+type Listener = (matches: readonly MatchUpdate[], arrivals: readonly MatchUpdate[], requests: readonly ConnectionRequest[], newRequests: readonly ConnectionRequest[]) => void;
 let account: string | undefined;
 let generation = 0;
 let initialized = false;
 let updateError: string | undefined;
 let matches: MatchUpdate[] = [];
+let requests: ConnectionRequest[] = [];
 const known = new Set<string>();
 const seen = new Set<string>();
 const listeners = new Set<Listener>();
@@ -15,13 +17,13 @@ const writes = new Map<string, Promise<boolean>>();
 let reading: Promise<void> | undefined;
 let timer: number | undefined;
 
-function publish(arrivals: MatchUpdate[] = []) {
-  for (const listener of listeners) listener(matches, arrivals);
+function publish(arrivals: MatchUpdate[] = [], newRequests: ConnectionRequest[] = []) {
+  for (const listener of listeners) listener(matches, arrivals, requests, newRequests);
 }
 
 export function watchMatchUpdates(listener: Listener) {
   listeners.add(listener);
-  listener(matches, []);
+  listener(matches, [], requests, []);
   return () => { listeners.delete(listener); };
 }
 
@@ -35,6 +37,7 @@ function forgetUnauthorized(message: string) {
   initialized = false;
   updateError = message;
   matches = [];
+  requests = [];
   known.clear(); seen.clear(); writes.clear();
   // Keep the account's polling schedule: a recovered session can load fresh data.
   // Older reads and acknowledgements cannot publish into this new generation.
@@ -60,9 +63,12 @@ export function refreshMatchUpdates(): Promise<void> {
       known.add(row.notice);
       if (row.seen) seen.add(row.notice);
     }
+    const previousRequests = new Set(requests.map(row => row.request));
+    const newRequests = result.requests.filter(row => !previousRequests.has(row.request));
+    requests = result.requests;
     matches = result.matches.map(row => ({ ...row, seen: row.seen || seen.has(row.notice) }));
     initialized = true;
-    publish(arrivals);
+    publish(arrivals, newRequests);
   })();
   reading = task;
   void task.finally(() => { if (reading === task) reading = undefined; });
@@ -109,6 +115,7 @@ export function setMatchAccount(next: string | undefined) {
   initialized = false;
   updateError = undefined;
   matches = [];
+  requests = [];
   known.clear(); seen.clear(); writes.clear();
   reading = undefined;
   window.clearInterval(timer);

@@ -5,6 +5,7 @@ import { createWikidataCatalog, type FandomCatalog } from "./catalog/wikidata.ts
 import { composition as Accounts } from "./compositions/Accounts.ts";
 import { composition as Bios } from "./compositions/Bios.ts";
 import { composition as Contacts } from "./compositions/Contacts.ts";
+import { composition as Connections } from "./compositions/Connections.ts";
 import { composition as Discovery } from "./compositions/Discovery.ts";
 import { composition as Fandoms } from "./compositions/Fandoms.ts";
 import { composition as MatchingFlow } from "./compositions/Matching.ts";
@@ -96,7 +97,7 @@ export function assembleApplication(instances: Instances, clock: () => Date = ()
   return assemble({
     conceptSet: applicationConceptSet,
     instances,
-    composition: { Accounts, Sessions, Pictures, Bios, Contacts, Sharing, Vocabulary, Fandoms, Pairings, Discovery, Matching: MatchingFlow, Moderation },
+    composition: { Accounts, Sessions, Pictures, Bios, Contacts, Connections, Sharing, Vocabulary, Fandoms, Pairings, Discovery, Matching: MatchingFlow, Moderation },
     // One request reuses what it has already read; every new request starts from fresh reads.
     queryCache: "memoize",
     executionLimits,

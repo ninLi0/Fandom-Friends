@@ -48,6 +48,7 @@ export const searchPage: Page = ({ say, go, onLeave, onLanguageChange }) => {
           if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
           event.preventDefault();
           go(path);
+          window.scrollTo(0, 0);
         });
         // A sibling link covers the card without nesting its picture-credit links.
         card.append(link);
@@ -88,7 +89,7 @@ export const searchPage: Page = ({ say, go, onLeave, onLanguageChange }) => {
   const picker = tagPicker({ label: "Filter by tag", selectedTags: chips, selected: () => chosen.map(({ main }) => main), pick: add, say });
   const redraw = () => {
     title.textContent = t("Find friends");
-    intro.textContent = t("People appear here when they turn on Open to New Friends. Choose tags to narrow the list.");
+    intro.textContent = t("Browse people who are open to new friends. Filter by tag, then open a card to send a connection request.");
     picker.redraw();
     drawFilters();
     drawPeople();

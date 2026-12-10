@@ -23,7 +23,7 @@ import { publicCardPage } from "./pages/public-card.ts";
 import { searchPage } from "./pages/search.ts";
 import { signInPage } from "./pages/sign-in.ts";
 import { siteStyles } from "./site-styles.ts";
-import { setMatchAccount, watchMatchUpdates } from "./match-updates.ts";
+import { setMatchAccount, watchMatchUpdates, type MatchUpdate, type ConnectionRequest } from "./match-updates.ts";
 
 /** What every page is given. */
 export interface PageContext {
@@ -51,29 +51,43 @@ const status = document.querySelector<HTMLElement>("#status")!;
 const view = document.querySelector<HTMLElement>("#view")!;
 document.documentElement.lang = getLanguage();
 view.textContent = t("Loading…");
-const matchNotice = h("aside", { className: "match-global-notice", hidden: true, ariaLabel: t("New matches") });
+const matchNotice = h("aside", { className: "match-global-notice", hidden: true, ariaLabel: t("Notifications") });
 view.before(matchNotice);
-let announcedMatches: string[] = [];
+let announcedMatches: readonly MatchUpdate[] = [];
+let announcedRequests: readonly ConnectionRequest[] = [];
 let disposeHeader: (() => void) | undefined;
 
-let announcedHandles: string[] = [];
-function drawMatchNotice() {
-  matchNotice.ariaLabel = t("New matches");
-  fill(matchNotice,
-    h("p", { role: "status" }, t("You matched with {handles}!", { handles: announcedHandles.map(handle => "@" + handle).join(listSeparator()) })),
-    button(t("View notifications"), () => { matchNotice.hidden = true; go("/notifications"); }, { className: "match-notice-link" }),
-    button(t("Dismiss"), () => { matchNotice.hidden = true; announcedMatches = []; }, { className: "match-notice-dismiss" }),
-  );
+function dismissNotice() {
+  matchNotice.hidden = true;
+  announcedMatches = [];
+  announcedRequests = [];
+  fill(matchNotice);
 }
 
-watchMatchUpdates((matches, arrivals) => {
-  if (arrivals.length) {
-    announcedMatches = arrivals.map(row => row.notice);
-    announcedHandles = arrivals.map(row => row.handle);
+function drawMatchNotice() {
+  matchNotice.ariaLabel = t("Notifications");
+  const handles = (rows: readonly { handle: string }[]) => rows.map(row => "@" + row.handle).join(listSeparator());
+  fill(matchNotice,
+    h("p", { role: "status" }, [
+      announcedRequests.length === 1 ? t("Connection request from @{handle}", { handle: announcedRequests[0]!.handle })
+        : announcedRequests.length ? t("Connection requests from {handles}", { handles: handles(announcedRequests) }) : "",
+      announcedMatches.length ? t("You matched with {handles}!", { handles: handles(announcedMatches) }) : "",
+    ].filter(Boolean).join(" · ")),
+    button(t("View notifications"), () => { dismissNotice(); go("/notifications"); }, { className: "match-notice-link" }),
+    button(t("Dismiss"), dismissNotice, { className: "match-notice-dismiss" }),
+  );
+  matchNotice.hidden = false;
+}
+
+watchMatchUpdates((matches, arrivals, requests, newRequests) => {
+  if (arrivals.length || newRequests.length) {
+    announcedMatches = arrivals;
+    announcedRequests = newRequests;
     drawMatchNotice();
-    matchNotice.hidden = false;
-  } else if (announcedMatches.some(notice => !matches.some(row => !row.seen && row.notice === notice))) {
-    matchNotice.hidden = true;
+  } else if (!matchNotice.hidden) {
+    const matchWithdrawn = announcedMatches.some(old => !matches.some(row => !row.seen && row.notice === old.notice && row.handle === old.handle));
+    const requestWithdrawn = announcedRequests.some(old => !requests.some(row => row.request === old.request && row.handle === old.handle));
+    if (matchWithdrawn || requestWithdrawn) dismissNotice();
   }
 });
 

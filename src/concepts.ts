@@ -1,5 +1,5 @@
 import { conceptSet } from "@mit-sdg/sync-engine/assembly";
-import { pairingChoices, pairingDetails, pairingLookupNames, pairingTagSource, searchedTagAt, searchedTags } from "./computations.ts";
+import { connectionCardStatus, pairingChoices, pairingDetails, pairingLookupNames, pairingTagSource, searchedTagAt, searchedTags } from "./computations.ts";
 import { authenticating } from "./concepts/Authenticating/registry.ts";
 import { contacting } from "./concepts/Contacting/registry.ts";
 import { drafting } from "./concepts/Drafting/registry.ts";
@@ -41,7 +41,7 @@ export const applicationConceptSet = conceptSet({
   Approving: approving,
   Reviewing: reviewing,
 }, {
-  searchedTagAt, searchedTags, pairingChoices, pairingDetails, pairingLookupNames, pairingTagSource,
+  connectionCardStatus, searchedTagAt, searchedTags, pairingChoices, pairingDetails, pairingLookupNames, pairingTagSource,
   tagReviewList, reviewVocabulary, proposalCheck, mayNameCharacterAndFandom, qualifiedCharacterTags,
 });
 

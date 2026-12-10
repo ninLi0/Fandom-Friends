@@ -391,9 +391,10 @@ export const matchSeenInput = validator(
 );
 
 export const matchUpdatesOutput = validator(
-  (value) => hasOnly(value, ["matches"]) && rows(value.matches, (row) =>
-    hasOnly(row, ["match", "handle", "seen", "notice"]) && identity(row.match) && isString(row.handle) && typeof row.seen === "boolean" && text(row.notice, 512)),
-  "response must list available mutual matches and the caller's seen state",
+  (value) => hasOnly(value, ["matches", "requests"]) && rows(value.matches, (row) =>
+    hasOnly(row, ["match", "handle", "seen", "notice"]) && identity(row.match) && isString(row.handle) && typeof row.seen === "boolean" && text(row.notice, 512)) &&
+    rows(value.requests, row => hasOnly(row, ["request", "handle"]) && identity(row.request) && isString(row.handle)),
+  "response must list available mutual matches and incoming connection requests",
 );
 
 export const matchScreenOutput = validator(

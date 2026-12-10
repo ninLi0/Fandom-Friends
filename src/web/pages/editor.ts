@@ -43,6 +43,7 @@ async function answer<Result extends object>(request: Promise<Result>): Promise<
 
 export const editorPage: Page = (context) => {
   const root = document.createElement("div");
+  root.className = "bio-editor";
   let loadFailed = false;
   function drawLoadState() {
     root.innerHTML = loadFailed
@@ -195,7 +196,8 @@ export const editorPage: Page = (context) => {
   function selectSection(next: EditorSection) {
     if (next === section) return;
     const fields = root.querySelector<HTMLElement>(".editor-fields")!;
-    const scrolledPastStart = fields.getBoundingClientRect().top < 0;
+    const tabList = fields.querySelector<HTMLElement>(".editor-section-tabs")!;
+    const scrolledPastStart = fields.getBoundingClientRect().top < tabList.getBoundingClientRect().top - 1;
     setCardColorOpen(false);
     section = next;
     for (const tab of fields.querySelectorAll<HTMLButtonElement>(".editor-section-tab")) {
@@ -424,6 +426,8 @@ export const editorPage: Page = (context) => {
     previewColor = undefined;
     document.title = t("My bios · Fandom Friends");
     const view = editorView(state());
+    const leftScroll = root.querySelector<HTMLElement>(".editor-main")?.scrollTop ?? 0;
+    const rightScroll = root.querySelector<HTMLElement>(".editor-aside")?.scrollTop ?? 0;
     if (selectedTab) {
       // Keep the clicked tab and its label mounted so the second click can land on the same element.
       const previous = root.querySelector<HTMLButtonElement>('.bio-tab[aria-pressed="true"]');
@@ -441,8 +445,11 @@ export const editorPage: Page = (context) => {
     } else {
       root.innerHTML = view.html;
     }
-    root.querySelector(".editor-aside")!.append(contacts.element);
+    const aside = root.querySelector<HTMLElement>(".editor-aside")!;
+    aside.append(contacts.element);
     root.querySelector("#card-preview")!.after(exports.element);
+    root.querySelector<HTMLElement>(".editor-main")!.scrollTop = leftScroll;
+    aside.scrollTop = rightScroll;
     if (scrollToContacts) {
       scrollToContacts = false;
       contacts.element.scrollIntoView({ block: "start" });

@@ -14,7 +14,7 @@ const CanChoose = view(
   ({ viewer }) => where(Publishing._published({ publisher: viewer }).is({ listed: true })),
 ).holds();
 
-const EligibleTarget = view(
+export const EligibleTarget = view(
   "the available match card at (handle) for (viewer) with (bio)",
   ({ viewer, handle, bio }, { other }) =>
     where(
@@ -88,11 +88,19 @@ const Updates = former(
       .form({ match: other, handle, seen, notice }),
 );
 
+const IncomingRequests = former(
+  "the pending connection requests received by (viewer)",
+  ({ viewer }, { request, other, handle }) =>
+    each(Matching._incoming({ user: viewer }).is({ request, other }))
+      .where(Publishing._published({ publisher: other }), Publishing._handle({ user: other }).is({ handle }))
+      .form({ request, handle }),
+);
+
 const CheckUpdates = endpoint(
   "/match/updates",
   ({ session, viewer }) => receive({ session })
     .then(Sessioning.use({ session }).responds({ subject: viewer }))
-    .then(respond({ matches: Updates({ viewer }) })),
+    .then(respond({ matches: Updates({ viewer }), requests: IncomingRequests({ viewer }) })),
   { input: { required: ["session"] }, validators: { input: sessionOnlyInput, output: matchUpdatesOutput } },
 );
 
@@ -163,4 +171,4 @@ const UndoChoice = endpoint(
   { input: { required: ["session", "choice"] }, validators: { input: undoChoiceInput, output: choiceOutput } },
 );
 
-export const composition = { UndoChoice, Screen, Choose, UndoPass, CheckUpdates, MarkSeen, Candidates, Matches, Updates, AvailableMatch, CanChoose, EligibleTarget, ExactOverlap, SeriesOverlap };
+export const composition = { UndoChoice, Screen, Choose, UndoPass, CheckUpdates, MarkSeen, Candidates, Matches, Updates, IncomingRequests, AvailableMatch, CanChoose, EligibleTarget, ExactOverlap, SeriesOverlap };

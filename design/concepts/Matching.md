@@ -3,7 +3,7 @@
 ## Purpose
 
 Let two people discover that they are interested in getting to know each other
-while keeping each person's choice private until interest is mutual.
+through private choices or an explicit connection request.
 
 ## Principle
 
@@ -20,6 +20,9 @@ Either person can undo their own recorded choice using its receipt. Undoing
 Interested removes any mutual match and its notice for both people, while
 preserving the other person's interest. Choosing again gets a new receipt;
 old receipts and acknowledgements cannot change the new choice or notice.
+Maya can also send Jo a named request. Only Jo receives it. Accepting makes
+them a mutual match. Declining leaves both people's private choices alone.
+Maya cannot send Jo another copy of the declined request.
 
 ## Types
 
@@ -29,6 +32,7 @@ external User
 
 opaque Receipt
 opaque Notice
+opaque Request
 
 ```
 
@@ -45,6 +49,10 @@ a set of Pairs with
   a optional firstChoice Receipt
   a optional secondChoice Receipt
   a optional notice Notice
+  a optional request Request
+  a optional requestSender User
+  a optional requestRecipient User
+  a optional requestState String
   unique first and second
 
 Rule: each pair stores two distinct users in account order.
@@ -55,6 +63,27 @@ Rule: absent seen flags mean unseen; each user may mark only their own side of a
 ## Actions
 
 ```actions
+requestConnection (user: User, other: User) : returns (status: String)
+  where user and other are the same
+  then
+    refuses SELF_MATCH "You cannot choose your own card."
+  where user and other are distinct
+  then
+    keep existing mutual matches, pending requests, and requests already sent by user
+    otherwise store a fresh pending request from user to other
+    returns status
+
+respondToRequest (user: User, request: Request, accept: Flag) : returns (request: Request)
+  where request does not belong to user as recipient or already has the opposite decision
+  then
+    refuses NO_CONNECTION_REQUEST "This connection request is no longer available."
+  where user receives the pending request or repeats the same decision
+  then
+    on acceptance record two Interested choices, superseding old choice receipts, and assign a fresh unseen notice
+    on decline retain the pair's choices
+    retain the decision, with no changes when repeated
+    returns request
+
 choose (user: User, other: User, interested: Flag) : returns (other: User, choice: Receipt)
   where user and other are the same
   then
@@ -64,6 +93,7 @@ choose (user: User, other: User, interested: Flag) : returns (other: User, choic
     record the user's choice if absent, Interested when interested is true and Pass otherwise
     assign a unique receipt if absent and return it as choice
     assign a fresh notice when the pair becomes mutual, preserving an existing notice
+    retire any outstanding request when the pair becomes mutual
     returns other, choice
 
 undoChoice (user: User, choice: Receipt) : returns (other: User)
@@ -106,6 +136,12 @@ forget (user: User) : returns (user: User)
 ## Queries
 
 ```queries
+_connection (user: User, other: User) : one (status: String)
+  answers connected for a mutual match, sent for the sender of a pending or declined request, incoming for a pending recipient, and available otherwise
+
+_incoming (user: User) : many (request: Request, other: User)
+  answers the identity and sender of each pending request addressed to user
+
 _reviewed (user: User, other: User) : optional (other: User)
   answers other if user already made a choice about other
 

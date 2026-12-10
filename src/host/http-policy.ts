@@ -72,6 +72,7 @@ export const publicErrors: Readonly<Record<string, HttpPublicErrorCategory>> = O
   SELF_MATCH: "INVALID_REQUEST",
   NO_PASS: "CONFLICT",
   NO_CHOICE: "CONFLICT",
+  NO_CONNECTION_REQUEST: "NOT_FOUND",
   INVALID_BOUNDARIES: "INVALID_REQUEST",
   INVALID_PICTURE: "INVALID_REQUEST",
   INVALID_PICTURE_CREDIT: "INVALID_REQUEST",
@@ -99,6 +100,7 @@ export const publicErrors: Readonly<Record<string, HttpPublicErrorCategory>> = O
   CARD_NOT_FOUND: "NOT_FOUND",
   MATCH_CARD_UNAVAILABLE: "NOT_FOUND",
   MATCHING_CLOSED: "CONFLICT",
+  CONNECTION_BIO_REQUIRED: "CONFLICT",
   PAIRING_NOT_FOUND: "NOT_FOUND",
   CHARACTER_FANDOM_NOT_FOUND: "NOT_FOUND",
   SUGGESTION_OUTDATED: "NOT_FOUND",
@@ -117,6 +119,7 @@ const applicationSentences: Readonly<Record<string, string>> = Object.freeze({
   MATCH_CARD_UNAVAILABLE: "This card is no longer available for matching.",
   PICTURE_REQUIRES_STAR: "Star this tag before adding a picture.",
   MATCHING_CLOSED: "Display a bio and turn on Open to New Friends before choosing Interested or Pass.",
+  CONNECTION_BIO_REQUIRED: "Display a bio before sending a connection request.",
   PAIRING_NOT_FOUND: "Choose two different characters from the tag list.",
   CHARACTER_FANDOM_NOT_FOUND: "The selected tag must be a fandom.",
   // Drafting: a draft is a saved bio
