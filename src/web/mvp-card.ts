@@ -64,13 +64,14 @@ export function renderCard(card: Pick<PublicCard, 'displayName' | 'note' | 'tagI
   const selectedTags = catalog.tags.filter(tag => selectedIds.has(tag.id));
   const tagsIn = (key: string) => selectedTags.filter(tag => tag.category === key)
     .sort((a, b) => Number(favorites.has(b.id)) - Number(favorites.has(a.id)));
+  // A picture belongs to its tag, starred or not; a star only marks a current favorite.
   const personal = new Map((card.pictures ?? [])
-    .filter(picture => favorites.has(picture.tag) && selectedIds.has(picture.tag))
+    .filter(picture => selectedIds.has(picture.tag))
     .slice(0, maxBioPictures).map(picture => [picture.tag, picture]));
-  // Default to fandom/character art until picture-bearing tags are starred. Interests keep their own uploads.
+  // The window leads with the artwork the person chose for a tag, then shows the other fandom and character art.
   const pictureTags = groups.filter(({ key }) => key !== 'interest').flatMap(({ key }) => tagsIn(key));
-  const starred = pictureTags.filter(({ id }) => favorites.has(id));
-  const chosen = starred.length ? starred : pictureTags.filter(({ category }) => category === 'fandom' || category === 'character');
+  const picked = pictureTags.filter(({ id }) => card.artwork?.has(id));
+  const chosen = [...picked, ...pictureTags.filter(tag => !card.artwork?.has(tag.id) && (tag.category === 'fandom' || tag.category === 'character'))];
   const pictured = chosen.map((tag) => {
     const artwork = card.artwork?.get(tag.id);
     return artwork ? { ...tag, picture: artwork.picture } : tag;
@@ -99,7 +100,7 @@ export function renderCard(card: Pick<PublicCard, 'displayName' | 'note' | 'tagI
     for (const [index, tag] of tags.entries()) {
       const favorite = favorites.has(tag.id);
       const tagLabel = cardTagLabel(tag);
-      const picture = favorite ? personalPicture(personal.get(tag.id), tagLabel, collage) : '';
+      const picture = personalPicture(personal.get(tag.id), tagLabel, collage);
       chips += `<span class="fc-tag${favorite ? ' starred' : ''}">${favorite ? favoriteMarker : ''}${e(tagLabel)}</span>`;
       if (!picture || quiet || collage) chips += separator(index, tags.length);
       if (collage && picture) collageUploads.push(picture);

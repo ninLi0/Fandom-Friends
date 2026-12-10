@@ -34,8 +34,8 @@ The composition applies the same bio ownership check to both editing actions.
 
 [Illustrating](design/concepts/Illustrating.md) stores bounded, normalized images
 and credits per item/tag. [Pictures reactions](design/compositions/Pictures.md)
-check ownership and the starred-tag prerequisite and remove pictures on unstar,
-tag removal, bio deletion, or account deletion. Images are stored in MongoDB for
+check ownership and that the tag is on the bio, and remove pictures on tag
+removal, bio deletion, or account deletion. A picture does not need a star. Images are stored in MongoDB for
 this beta. Browser PNG/text export reads the current public preview, including
 unsaved edits, and adds no persistence concept or publication action.
 

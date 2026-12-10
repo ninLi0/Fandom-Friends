@@ -913,7 +913,7 @@ Former "the card of (bio)" — inputs (bio); bindings (displayName, note, bounda
       template
     note
     pictures: each Illustrating._pictures (item: bio) has (credit: pictureCredit, tag: pictureTag, url: pictureUrl)
-      where Tagging._cardTagsOf (item: bio) has (favorite: true, tag: pictureTag)
+      where Tagging._cardTagsOf (item: bio) has (tag: pictureTag)
       form a record of
         credit: pictureCredit
         tag: pictureTag
@@ -5222,7 +5222,7 @@ then
 ### Pictures.DiscardedBioLosesPictures
 
 Authored path: `Pictures.DiscardedBioLosesPictures`.
-- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 32.
+- Covered by [Pictures on bio tags](../design/compositions/Pictures.md), line 33.
 
 ```reaction
 when Drafting.discard (draft: bio)
@@ -5233,7 +5233,7 @@ then
 ### Pictures.LatePictureNeedsBio
 
 Authored path: `Pictures.LatePictureNeedsBio`.
-- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 33.
+- Covered by [Pictures on bio tags](../design/compositions/Pictures.md), line 34.
 
 ```reaction
 when Illustrating.set (item: bio)
@@ -5243,15 +5243,15 @@ then
   Illustrating.clear (item: bio)
 ```
 
-### Pictures.LatePictureNeedsStar
+### Pictures.LatePictureNeedsTag
 
-Authored path: `Pictures.LatePictureNeedsStar`.
-- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 34.
+Authored path: `Pictures.LatePictureNeedsTag`.
+- Covered by [Pictures on bio tags](../design/compositions/Pictures.md), line 35.
 
 ```reaction
 when Illustrating.set (item: bio, tag)
 where
-  no Tagging._cardTagsOf (item: bio) has (favorite: true, tag)
+  no Tagging._cardTagsOf (item: bio) has (tag)
 then
   Illustrating.remove (item: bio, tag)
 ```
@@ -5259,7 +5259,7 @@ then
 ### Pictures.MergedTagMovesPictures
 
 Authored path: `Pictures.MergedTagMovesPictures`.
-- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 38.
+- Covered by [Pictures on bio tags](../design/compositions/Pictures.md), line 39.
 
 ```reaction
 when Tagging.retag (from, to)
@@ -5270,8 +5270,8 @@ then
 ### Pictures.Remove
 
 Authored path: `Pictures.Remove`.
-- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 13.
-- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 29.
+- Covered by [Pictures on bio tags](../design/compositions/Pictures.md), line 14.
+- Covered by [Pictures on bio tags](../design/compositions/Pictures.md), line 30.
 
 ```reaction
 when RequestBoundary.request (bio, path: "/bios/pictures/remove", requestId, session, tag)
@@ -5282,8 +5282,8 @@ then
 ### Pictures.Remove:not-own-bio#2
 
 Authored path: `Pictures.Remove`.
-- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 13.
-- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 29.
+- Covered by [Pictures on bio tags](../design/compositions/Pictures.md), line 14.
+- Covered by [Pictures on bio tags](../design/compositions/Pictures.md), line 30.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Pictures.Remove
@@ -5297,8 +5297,8 @@ then
 ### Pictures.Remove:own-bio#2
 
 Authored path: `Pictures.Remove`.
-- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 13.
-- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 29.
+- Covered by [Pictures on bio tags](../design/compositions/Pictures.md), line 14.
+- Covered by [Pictures on bio tags](../design/compositions/Pictures.md), line 30.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Pictures.Remove
@@ -5312,8 +5312,8 @@ then
 ### Pictures.Remove:own-bio#3
 
 Authored path: `Pictures.Remove`.
-- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 13.
-- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 29.
+- Covered by [Pictures on bio tags](../design/compositions/Pictures.md), line 14.
+- Covered by [Pictures on bio tags](../design/compositions/Pictures.md), line 30.
 
 ```reaction
 when Illustrating.remove (item: bio, tag), asked by Pictures.Remove:own-bio#2
@@ -5326,7 +5326,7 @@ then
 ### Pictures.RemovedTagLosesPicture
 
 Authored path: `Pictures.RemovedTagLosesPicture`.
-- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 31.
+- Covered by [Pictures on bio tags](../design/compositions/Pictures.md), line 32.
 
 ```reaction
 when Tagging.remove (item: bio, tag)
@@ -5337,7 +5337,7 @@ then
 ### Pictures.RetiredTagLosesPictures
 
 Authored path: `Pictures.RetiredTagLosesPictures`.
-- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 40.
+- Covered by [Pictures on bio tags](../design/compositions/Pictures.md), line 41.
 
 ```reaction
 when Tagging.retire (tag)
@@ -5348,8 +5348,8 @@ then
 ### Pictures.Set
 
 Authored path: `Pictures.Set`.
-- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 4.
-- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 12.
+- Covered by [Pictures on bio tags](../design/compositions/Pictures.md), line 4.
+- Covered by [Pictures on bio tags](../design/compositions/Pictures.md), line 13.
 
 ```reaction
 when RequestBoundary.request (bio, credit, data, path: "/bios/pictures/set", requestId, session, tag)
@@ -5360,8 +5360,8 @@ then
 ### Pictures.Set:not-own-bio#2
 
 Authored path: `Pictures.Set`.
-- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 4.
-- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 12.
+- Covered by [Pictures on bio tags](../design/compositions/Pictures.md), line 4.
+- Covered by [Pictures on bio tags](../design/compositions/Pictures.md), line 13.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Pictures.Set
@@ -5372,61 +5372,50 @@ then
   RequestBoundary.respond (error: "BIO_NOT_FOUND", requestId)
 ```
 
-### Pictures.Set:not-starred#2
+### Pictures.Set:own-bio-tag#2
 
 Authored path: `Pictures.Set`.
-- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 4.
-- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 12.
+- Covered by [Pictures on bio tags](../design/compositions/Pictures.md), line 4.
+- Covered by [Pictures on bio tags](../design/compositions/Pictures.md), line 13.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Pictures.Set
 where
   earlier, RequestBoundary.request (bio, credit, data, path: "/bios/pictures/set", requestId, session, tag)
   view "(bio) is one of (user)'s saved bios" with (bio, user)
-  no Tagging._cardTagsOf (item: bio) has (favorite: true, tag)
-then
-  RequestBoundary.respond (error: "PICTURE_REQUIRES_STAR", requestId)
-```
-
-### Pictures.Set:own-starred-tag#2
-
-Authored path: `Pictures.Set`.
-- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 4.
-- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 12.
-
-```reaction
-when Sessioning.use (session, subject: user), asked by Pictures.Set
-where
-  earlier, RequestBoundary.request (bio, credit, data, path: "/bios/pictures/set", requestId, session, tag)
-  view "(bio) is one of (user)'s saved bios" with (bio, user)
-  Tagging._cardTagsOf (item: bio) has (favorite: true, tag)
+  Tagging._cardTagsOf (item: bio) has (tag)
 then
   Illustrating.set (credit, data, item: bio, tag)
 ```
 
-### Pictures.Set:own-starred-tag#3
+### Pictures.Set:own-bio-tag#3
 
 Authored path: `Pictures.Set`.
-- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 4.
-- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 12.
+- Covered by [Pictures on bio tags](../design/compositions/Pictures.md), line 4.
+- Covered by [Pictures on bio tags](../design/compositions/Pictures.md), line 13.
 
 ```reaction
-when Illustrating.set (credit, data, item: bio, tag), asked by Pictures.Set:own-starred-tag#2
+when Illustrating.set (credit, data, item: bio, tag), asked by Pictures.Set:own-bio-tag#2
 where
   earlier, RequestBoundary.request (bio, credit, data, path: "/bios/pictures/set", requestId, session, tag)
 then
   RequestBoundary.respond (bio, requestId)
 ```
 
-### Pictures.UnstarredLosesPicture
+### Pictures.Set:tag-not-on-bio#2
 
-Authored path: `Pictures.UnstarredLosesPicture`.
-- Covered by [Pictures on starred bio tags](../design/compositions/Pictures.md), line 30.
+Authored path: `Pictures.Set`.
+- Covered by [Pictures on bio tags](../design/compositions/Pictures.md), line 4.
+- Covered by [Pictures on bio tags](../design/compositions/Pictures.md), line 13.
 
 ```reaction
-when Tagging.setFavorite (favorite: false, item: bio, tag)
+when Sessioning.use (session, subject: user), asked by Pictures.Set
+where
+  earlier, RequestBoundary.request (bio, credit, data, path: "/bios/pictures/set", requestId, session, tag)
+  view "(bio) is one of (user)'s saved bios" with (bio, user)
+  no Tagging._cardTagsOf (item: bio) has (tag)
 then
-  Illustrating.remove (item: bio, tag)
+  RequestBoundary.respond (error: "TAG_NOT_ADDED", requestId)
 ```
 
 ### Sessions.CurrentAccount.CurrentUser

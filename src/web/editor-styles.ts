@@ -166,15 +166,41 @@ body:has(.editor-page) > #bar, body:has(.editor-page) > #status { max-width: 130
 .editor-page .tag-group > .selected-tags { display: flex; flex-direction: row; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
 .editor-page .tag-group-label { width: 100%; color: #7b8498; font-size: 11px; font-weight: 750; letter-spacing: .085em; text-transform: uppercase; margin-bottom: 1px; }
 .editor-page .tag-chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; border: 1px solid #d8e1ff; border-radius: 7px; padding: 5px 5px 5px 10px; background: #eef2ff; color: #2548b2; font-size: 12px; font-weight: 600; line-height: 1.4; }
-.editor-page .tag-chip-name { min-width: 0; margin-inline-end: 3px; overflow-wrap: anywhere; }
+.editor-page .tag-chip.has-thumb { padding-left: 5px; }
+.editor-page .tag-chip.open { border-color: currentColor; box-shadow: 0 0 0 1px currentColor; }
 .editor-page .tag-chip.character { color: #76552a; background: #fff6e9; border-color: #efdfc3; }
 .editor-page .tag-chip.pairing { color: #a14455; background: #fff0f2; border-color: #f5dce3; }
 .editor-page .tag-chip.interest { color: #316c59; background: #edf7f1; border-color: #d3e9db; }
-.editor-page :is(.tag-favorite, .tag-remove) { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; padding: 0; background: transparent; color: inherit; border-radius: 4px; font-size: 17px; line-height: 1; outline-offset: 1px; }
-.editor-page .tag-remove { opacity: .65; }
-.editor-page :is(.tag-favorite, .tag-remove):hover, .editor-page .tag-favorite[aria-pressed="true"] { opacity: 1; background: #ffffffa0; }
-.editor-page .tag-artwork { flex: none; min-height: 26px; padding: 4px 6px; border-radius: 4px; background: #ffffffa0; color: inherit; font-size: 11px; font-weight: 700; line-height: 1; outline-offset: 1px; }
-.editor-page .tag-artwork:hover { background: #fff; }
+.editor-page .tag-chip.open:is(.character, .pairing, .interest) { border-color: currentColor; }
+.editor-page .tag-chip-name { display: inline-flex; align-items: center; gap: 5px; min-width: 0; min-height: 24px; margin-inline-end: 2px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; outline-offset: 2px; }
+.editor-page .tag-chip-label { min-width: 0; overflow-wrap: anywhere; }
+.editor-page .tag-chip-name:hover .tag-chip-label { text-decoration: underline; }
+.editor-page .tag-chip-thumb { flex: none; width: 22px; height: 22px; border-radius: 50%; object-fit: cover; background: #fff; }
+.editor-page .tag-chip-star { flex: none; font-size: 12px; }
+.editor-page .tag-chip-caret { flex: none; opacity: .75; transition: transform .15s; }
+.editor-page .tag-chip.open .tag-chip-caret { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .editor-page .tag-chip-caret { transition: none; } }
+.editor-page .tag-remove { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; padding: 0; background: transparent; color: inherit; border-radius: 4px; font-size: 17px; line-height: 1; outline-offset: 1px; opacity: .65; }
+.editor-page .tag-remove:hover { opacity: 1; background: #ffffffa0; }
+.editor-page .tag-panel { display: flex; align-items: flex-start; gap: 14px; margin-top: 10px; padding: 14px; border: 1px solid #d8e1ff; border-radius: 10px; background: #f7f9ff; color: var(--ink); }
+.editor-page .tag-panel.character { background: #fffaf3; border-color: #efdfc3; }
+.editor-page .tag-panel.pairing { background: #fff8f9; border-color: #f5dce3; }
+.editor-page .tag-panel.interest { background: #f5fbf7; border-color: #d3e9db; }
+.editor-page .tag-panel-picture { display: grid; place-items: center; flex: none; width: 72px; height: 90px; overflow: hidden; border: 1px dashed #c3cbe0; border-radius: 8px; background: #fff; color: #8a94ab; }
+.editor-page .tag-panel-picture:has(img) { border-style: solid; border-color: #dfe3ef; }
+.editor-page .tag-panel-picture img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.editor-page .tag-panel-body { display: grid; justify-items: start; gap: 8px; min-width: 0; }
+.editor-page .tag-panel-title { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.editor-page .tag-panel-status, .editor-page .tag-panel-hint { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+.editor-page .tag-panel-status { margin-top: -4px; }
+.editor-page .tag-panel-choose { min-height: 34px; padding: 6px 12px; font-size: 13px; }
+.editor-page .tag-panel-favorite { display: inline-flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.editor-page .tag-panel-favorite input { flex: none; width: 17px; height: 17px; margin: 0; accent-color: var(--blue); cursor: pointer; }
+.editor-page .tag-panel-hint { margin-top: -6px; padding-left: 25px; }
+.editor-page .tag-panel-actions { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 2px; }
+.editor-page .tag-panel-link { padding: 4px 0; border: 0; background: none; color: var(--blue); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.editor-page .tag-panel-link:hover { text-decoration: underline; }
+.editor-page .tag-panel-link[data-action="remove-tag"] { color: #b4233c; }
 .editor-page .tag-empty, .tag-picker .tag-empty { font-size: 13px; line-height: 1.65; color: var(--muted); margin: 0; padding: 10px 0 4px; }
 .editor-page .template-options { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; margin: 20px 0 24px; }
 .editor-page .template-option { display: flex; flex-direction: column; align-items: stretch; gap: 10px; border: 1px solid var(--line); border-radius: 11px; padding: 10px; background: #fff; text-align: center; }

@@ -63,6 +63,9 @@ function shownPicture(tag: Tag): Shown | undefined {
   return picture ? { name, source: picture.image, imported: false, credit: curatedCredit() } : undefined;
 }
 
+/** The address of the picture a tag shows by default, if it has one. */
+export const defaultTagPicture = (tag: Tag): string | undefined => shownPicture(tag)?.source;
+
 const shownImage = ({ name, source, imported }: Shown): string =>
   image(imported ? `fc-pic fc-imported${isUpright(importedRatios.get(source)) ? " fc-fill" : ""}` : "fc-pic", source, name);
 

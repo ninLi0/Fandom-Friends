@@ -31,7 +31,7 @@ export type TagUpload = {
   dispose(): void;
 };
 
-/** Your own picture for one starred tag. The file stays in the bio draft until Save, like tags and colors. */
+/** Your own picture for one tag. The file stays in the bio draft until Save, like tags and colors. */
 export function createTagUpload(tag: { id: string; name: string }, read: () => PictureDraft, changed: () => void): TagUpload {
   let active = true;
   let revision = 0;
@@ -42,7 +42,7 @@ export function createTagUpload(tag: { id: string; name: string }, read: () => P
     h("p", { className: "help-text" }, t("Use your own work or pictures you have permission to share. We resize images and remove embedded metadata when saving.")),
     row,
     h("p", { className: "help-text" }, t("PNG, JPEG, or WebP, up to 2 MB each, and up to five pictures per bio. Save bio to keep your changes. Pictures are public only while this bio is published.")),
-    h("p", { className: "help-text" }, t("Unstarring or removing this tag also removes its picture when you save.")),
+    h("p", { className: "help-text" }, t("Removing this tag also removes its picture when you save.")),
     status,
   );
 

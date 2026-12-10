@@ -59,7 +59,6 @@ export const zhErrors: Readonly<Record<string, string>> = {
   INVALID_PICTURE: "请选择不超过 2 MB 且不超过 1600 万像素的 PNG、JPEG 或 WebP 图片。",
   INVALID_PICTURE_CREDIT: "图片署名须写在一行内，最多 100 个字符。",
   TOO_MANY_PICTURES: "每张名片最多可为 5 个标签添加配图。",
-  PICTURE_REQUIRES_STAR: "请先给这个标签加星，再添加图片。",
   NO_MATCH: "没有可标为已读的双向配对。",
   INVALID_CONTACT_LINKS: "最多可添加 5 个链接，每个链接的名称须为 1 至 40 个字符。",
   INVALID_CONTACT_URL: "请输入以 https:// 开头的完整个人主页网址，网址不能含有空格或登录凭据。",

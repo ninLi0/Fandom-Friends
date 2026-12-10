@@ -71,14 +71,14 @@ body > #status[role="status"]:not(:empty) { margin-top: 12px; padding: 10px 14px
 /* Chosen tags share the card's group titles and pill styling. */
 .editor-page .tag-group-label { margin-bottom: 0; color: var(--ff-muted); font-size: 13px; font-weight: 600; letter-spacing: 0; line-height: 1.4; text-transform: none; }
 .editor-page .tag-chip { min-height: 34px; gap: 6px; padding: 2px 2px 2px 12px; border-radius: 999px; font-size: 14px; font-weight: 550; line-height: 1.3; }
-.editor-page .tag-chip-name { min-width: 0; overflow-wrap: anywhere; }
+.editor-page .tag-chip.has-thumb { padding-left: 4px; }
+.editor-page .tag-chip-name { min-width: 0; overflow-wrap: anywhere; border-radius: 999px; }
+.editor-page .tag-chip-thumb { width: 26px; height: 26px; }
 .editor-page:lang(zh-Hans) .tag-chip-name { font-weight: 400; }
-.editor-page:lang(zh-Hans) .tag-chip:has(.tag-favorite[aria-pressed="true"]) .tag-chip-name { font-weight: 700; }
-.editor-page :is(.tag-favorite, .tag-remove) { flex: none; width: 28px; height: 28px; border-radius: 50%; font-size: 18px; }
-.editor-page .tag-artwork { border-radius: 999px; }
-.editor-page .tag-favorite { margin-right: -4px; font-size: 16px; }
+.editor-page:lang(zh-Hans) .tag-chip:has(.tag-chip-star) .tag-chip-label { font-weight: 700; }
+.editor-page .tag-remove { flex: none; width: 28px; height: 28px; border-radius: 50%; font-size: 18px; }
 /* The focus ring hugs the round button, so it stays inside the pill instead of covering the name. */
-.editor-page :is(.tag-favorite, .tag-remove):focus-visible, .search-page .tags li button:focus-visible { outline-offset: 0; }
+.editor-page .tag-remove:focus-visible, .search-page .tags li button:focus-visible { outline-offset: 0; }
 
 /* Layout choices. Each thumbnail is a small card on a tinted ground, drawn from flat shapes:
    ::before is the card, the first span its pictures, the second the name, the third the tag lines. */

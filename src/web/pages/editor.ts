@@ -78,6 +78,8 @@ export const editorPage: Page = (context) => {
   let pendingSaveID: string | null = null;
   let previewColor: string | undefined;
   let section: EditorSection = "content";
+  /** The tag whose panel is open: its picture, its star, and removing it. */
+  let openTag: string | null = null;
   let nameInput: HTMLInputElement | undefined;
   let toastTimer: ReturnType<typeof setTimeout> | undefined;
   const toastRegion = document.createElement("div");
@@ -190,7 +192,7 @@ export const editorPage: Page = (context) => {
   }
 
   function state() {
-    return { draft: draft!, catalog, bios, publication, user, dirty, section, tagSearch: tagSearch(), previewColor };
+    return { draft: draft!, catalog, bios, publication, user, dirty, section, tagSearch: tagSearch(), previewColor, openTag };
   }
 
   function selectSection(next: EditorSection) {
@@ -495,6 +497,7 @@ export const editorPage: Page = (context) => {
     nameInput?.blur();
     if (!bio || !mayDiscard()) return false;
     draft = fromBio(bio);
+    openTag = null;
     pendingSaveID = null;
     dirty = false;
     resetTagSearch();
@@ -611,11 +614,22 @@ export const editorPage: Page = (context) => {
     render("card-color-toggle");
   }
 
-  function focusTagAction(action: "toggle-favorite" | "choose-tag-picture", id: string) {
-    root.querySelector<HTMLButtonElement>(`[data-action="${action}"][data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
+  /** Returns focus to a control for the tag after the tag list is drawn again: the tag itself, or one in its panel. */
+  function focusTagAction(action: "open-tag" | "toggle-favorite" | "choose-tag-picture", id: string) {
+    const selector = action === "open-tag" ? `.tag-chip-name[data-id="${CSS.escape(id)}"]` : `#tag-panel [data-action="${action}"][data-id="${CSS.escape(id)}"]`;
+    root.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true });
   }
 
-  /** One dialog per starred tag: a catalog picture where one is allowed, or the person's own upload. */
+  /** Opens a tag's panel below its group, or closes it, and keeps focus where the person was. */
+  function setOpenTag(id: string | null, focus: "open-tag" | null = "open-tag") {
+    const previous = openTag;
+    openTag = id;
+    updateEditor(true, false);
+    const target = id ?? previous;
+    if (focus && target) focusTagAction(focus, target);
+  }
+
+  /** One picture dialog per tag: a catalog picture where one is allowed, or the person's own upload. */
   async function findTagArtwork(tag: Tag, returnTo: "toggle-favorite" | "choose-tag-picture") {
     const active = draft;
     if (!active) return;
@@ -740,6 +754,7 @@ export const editorPage: Page = (context) => {
     if (name === "new-bio") {
       if (!mayDiscard()) return;
       draft = newDraft();
+      openTag = null;
       section = "content";
       pendingSaveID = null;
       dirty = false; resetTagSearch(); render();
@@ -760,7 +775,10 @@ export const editorPage: Page = (context) => {
       if (tag) await addExistingTag(tag);
       return;
     }
+    if (name === "open-tag") { setOpenTag(openTag === id ? null : id); return; }
+    if (name === "close-tag") { setOpenTag(null); return; }
     if (name === "remove-tag") {
+      if (openTag === id) openTag = null;
       draft.tagIds = draft.tagIds.filter((tag) => tag !== id);
       draft.starredTagIds = draft.starredTagIds.filter(tag => tag !== id);
       draft.pictures = draft.pictures.filter(picture => picture.tag !== id);
@@ -773,22 +791,19 @@ export const editorPage: Page = (context) => {
     if (name === "toggle-favorite") {
       const tag = catalog.tags.find(tag => tag.id === id);
       if (!tag || !draft.tagIds.includes(id)) return;
+      // The star only marks a current favorite; the tag keeps its picture either way.
       const wasFavorite = draft.starredTagIds.includes(id);
       draft.starredTagIds = wasFavorite
         ? draft.starredTagIds.filter(tag => tag !== id) : [...draft.starredTagIds, id];
-      if (wasFavorite) draft.pictures = draft.pictures.filter(picture => picture.tag !== id);
       dirty = true;
       updateEditor(true, false);
       focusTagAction("toggle-favorite", id);
-      if (!wasFavorite && canChooseTagArtwork(id) && !tag.picture && !draft.artwork.has(id)
-        && !draft.pictures.some(picture => picture.tag === id)) {
-        await findTagArtwork(tag, "toggle-favorite");
-      }
       return;
     }
     if (name === "choose-tag-picture") {
       const tag = catalog.tags.find(tag => tag.id === id);
-      if (tag && draft.starredTagIds.includes(id)) await findTagArtwork(tag, "choose-tag-picture");
+      if (!tag || !draft.tagIds.includes(id)) return;
+      await findTagArtwork(tag, "choose-tag-picture");
       return;
     }
     if (name === "add-pairing") return addPairing(id);
@@ -818,7 +833,7 @@ export const editorPage: Page = (context) => {
       await answer(api.bios.discard({ bio: draft.id as BioID }));
       if (publication?.item === draft.id) publication = null;
       bios = bios.filter((bio) => bio.id !== draft!.id);
-      draft = bios.length ? fromBio(bios[0]!) : newDraft(); dirty = false; resetTagSearch(); render(); toast(t("Bio deleted.")); return;
+      draft = bios.length ? fromBio(bios[0]!) : newDraft(); openTag = null; dirty = false; resetTagSearch(); render(); toast(t("Bio deleted.")); return;
     }
     if (name === "copy-link") {
       const link = `${location.origin}/u/${user.handle}`;
@@ -996,6 +1011,12 @@ export const editorPage: Page = (context) => {
     if (event.key === "Escape" && root.querySelector('#card-color-toggle[aria-expanded="true"]')) {
       event.preventDefault();
       setCardColorOpen(false, true);
+      return;
+    }
+    // Escape closes an open tag panel and returns to its tag, unless a dialog (such as the picture dialog) is open.
+    if (event.key === "Escape" && openTag && !document.querySelector("dialog[open]")) {
+      event.preventDefault();
+      setOpenTag(null);
       return;
     }
     if ((event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "s") {

@@ -350,16 +350,16 @@ export type FandomFriendsWire = {
   };
   "/bios/pictures/set": {
     input: {
-      "bio": Jsonify<OneOf<[AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Drafting"]["_owner"]>[0], ["draft"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>[0], ["item"]>]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Illustrating"]["set"]>[0], ["item"]>]>>;
+      "bio": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Illustrating"]["set"]>[0], ["item"]>, AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Drafting"]["_owner"]>[0], ["draft"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>[0], ["item"]>]>]>>;
       "credit": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Illustrating"]["set"]>[0], ["credit"]>>;
       "data": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Illustrating"]["set"]>[0], ["data"]>>;
       "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["use"]>[0], ["session"]>>;
-      "tag": Jsonify<OneOf<[AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["tag"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Illustrating"]["set"]>[0], ["tag"]>]>>;
+      "tag": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Illustrating"]["set"]>[0], ["tag"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["tag"]>]>>;
     };
     output: {
       "bio": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Illustrating"]["set"]>[0], ["item"]>>;
     };
-    error: { error: AppWideError | "BIO_NOT_FOUND" | "INVALID_INPUT" | "INVALID_PICTURE" | "INVALID_PICTURE_CREDIT" | "NOT_SIGNED_IN" | "PICTURE_REQUIRES_STAR" | "TOO_MANY_PICTURES" };
+    error: { error: AppWideError | "BIO_NOT_FOUND" | "INVALID_INPUT" | "INVALID_PICTURE" | "INVALID_PICTURE_CREDIT" | "NOT_SIGNED_IN" | "TAG_NOT_ADDED" | "TOO_MANY_PICTURES" };
   };
   "/bios/rename": {
     input: {
@@ -1665,10 +1665,10 @@ export type FandomFriendsHttp = {
   };
   "/bios/pictures/set": {
     input: {
-      "bio": Jsonify<OneOf<[AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Drafting"]["_owner"]>[0], ["draft"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>[0], ["item"]>]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Illustrating"]["set"]>[0], ["item"]>]>>;
+      "bio": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Illustrating"]["set"]>[0], ["item"]>, AllOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Drafting"]["_owner"]>[0], ["draft"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>[0], ["item"]>]>]>>;
       "credit": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Illustrating"]["set"]>[0], ["credit"]>>;
       "data": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Illustrating"]["set"]>[0], ["data"]>>;
-      "tag": Jsonify<OneOf<[AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["tag"]>, AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Illustrating"]["set"]>[0], ["tag"]>]>>;
+      "tag": Jsonify<OneOf<[AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Illustrating"]["set"]>[0], ["tag"]>, AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Tagging"]["_cardTagsOf"]>>>, ["tag"]>]>>;
     };
     output: {
       "bio": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Illustrating"]["set"]>[0], ["item"]>>;

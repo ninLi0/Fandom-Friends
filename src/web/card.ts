@@ -65,6 +65,8 @@ export function drawCard(card: Card, handle?: string): HTMLElement {
     starredTagIds: card.tags.filter(tag => tag.favorite).map(tag => tag.tag),
     boundaries: card.boundaries,
     pictures: card.pictures,
+    // The artwork the owner chose leads the picture window, as in the editor's preview.
+    artwork: new Map(card.tags.flatMap((tag) => tag.artwork ? [[tag.tag, tag.artwork] as const] : [])),
     look: { template: card.look.template ?? "", layout: card.look.layout ?? "poster", font: card.look.font ?? "Sans", palette: card.look.palette ?? "Ocean" },
   }, catalog);
   return wrapper.firstElementChild as HTMLElement;

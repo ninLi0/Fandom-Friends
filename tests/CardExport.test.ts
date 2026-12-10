@@ -166,7 +166,7 @@ describe("foil card integration", () => {
     }
   });
 
-  test("default artwork appears until a chosen fandom, character or pairing is starred", () => {
+  test("a star marks a current favorite without hiding any other tag's artwork", () => {
     const fandom: Catalog = { ...fullCatalog, tags: [
       { id: "frieren", name: "Frieren", category: "character", parents: [], aliases: [] },
       { id: "fern", name: "Fern", category: "character", parents: [], aliases: [] },
@@ -178,15 +178,27 @@ describe("foil card integration", () => {
     expect(plain).toContain("Frieren");
     expect(plain.match(/<img/g)?.length).toBe(2);
     expect(plain).toContain('class="fc-art"');
-    expect(favorite.match(/<img/g)?.length).toBe(1);
+    expect(favorite.match(/<img/g)?.length).toBe(2);
     expect(favorite).toContain('class="fc-pic"');
     expect(favorite).toContain('alt="Frieren"');
-    expect(favorite).not.toContain('alt="Fern"');
+    expect(favorite).toContain('alt="Fern"');
     expect(favorite).toContain('class="fc-tag">Fern');
     expect(favorite).toContain('aria-label="Current favorite"');
     expect(renderCard({ ...selected, starredTagIds: ["art"] }, fandom).match(/<img/g)?.length).toBe(2);
     expect(renderCard({ ...selected, starredTagIds: ["removed-tag"] }, fandom).match(/<img/g)?.length).toBe(2);
     expect(favorite).not.toContain('class="fc-av"');
+  });
+
+  test("artwork the person chose for a tag leads the picture window, starred or not", () => {
+    const chosen = "https://upload.wikimedia.org/wikipedia/commons/a/ab/Chosen.png";
+    const tags: Catalog["tags"] = ["Frieren", "Fern"].map(name => ({ id: name, name, category: "character" as const, parents: [], aliases: [] }));
+    const artwork = new Map([["Fern", { title: "File:Chosen.png", picture: { url: chosen, sourceUrl: "https://commons.wikimedia.org/wiki/File:Chosen.png", credit: "An artist", license: "https://creativecommons.org/licenses/by-sa/4.0/" } }]]);
+    for (const starredTagIds of [[], ["Frieren"]]) {
+      const markup = renderCard({ ...base, tagIds: ["Frieren", "Fern"], starredTagIds, artwork }, { ...fullCatalog, tags });
+      const sources = [...markup.matchAll(/<img[^>]*\ssrc="([^"]+)"/g)].map(([, source]) => source);
+      expect(sources).toHaveLength(2);
+      expect(sources[0]).toBe(chosen);
+    }
   });
 
   test("per-bio Commons artwork overrides the catalog without changing other bios or personal uploads", () => {
@@ -339,7 +351,8 @@ describe("foil card integration", () => {
       expect(elementsIn(card, sheet + " > .fc-row", "data-group")).toEqual(["fandom"]);
       expect(elementsIn(card, sheet + " > .fc-other-favorites > .fc-row", "data-group")).toEqual(["character", "pairing", "interest"]);
       expect(elementsIn(card, ".fc-paper > .fc-snap img", "alt")).toEqual(["Frieren"]);
-      expect(elementsIn(card, ".fc-collage-photos > figure img", "alt")).toEqual(portraits.slice(1, count));
+      // Stars no longer narrow the photos: every portrait shows, whichever are starred.
+      expect(elementsIn(card, ".fc-collage-photos > figure img", "alt")).toEqual(portraits.slice(1));
     }
     const longer = render([...ten, characters[3]!]);
     expect(elementsIn(longer, sheet + " > .fc-other-favorites > .fc-row", "data-group")).toEqual(["character"]);
@@ -384,14 +397,14 @@ describe("foil card integration", () => {
     }
   });
 
-  test("limits personal art and hides images for removed or unstarred tags", () => {
+  test("limits personal art, keeps it on unstarred tags, and hides it for removed tags", () => {
     const tags: Catalog["tags"] = Array.from({ length: 7 }, (_, i) => ({ id: `art-${i}`, name: `Sketch ${i}`, category: "interest", parents: [], aliases: [] }));
     const pictures = tags.map(tag => ({ tag: tag.id, url: image, credit: tag.name }));
     const markup = renderCard({ ...base, tagIds: tags.map(tag => tag.id), starredTagIds: tags.map(tag => tag.id), pictures }, { ...fullCatalog, tags });
     expect(markup.match(/data-personal-picture/g)?.length).toBe(maxBioPictures);
-    const unstarred = renderCard({ ...base, starredTagIds: [], pictures: [{ tag: "art", url: image, credit: "Hidden art credit" }] }, fullCatalog);
-    expect(unstarred).not.toContain("data-personal-picture");
-    expect(unstarred).not.toContain("Hidden art credit");
+    const unstarred = renderCard({ ...base, starredTagIds: [], pictures: [{ tag: "art", url: image, credit: "Unstarred art credit" }] }, fullCatalog);
+    expect(unstarred).toContain("data-personal-picture");
+    expect(unstarred).toContain("Unstarred art credit");
     const removed = renderCard({ ...base, tagIds: [], pictures: [{ tag: "art", url: image, credit: "Removed tag credit" }] }, fullCatalog);
     expect(removed).not.toContain("Removed tag credit");
   });

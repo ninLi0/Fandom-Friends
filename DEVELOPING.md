@@ -79,7 +79,7 @@ The beta browser checks are documented in the `design/f5-*.md` notes. Saved pict
 | Sessioning | who a browser is signed in as | sign-in |
 | Drafting | a person's saved bios, by name | several bios per person |
 | Describing | a bio's public display name, short note, and boundary labels | public profile details and Do Not Interact section |
-| Tagging | the tag list, bio placements, and per-placement star flags | interests and favorite emphasis |
+| Tagging | the tag list, bio placements, and per-placement star flags | interests and current favorites |
 | FandomCataloging | pending requests for missing works | looking up fandoms in Wikidata and requesting missing ones |
 | Synonymizing | which tag names mean the same tag | "Sousou no Frieren" = "Frieren" |
 | Grouping | which tag lies under which | "Fern/Stark" counts as "Frieren" |
@@ -87,7 +87,7 @@ The beta browser checks are documented in the `design/f5-*.md` notes. Saved pict
 | Publishing | handles, the one displayed bio, and Open to New Friends | sharing and search |
 | Matching | private choices, undo receipts, mutual pairs, notice identities, and each participant's seen flag | recommendations flow, Undo, and notifications |
 | Contacting | optional labeled URLs and a Discord username for an owner | contact methods shared only after mutual interest |
-| Illustrating | bounded normalized pictures and credits keyed by bio and tag | personal art on starred tags |
+| Illustrating | bounded normalized pictures and credits keyed by bio and tag | personal art on any tag |
 | Granting | who holds a role | moderators |
 | Approving | proposed changes waiting for a decision | tag suggestions |
 | Reviewing | review runs and what each found | the tag review with Claude |
@@ -112,7 +112,7 @@ Every call is a `POST` under `/api` with a JSON body. The session is a cookie th
 | `/bios/tags/add`, `/bios/tags/remove` | `bio`, `tag` | `bio`, `card` | the bio's owner |
 | `/bios/tags/favorite` | `bio`, `tag`, `favorite` | `bio`, `card` | the bio's owner; tag must be attached |
 | `/bios/tags/picture` | `bio`, `tag`, Commons file or AniList entry `title` | `bio`, `card` | the bio's owner; imported tag must be attached |
-| `/bios/pictures/set` | `bio`, `tag`, `data`, `credit` | `bio` | the bio's owner; tag must be starred |
+| `/bios/pictures/set` | `bio`, `tag`, `data`, `credit` | `bio` | the bio's owner; tag must be on the bio |
 | `/bios/pictures/remove` | `bio`, `tag` | `bio` | the bio's owner |
 | `/bios/look/template` | `bio`, `template` | `bio`, `card` | the bio's owner |
 | `/bios/look/font` | `bio`, `font` | `bio`, `card` | the bio's owner |
@@ -211,11 +211,11 @@ A bio's saved name stays private; its display name and note are what other peopl
 
 ## Starred tags, boundaries, and pictures
 
-Stars belong to a bio's tag placements. The foil card initially shows available fandom and character artwork. Starring a fandom, character, or pairing narrows its artwork window to those favorites. Stars also appear first within their category and carry a star marker. Interests can be starred for emphasis and personal uploads without changing the catalog-art window. Other selected tags remain visible as text. Tag membership and the approved shared-tag/shared-fandom ranking are unchanged. Do Not Interact is a separate public list in Describing: at most ten nonblank labels of 64 characters each, trimmed and deduplicated ignoring case. It does not block accounts or filter recommendations. Both features follow Save bio, Save as new, and the existing unsaved-change checks.
+Stars belong to a bio's tag placements and mark current favorites: a starred tag comes first within its category and carries a star marker. Stars do not choose pictures. The foil card's picture window leads with the artwork the person chose for a tag, then shows the other fandom and character artwork. An uploaded picture shows beside its tag, starred or not. Tag membership and the approved shared-tag/shared-fandom ranking are unchanged. Do Not Interact is a separate public list in Describing: at most ten nonblank labels of 64 characters each, trimmed and deduplicated ignoring case. It does not block accounts or filter recommendations. Both features follow Save bio, Save as new, and the existing unsaved-change checks.
 
 The canonical API/storage preference is `favorite`: `/bios/tags/favorite` accepts `bio`, `tag`, and `favorite`, and card tags expose `favorite`. Existing saved placements read `favorite ?? starred ?? false`; setting or clearing a favorite removes the legacy `starred` field. The browser draft keeps `starredTagIds` as a UI adapter for this same preference. There are no independent star/favorite states.
 
-Every starred tag in the editor has an Image button that opens one picture dialog for that tag; its "Upload your own" view attaches one uploaded picture to the tag, with up to five per bio, and there is no separate pictures panel. PNG, JPEG, and WebP input is bounded to 2 MB and 16 megapixels. Illustrating decodes and normalizes images to WebP, at most 1280 pixels and 256 KB, with metadata removed. Files remain local until Save; the API checks ownership and the starred prerequisite. Unstarring/removing a tag removes its picture on Save. Bio and account deletion clear stored pictures.
+Clicking a tag in the editor opens its panel below the tag's group (`tagPanel` in `src/web/editor-view.ts`): the tag's picture and its status, a button that opens the picture dialog, a "Current favorite" checkbox (the star), Remove, and Done. Escape or Done closes it. Until F7 a picture needed a star and starring was the way into the picture dialog; user testing found that hard to discover, so the two are now separate. In the picture dialog, the "Upload your own" view attaches one uploaded picture to the tag, with up to five per bio, and there is no separate pictures panel. PNG, JPEG, and WebP input is bounded to 2 MB and 16 megapixels. Illustrating decodes and normalizes images to WebP, at most 1280 pixels and 256 KB, with metadata removed. Files remain local until Save; the API checks ownership and that the tag is on the bio (`TAG_NOT_ADDED` otherwise). Unstarring keeps the picture; removing a tag removes its picture on Save. Bio and account deletion clear stored pictures.
 
 The current foil renderer and its consumers share `data-bio-card`, `data-card-content`, and `data-card-identity` hooks. Match visibility tracking, integrated contacts, uploaded pictures, boundaries, and export use this combined card. [Integration notes](design/f5-teammate-integration-notes.md) record how the card redesign and the beta features were combined.
 
@@ -245,7 +245,7 @@ Choosing a Wikidata result creates or reuses the shared tag immediately. Saving 
 
 Choose a character result to add it to the bio draft. A fandom result with a reusable Wikimedia Commons picture shows its picture and credit in the picker and on the bio card.
 
-The image picker on a starred imported fandom or character searches AniList (anime, manga, and characters, without adult works; `src/catalog/anilist.ts`) or Wikimedia Commons. It opens on AniList and moves to Wikimedia Commons when no AniList result's name is close to the tag's name. An AniList result is titled by its kind and id, such as `AniList:anime/154587`, and is credited "Picture from AniList" with a link to its page. Its selected artwork belongs to that saved bio; saving fetches the picture again by its title on the server and verifies the source, credit, and reuse metadata. It stays distinct from personal uploads, and changing it does not overwrite an uploaded picture. Catalog artwork remains saved when unstarred; personal uploads are removed on unstar as described above.
+The image picker on an imported fandom or character searches AniList (anime, manga, and characters, without adult works; `src/catalog/anilist.ts`) or Wikimedia Commons. It opens on AniList and moves to Wikimedia Commons when no AniList result's name is close to the tag's name. An AniList result is titled by its kind and id, such as `AniList:anime/154587`, and is credited "Picture from AniList" with a link to its page. Its selected artwork belongs to that saved bio; saving fetches the picture again by its title on the server and verifies the source, credit, and reuse metadata. It stays distinct from personal uploads, and changing it does not overwrite an uploaded picture. Catalog artwork remains saved when unstarred; personal uploads are removed on unstar as described above.
 
 Type a character name followed by a fandom, such as `Anna Frozen`, to find the character from that work. Shared tag suggestions use stored fandom associations. The bio editor searches Wikidata automatically after a brief typing pause and adds catalog results alongside shared tags and pairing suggestions.
 
@@ -259,7 +259,7 @@ A moderator looks after the shared tag list at `/moderate`. Only moderators see 
 - **The tag review.** Set `ANTHROPIC_API_KEY` to turn on **Review tags with Claude**; without it, the button says review is not set up. `TAG_REVIEW_MODEL` picks another model than `claude-opus-5-5`. A review reads the next 600 main tags in name order and sends Claude only their names, other names, kinds, parents, sources, and qualifiers, 150 at a time. A suggestion can merge two tags, add another name, move a character to a new only parent, also place it under a second work while keeping its parent, rename, or retire. It keeps at most 25 suggestions, and nothing changes until a moderator accepts one. Accepting a move is refused when the tag has gained a second parent since it was suggested, or already lies under the target. Never commit the key.
 - **Trying it without a key.** `bun scripts/fake-tag-review.ts` adds a few tags with mistakes to a local database and reviews them with a scripted stand-in, so the page has suggestions. Set `MONGODB_URI` to the database the dev server uses. The script refuses any database that is not on this computer.
 - **Undo.** A merge or a retirement cannot be undone, so the page asks before either.
-- **What a merge or retirement does to bios.** A merge moves each bio's star to the tag it joins. A chosen catalog artwork moves along when that tag is an imported fandom or character and the bio chose none for it, and is dropped otherwise. An uploaded picture moves along unless the bio already has one for that tag. Retiring a tag removes it from every bio with its star, artwork, and picture. A tag with tags under it is not retired: move or retire those first.
+- **What a merge or retirement does to bios.** A merge moves each bio's tag, with its star, to the tag it joins. A chosen catalog artwork moves along when that tag is an imported fandom or character and the bio chose none for it, and is dropped otherwise. An uploaded picture moves along unless the bio already has one for that tag. Retiring a tag removes it from every bio with its star, artwork, and picture. A tag with tags under it is not retired: move or retire those first.
 - **Deleting a moderator's account** revokes the role. Suggestions they decided keep their name as the one who decided. Also remove the name from `MODERATORS`, or the next start grants the role to the deleted name again (nobody can sign in as it).
 - **The starter list after moderation.** Every start loads `src/seed/vocabulary.ts` again. If a moderator's change makes the concepts refuse one of its links or placements, that one is skipped and logged as `Vocabulary: skipped …`, and the server still starts. The loader still adds back a starter name a moderator removed or renamed.
 

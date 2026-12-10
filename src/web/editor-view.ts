@@ -1,6 +1,6 @@
 /** Editor markup taken from local MVP commit 89c72bf. */
 import { CARD_COLOR_ROWS, paletteColor, swatchCheckColor } from "../client/color.ts";
-import { catalogPictureCredit, catalogPictureImage } from "./card-pictures.ts";
+import { catalogPictureCredit, catalogPictureImage, defaultTagPicture } from "./card-pictures.ts";
 import { effectiveLook, escapeHtml as e, renderCard } from "./mvp-card.ts";
 import { type Bio, type Catalog, type CatalogPicture, type Category, type Draft, type Publication, type Tag, type User } from "./mvp-types.ts";
 import { fandomList } from "./tag-picker.ts";
@@ -137,15 +137,17 @@ export interface EditorViewState {
   section: EditorSection;
   tagSearch: EditorTagSearch;
   previewColor?: string;
+  /** The tag whose panel is open below its group, if any. */
+  openTag?: string | null;
 }
 
 export function renderEditorPreview(draft: Draft, catalog: Catalog, handle: string | null, previewColor?: string): string {
   const look = effectiveLook(previewColor ? { ...draft, palette: previewColor } : draft, catalog);
-  const pictureHint = t("Add and star a tag. Choose “Image” to use tag artwork or upload your own.");
+  const pictureHint = t("Add a tag, then click it to choose a picture or upload your own.");
   return renderCard({ ...draft, look, handle }, catalog, pictureHint);
 }
 
-export function editorView({ draft, catalog, bios, publication, user, dirty, section, tagSearch, previewColor }: EditorViewState) {
+export function editorView({ draft, catalog, bios, publication, user, dirty, section, tagSearch, previewColor, openTag = null }: EditorViewState) {
 function bioTab(id: string, name: string, active: boolean, published: boolean, unsaved = false): string {
   return `<button type="button" class="bio-tab${active ? ' active' : ''}${published ? ' published' : ''}"
     data-action="select-bio" data-id="${e(id)}" ${unsaved ? 'data-unsaved-tab' : ''} aria-pressed="${active}" aria-keyshortcuts="F2" title="${e(t("{name} · Double-click to rename", { name }))}">
@@ -208,7 +210,7 @@ function renderFields(search: ReturnType<typeof tagSearchView>): string {
     <section class="panel editor-intro">
     ${current ? `<p class="editor-public-note">${t("Saving updates your public card.")}</p>` : ''}
     <div class="field"><label class="field-label" for="display-name">${t("Display name")}</label><input class="input" id="display-name" data-field="displayName" value="${e(draft.displayName)}" maxlength="60" required autocomplete="nickname"></div><div class="field"><label class="field-label" for="bio-note">${t("A little about you")} <span class="help-inline">${t("Optional")}</span></label><textarea class="textarea" id="bio-note" data-field="note" rows="3" maxlength="280" placeholder="${t("Currently thinking about…")}">${e(draft.note)}</textarea><p class="help-text">${t("Skip sensitive details such as your exact age or location.")} <span id="note-count">${draft.note.length}</span>/280</p></div>
-    <div class="section-heading"><h2>${t("Your very specific interests")}</h2><p class="panel-description">${t("Fandom and character artwork shows by default. Star fandoms, characters, or pairings to show only their artwork. Each starred tag has an Image button for choosing its picture or uploading your own.")}</p></div><div id="editor-tags">${tagSelection(draft.tagIds, 'editor')}</div>
+    <div class="section-heading"><h2>${t("Your very specific interests")}</h2><p class="panel-description">${t("Click a tag to choose its picture, upload your own, or mark it as a current favorite.")}</p></div><div id="editor-tags">${tagSelection(draft.tagIds, 'editor')}</div>
     <div class="tag-picker">
       <label class="field-label" for="editor-search">${t("Find a tag")}</label>
       <input class="input tag-search" id="editor-search" type="search" maxlength="200" autocomplete="off" placeholder="${t("Try Anna Frozen, Fern Stark, or sketch swaps…")}" value="${e(tagSearch.query)}" aria-controls="editor-suggestions editor-fandoms">
@@ -264,32 +266,60 @@ function publishingPanel(): string {
 
 function tagSelection(ids: string[], context: 'editor' | 'discover'): string {
   const favorites = new Set(draft.starredTagIds);
+  const caret = '<svg class="tag-chip-caret" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false"><path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const groups = categories.map((category) => {
     const tags = catalog.tags.filter((tag) => tag.category === category.id && ids.includes(tag.id));
     if (!tags.length) return '';
+    let panel = '';
     const chips = tags.map((tag) => {
       const id = e(tag.id);
       const name = e(tagLabel(tag.name, tag.zhName));
-      const starred = favorites.has(tag.id);
-      const star =
-        `<button type="button" class="tag-favorite" data-action="toggle-favorite" data-id="${id}" aria-label="${starred ? t('Unstar') : t('Star')} ${name}" aria-pressed="${starred}"><span aria-hidden="true">${starred ? '★' : '☆'}</span></button>`;
-      // The check mark means this bio gives the tag a picture of its own: an upload or a chosen catalog picture.
-      const uploaded = draft.pictures.some((picture) => picture.tag === tag.id);
-      const pictureState = uploaded ? t('your own picture is set') : draft.artwork.has(tag.id) ? t('a catalog picture is chosen') : t('no picture chosen');
-      const hasPicture = uploaded || draft.artwork.has(tag.id);
-      const pictureButton = starred
-        ? `<button type="button" class="tag-artwork" data-action="choose-tag-picture" data-id="${id}" title="${t("Image: {name}", { name: pictureState })}" aria-label="${t("Image for {name}, {status}", { name, status: pictureState })}">${t("Image")}${hasPicture ? '<span aria-hidden="true"> ✓</span>' : ''}</button>`
-        : '';
-      return `<span class="tag-chip ${tag.category}">
-        <span class="tag-chip-name">${name}</span>
-        ${star}
-        ${pictureButton}
+      const favorite = favorites.has(tag.id);
+      // This bio's own picture for the tag: an upload, or a picture chosen from AniList or Wikimedia Commons.
+      const upload = draft.pictures.find((picture) => picture.tag === tag.id);
+      const chosen = draft.artwork.get(tag.id);
+      const own = upload?.url ?? chosen?.picture.url;
+      const open = openTag === tag.id;
+      if (open) panel = tagPanel(tag, name, favorite, upload ? 'upload' : chosen ? 'chosen' : null, own, context);
+      const thumb = own ? `<img class="tag-chip-thumb" src="${e(own)}" alt="">` : '';
+      const star = favorite ? `<span class="tag-chip-star" aria-hidden="true">★</span><span class="sr-only">${t(", current favorite")}</span>` : '';
+      return `<span class="tag-chip ${tag.category}${open ? ' open' : ''}${own ? ' has-thumb' : ''}">
+        <button type="button" class="tag-chip-name" data-action="open-tag" data-id="${id}" aria-expanded="${open}"${open ? ' aria-controls="tag-panel"' : ''}>${thumb}<span class="tag-chip-label">${name}</span>${star}${caret}</button>
         <button type="button" class="tag-remove" data-action="remove-tag" data-context="${context}" data-id="${id}" aria-label="${t("Remove {name}", { name })}"><span aria-hidden="true">×</span></button>
       </span>`;
     }).join('');
-    return `<div class="tag-group"><h3 class="tag-group-label">${e(t(category.title))}</h3><div class="selected-tags">${chips}</div></div>`;
+    return `<div class="tag-group"><h3 class="tag-group-label">${e(t(category.title))}</h3><div class="selected-tags">${chips}</div>${panel}</div>`;
   }).join('');
   return groups || `<p class="tag-empty">${context === 'editor' ? t('Pick a few tags below.') : t('All open bios, until you narrow things down.')}</p>`;
+}
+
+/**
+ * The panel below a tag's group: its picture, whether it is a current favorite, and removing it. A picture and a star
+ * are separate: any tag may have a picture, and the star only marks what the person is into right now.
+ */
+function tagPanel(tag: Tag, name: string, favorite: boolean, kind: 'upload' | 'chosen' | null, own: string | undefined, context: 'editor' | 'discover'): string {
+  const id = e(tag.id);
+  // Only fandom and character tags show their default artwork on the card.
+  const fallback = tag.category === 'fandom' || tag.category === 'character' ? defaultTagPicture(tag) : undefined;
+  const shown = own ?? fallback;
+  const status = kind === 'upload' ? t('your own picture') : kind === 'chosen' ? t('a picture you chose') : fallback ? t('default artwork') : t('none yet');
+  const picture = shown
+    ? `<img src="${e(shown)}" alt="">`
+    : '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="9" cy="10" r="1.8" fill="currentColor"/><path d="m5 18 5-5 3.5 3.5L16 14l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+  return `<div class="tag-panel ${tag.category}" id="tag-panel" role="group" aria-labelledby="tag-panel-title">
+    <div class="tag-panel-picture">${picture}</div>
+    <div class="tag-panel-body">
+      <p class="tag-panel-title" id="tag-panel-title">${name}</p>
+      <p class="tag-panel-status">${t("Picture: {status}", { status })}</p>
+      <button type="button" class="button secondary tag-panel-choose" data-action="choose-tag-picture" data-id="${id}">${kind ? t("Change picture") : t("Choose a picture or upload your own")}</button>
+      <label class="tag-panel-favorite"><input type="checkbox" data-action="toggle-favorite" data-id="${id}"${favorite ? ' checked' : ''}> <span>${t("Current favorite")}</span></label>
+      <p class="tag-panel-hint">${t("Your card highlights it and lists it first.")}</p>
+      <div class="tag-panel-actions">
+        <button type="button" class="tag-panel-link" data-action="remove-tag" data-context="${context}" data-id="${id}">${t("Remove tag")}</button>
+        <button type="button" class="tag-panel-link" data-action="close-tag" data-id="${id}">${t("Done")}</button>
+      </div>
+    </div>
+  </div>`;
 }
 
   const search = tagSearchView(tagSearch, draft.tagIds);

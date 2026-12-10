@@ -52,7 +52,7 @@ export const Card = former(
       note,
       boundaries,
       pictures: each(Illustrating._pictures({ item: bio }).is({ tag: pictureTag, url: pictureUrl, credit: pictureCredit }))
-        .where(Tagging._cardTagsOf({ item: bio }).is({ tag: pictureTag, favorite: true }))
+        .where(Tagging._cardTagsOf({ item: bio }).is({ tag: pictureTag }))
         .form({ tag: pictureTag, url: pictureUrl, credit: pictureCredit }),
       tags: each(Tagging._cardTagsOf({ item: bio }).is({ tag, name, zhName, picture, favorite, artwork })).form({
         tag,
