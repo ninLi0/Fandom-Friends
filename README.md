@@ -3,6 +3,7 @@
 Fandom Friends helps people in online fandoms introduce themselves with a bio card built from tags, and find fans who share their specific interests. Contact details are shared only when both people agree.
 
 - **Live app:** https://fandom-friends.mit-sdg.dev
+- **Final report:** [report/final-report.md](report/final-report.md)
 - **Team:** Eric Ni, Samantha Shih, Heyang Ni and Katherine Liu, for MIT 6.1040, Fall 2026
 
 ## What you can do
@@ -21,7 +22,7 @@ The app works in English and Simplified Chinese.
 | Design (F3) | [Concept design](concept-design.md), with [concept specifications](design/concepts) and [synchronizations](design/compositions) · [Design summary](design-summary.md) · [User journey](user-journey.md) · [Visual design study](fandom-friends-design-study.pptx) |
 | Building (F4, F5) | [Development plan](development-plan.md) · [Mentor meetings](mentor-meetings/README.md) |
 | User testing (F6) | [Task list](user-testing/task-list.md) · [Study 1](user-testing/study-1.md) · [Study 2](user-testing/study-2.md) · [Summary of lessons](user-testing/lessons.md) |
-| Final project (F7) | Final report (link to be added) |
+| Final project (F7) | [Final report](report/final-report.md) |
 
 ## Demo recordings
 
