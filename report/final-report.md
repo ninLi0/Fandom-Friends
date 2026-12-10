@@ -10,7 +10,11 @@ Alice tries making a separate page for her interests and artwork, with a link to
 
 ## Our design, and how it changed
 
-<!-- To be written: our design choices, and how they changed along the way. -->
+The design choices mostly change because of needs from the bad situation, and to have better user experiences.
+At first, I wanted an agent to automatically generate format, font, and colors for users’ bio cards based on what kind of works the user likes. For example, if a user likes comedies, the agent will choose a fun font and vibrant colors. This was intended to address the bad situation that it’s hard to decide how to format one’s bio. In implementation, I changed it to users can select one of the six formats, one of the three fonts, and can choose an arbitrary theme color for the bio card, because this gives user more sense of control, choosing one of the few is already much easier than formatting everything like positions of pictures text boxes by themselves.
+We chose to not have a “like,” “comment,” or “follower count” to users, because the bad situation included that in fandoms, people all follow the big active accounts with lots of followers, and small accounts get ignored. In the “Find Friends” page, we only display the filtered users in time order.
+We chose to not have an in-app chat function, because instead of rebuilding a chat app, this is built to serve what chat apps miss, and the chat function can be done in chat apps. Instead, users fill in their social links in their bios, and after a successful match, they reveal their socials to each other and chat on the corresponding platform. In the future we plan to implement a method to share on the corresponding social platform, like a message “We connected via Fandom Friends, say hi?” so the greetings will be easy.
+We at first debated over whether to have a mutual matching function, because unlike dating apps where dating profiles stay constant, in fandoms, people’s interests can change quickly and a user who another user previously matched can switch to a new bio and no longer be interested in the overlapping tags. We eventually decided to implement mutual matching because it would be a convenient way for users to meet other people with similar interests, and users can confirm then determine initiation requests.
 
 ## The final implementation
 
