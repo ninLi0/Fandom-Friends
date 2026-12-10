@@ -128,7 +128,7 @@ Every call is a `POST` under `/api` with a JSON body. The session is a cookie th
 | `/contacts/set` | `links`, `discord` | `contacts` | signed in; caller's details only |
 | `/cards/view` | `handle` | `handle`, `card` | anyone |
 | `/search` | `tags` (a list, may be empty) | `people`: each `handle`, `listedOn`, `card` | signed in |
-| `/connections/card` | `handle` | `handle`, `bio`, `card`, and the viewer’s connection `status` | signed in |
+| `/connections/card` | `handle` | `handle`, `bio`, `card`, connection `status`, and the incoming `request` ID (otherwise `null`) | signed in |
 | `/connections/send` | `handle`, `bio` | connection `status` | sender has a displayed bio and target is open to new friends |
 | `/connections/respond` | `request`, `accept` | `saved` | recipient of the request |
 | `/match/screen` | | `candidates` and `matches`, each with public cards; only mutual `matches` include `contacts`, stable `match` identity, current `notice` identity, and caller's `seen` flag | signed in |

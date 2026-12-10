@@ -688,6 +688,7 @@ export type FandomFriendsWire = {
         }[];
       };
       "handle": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Publishing"]["_byHandle"]>[0], ["handle"]>>;
+      "request": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Matching"]["_connection"]>>>, ["request"]>>;
       "status": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.computations)["connectionCardStatus"]["fn"]>>, []>>;
     };
     error: { error: AppWideError | "CARD_NOT_FOUND" | "INVALID_INPUT" | "NOT_SIGNED_IN" };
@@ -1993,6 +1994,7 @@ export type FandomFriendsHttp = {
         }[];
       };
       "handle": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Publishing"]["_byHandle"]>[0], ["handle"]>>;
+      "request": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Matching"]["_connection"]>>>, ["request"]>>;
       "status": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.computations)["connectionCardStatus"]["fn"]>>, []>>;
     };
     error: { error: HttpAppWideError | "INVALID_REQUEST" | "NOT_FOUND" | "UNAUTHORIZED" };

@@ -45,7 +45,7 @@ describe("connection requests from Find Friends", () => {
     expect((await card(alice, bob)).status).toBe("available");
     const sends = await Promise.all([done(send(alice, bob)), done(send(alice, bob))]);
     expect(sends.map(result => result.status)).toEqual(["sent", "sent"]);
-    expect((await card(alice, bob)).status).toBe("sent");
+    expect(await card(alice, bob)).toMatchObject({ status: "sent", request: null });
     const { matches, requests } = await updates(bob);
     expect(matches).toEqual([]);
     expect(requests).toEqual([{ handle: "alice", request: expect.any(String) }]);
@@ -53,15 +53,19 @@ describe("connection requests from Find Friends", () => {
     expect((await updates(carol)).requests).toEqual([]);
     expect((await done(bob.call("/match/screen"))).matches).toEqual([]);
     const incoming = await card(bob, alice);
-    expect(incoming.status).toBe("incoming");
+    expect(incoming).toMatchObject({ status: "incoming", request: requests[0].request });
+    expect((await card(carol, alice)).request).toBeNull();
+    expect((await card(bob, carol)).request).toBeNull();
+    expect(await done(app.visitor("/cards/view", { handle: alice.handle }))).not.toHaveProperty("request");
     expect(JSON.stringify(incoming)).not.toContain("alice_private");
-    const request = requests[0].request;
+    const request = incoming.request;
     expect((await alice.call("/connections/respond", { request, accept: true })).status).toBe(404);
     expect((await carol.call("/connections/respond", { request, accept: true })).status).toBe(404);
     expect(await done(bob.call("/connections/respond", { request, accept: true }))).toEqual({ saved: true });
     expect((await updates(bob)).requests).toEqual([]);
     expect((await updates(alice)).matches).toMatchObject([{ handle: "bob" }]);
-    expect((await card(alice, bob)).status).toBe("connected");
+    expect(await card(alice, bob)).toMatchObject({ status: "connected", request: null });
+    expect(await card(bob, alice)).toMatchObject({ status: "connected", request: null });
     expect((await done(bob.call("/match/screen"))).matches).toMatchObject([
       { handle: "alice", contacts: { discord: "alice_private" } },
     ]);
@@ -74,7 +78,8 @@ describe("connection requests from Find Friends", () => {
     await done(send(alice, bob));
     const { request } = (await updates(bob)).requests[0];
     await done(bob.call("/connections/respond", { request, accept: false }));
-    expect((await card(alice, bob)).status).toBe("sent");
+    expect(await card(alice, bob)).toMatchObject({ status: "sent", request: null });
+    expect(await card(bob, alice)).toMatchObject({ status: "available", request: null });
     await done(send(alice, bob));
     expect(await updates(bob)).toMatchObject({ requests: [], matches: [] });
     expect((await bob.call("/connections/respond", { request, accept: true })).status).toBe(404);

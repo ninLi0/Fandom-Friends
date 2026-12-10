@@ -24,7 +24,7 @@ export const zhUi: Record<string, string> = {
   "Connection requests": "好友申请",
   "Connection request from @{handle}": "来自 @{handle} 的好友申请",
   "Accept to match and share your saved contact details.": "接受后，你们就会配对成功，彼此可以看到对方保存的联系方式。",
-  "View bio": "查看名片",
+  "Open their bio to respond.": "打开对方的名片，回应好友申请。",
   "Decline": "婉拒",
   "Accept request from @{handle}": "接受 @{handle} 的好友申请",
   "Decline request from @{handle}": "婉拒 @{handle} 的好友申请",
@@ -33,7 +33,6 @@ export const zhUi: Record<string, string> = {
   "No notifications yet.": "暂时没有通知。",
   "Notifications ({count})": "通知（{count}）",
   "Review connection requests and revisit your matches here.": "在这里处理好友申请，查看已有的配对。",
-  "Connection requests from {handles}": "来自 {handles} 的好友申请",
   "Come back to your matches here, even after you’ve read them. If a match is undone, its notice disappears.": "你可以在这里再次查看已读的配对通知。如果配对取消，相应的通知也会消失。",
 
   // Tags and cards

@@ -8,7 +8,6 @@ export const zhShell: Record<string, string> = {
   "If @{handle} accepts, you’ll each see the other’s saved contact details.": "如果 @{handle} 接受申请，你们就能看到彼此保存的联系方式。",
   "Connection request sent to @{handle}.": "已向 @{handle} 发送好友申请。",
   "@{handle} wants to connect with you.": "@{handle} 想加你为好友。",
-  "View request": "查看申请",
   "You’re connected with @{handle}.": "你和 @{handle} 已成为好友。",
   "Publish a bio so people can see who’s sending a connection request.": "请先公开一张名片，让对方知道是谁发来的好友申请。",
   "Match": "配对",

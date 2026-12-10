@@ -1,50 +1,33 @@
-import { api, reason, refused } from "./api.ts";
-import { button, h } from "./dom.ts";
+import { h } from "./dom.ts";
 import { t } from "./i18n.ts";
-import { refreshMatchesAfterChoice, type ConnectionRequest } from "./match-updates.ts";
+import type { ConnectionRequest } from "./match-updates.ts";
 
-/** Pending requests stay actionable until the recipient answers, including after opening the bell. */
+export function requestBioLink(handle: string, go: (path: string) => void) {
+  const path = `/u/${encodeURIComponent(handle)}`;
+  const link = h("a", { href: path });
+  link.addEventListener("click", event => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault(); go(path);
+  });
+  return link;
+}
+
+/** Each request opens its sender's card, where the recipient can respond. */
 export function createRequestList(compact: boolean, go: (path: string) => void) {
   const list = h("ul", { className: compact ? "header-notification-list" : "notification-list", ariaLabel: t("Connection requests"), hidden: true });
-  const feedback = h("div", { className: compact ? "header-notification-status" : "notification-status", role: "status", tabIndex: -1 });
   const rows = new Map<string, { handle: string; row: HTMLLIElement }>();
 
-  function makeRow({ request, handle }: ConnectionRequest) {
-    const path = `/u/${encodeURIComponent(handle)}`;
-    const link = h("a", { href: path, className: "notification-link", textContent: t("View bio"), ariaLabel: t("Open @{handle}'s bio", { handle }) });
-    link.addEventListener("click", event => {
-      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      event.preventDefault(); go(path);
-    });
-    const accept = button(t("Accept"), () => respond(true), { className: "site-button primary", ariaLabel: t("Accept request from @{handle}", { handle }) });
-    const decline = button(t("Decline"), () => respond(false), { className: "site-button secondary", ariaLabel: t("Decline request from @{handle}", { handle }) });
-    const row = h("li", { className: (compact ? "header-notification-row" : "notification-row") + " connection-request is-new" },
+  function makeRow({ handle }: ConnectionRequest) {
+    const link = requestBioLink(handle, go);
+    if (!compact) link.className = "notification-row is-new";
+    link.append(
       h("span", { className: compact ? "header-notification-avatar" : "notification-symbol", ariaHidden: "true" }, Array.from(handle)[0]?.toLocaleUpperCase() ?? "@"),
-      h("div", { className: compact ? "header-notification-copy" : "notification-content" },
+      h(compact ? "span" : "div", { className: compact ? "header-notification-copy" : "notification-content" },
         h(compact ? "strong" : "h2", { className: compact ? "header-notification-title" : "" }, t("Connection request from @{handle}", { handle })),
-        h("p", { className: compact ? "header-notification-description" : "" }, t("Accept to match and share your saved contact details.")),
-        h("div", { className: "request-actions" }, accept, decline, link),
+        h(compact ? "span" : "p", { className: compact ? "header-notification-description" : "" }, t("Open their bio to respond.")),
       ),
     );
-
-    async function respond(accepted: boolean) {
-      accept.disabled = true;
-      decline.disabled = true;
-      feedback.textContent = "";
-      try {
-        const result = await api.connections.respond({ request, accept: accepted });
-        if (feedback.isConnected) {
-          feedback.textContent = refused(result) ? reason(result)
-            : t(accepted ? "You accepted the request from @{handle}." : "You declined the request from @{handle}.", { handle });
-          if (!refused(result) && row.contains(document.activeElement)) feedback.focus({ preventScroll: true });
-        }
-        await refreshMatchesAfterChoice();
-      } finally {
-        accept.disabled = false;
-        decline.disabled = false;
-      }
-    }
-    return row;
+    return h("li", { className: compact ? "header-notification-row is-new connection-request" : "connection-request" }, link);
   }
 
   function update(requests: readonly ConnectionRequest[]) {
@@ -62,5 +45,5 @@ export function createRequestList(compact: boolean, go: (path: string) => void) 
     }
     list.hidden = !selected.length;
   }
-  return { list, feedback, update };
+  return { list, update };
 }

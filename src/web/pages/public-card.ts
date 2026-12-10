@@ -8,6 +8,7 @@ import { refreshMatchesAfterChoice, watchMatchUpdates } from "../match-updates.t
 
 type ConnectionCard = Awaited<ReturnType<typeof api.connections.card>>;
 type CardResult = Awaited<ReturnType<typeof api.cards.view>> | ConnectionCard;
+type SignedInCard = Exclude<ConnectionCard, { error: unknown }>;
 
 export function publicCardPage(typed: string): Page {
   const handle = typed.toLowerCase();
@@ -17,17 +18,17 @@ export function publicCardPage(typed: string): Page {
     const message = h("p", { role: "status", tabIndex: -1 });
     let result: CardResult | undefined;
     let version = 0;
-    let sending = false;
+    let saving = false;
     let matchId: string | undefined;
 
     function drawActions() {
       fill(actions);
       message.textContent = "";
       if (!result || refused(result) || !("status" in result)) return;
-      const { bio, status } = result;
-      switch (status) {
+      const card = result;
+      switch (card.status) {
         case "available": {
-          const connect = button(t("Send connection request"), () => send(bio), { className: "site-button primary", disabled: sending });
+          const connect = button(t("Send connection request"), () => updateConnection(card), { className: "site-button primary", disabled: saving });
           const hint = h("small", { id: "connection-hint" }, t("If @{handle} accepts, you’ll each see the other’s saved contact details.", { handle }));
           connect.setAttribute("aria-describedby", hint.id);
           actions.append(connect, hint);
@@ -37,10 +38,21 @@ export function publicCardPage(typed: string): Page {
           message.textContent = t("Connection request sent to @{handle}.", { handle });
           actions.append(message);
           break;
-        case "incoming":
+        case "incoming": {
+          const request = card.request;
+          if (!request) break;
           message.textContent = t("@{handle} wants to connect with you.", { handle });
-          actions.append(message, button(t("View request"), () => go("/notifications"), { className: "site-button primary" }));
+          const consent = h("small", { id: "connection-consent" }, t("Accept to match and share your saved contact details."));
+          const accept = button(t("Accept"), () => updateConnection(card, { request, accept: true }), {
+            className: "site-button primary", disabled: saving, ariaLabel: t("Accept request from @{handle}", { handle }),
+          });
+          const decline = button(t("Decline"), () => updateConnection(card, { request, accept: false }), {
+            className: "site-button secondary", disabled: saving, ariaLabel: t("Decline request from @{handle}", { handle }),
+          });
+          accept.setAttribute("aria-describedby", consent.id);
+          actions.append(message, consent, accept, decline);
           break;
+        }
         case "connected":
           message.textContent = t("You’re connected with @{handle}.", { handle });
           actions.append(message, button(t("Your matches"), () => go(matchId ? "/match#match-" + encodeURIComponent(matchId) : "/match"), { className: "site-button secondary" }));
@@ -52,27 +64,29 @@ export function publicCardPage(typed: string): Page {
       }
     }
 
-    async function send(bio: Exclude<ConnectionCard, { error: unknown }>["bio"]) {
-      if (sending || !result || refused(result) || !("status" in result)) return;
-      sending = true;
-      const request = ++version;
+    async function updateConnection(card: SignedInCard, reply?: Parameters<typeof api.connections.respond>[0]) {
+      if (saving || result !== card) return;
+      saving = true;
+      const started = ++version;
+      for (const control of actions.querySelectorAll("button")) control.disabled = true;
       say("");
       try {
-        const response = await api.connections.send({ handle, bio });
-        if (request !== version) return;
-        if (refused(response)) {
-          say(reason(response));
-          if (response.error === "UNAUTHORIZED" || ["MATCH_CARD_UNAVAILABLE", "CONNECTION_BIO_REQUIRED"].includes(codeOf(response) ?? "")) await load();
+        const response = reply ? await api.connections.respond(reply) : await api.connections.send({ handle, bio: card.bio });
+        if (started !== version) {
+          if (!refused(response)) void refreshMatchesAfterChoice();
           return;
         }
-        result = { ...result, status: response.status };
-        drawActions();
-        message.focus({ preventScroll: true });
-        void refreshMatchesAfterChoice();
+        if (refused(response)) {
+          say(reason(response));
+          if (response.error !== "UNAUTHORIZED" && !["MATCH_CARD_UNAVAILABLE", "CONNECTION_BIO_REQUIRED", "NO_CONNECTION_REQUEST"].includes(codeOf(response) ?? "")) return;
+        } else if (reply) {
+          say(t(reply.accept ? "You accepted the request from @{handle}." : "You declined the request from @{handle}.", { handle }));
+        }
+        await Promise.all([load(), refreshMatchesAfterChoice()]);
+        if (!refused(response) && !reply && message.isConnected) message.focus({ preventScroll: true });
       } finally {
-        sending = false;
-        const control = actions.querySelector("button");
-        if (control) control.disabled = false;
+        saving = false;
+        for (const control of actions.querySelectorAll("button")) control.disabled = false;
       }
     }
 
@@ -85,7 +99,10 @@ export function publicCardPage(typed: string): Page {
       if (codeOf(result) === "CARD_NOT_FOUND") {
         return fill(section, h("h1", {}, `@${handle}`), h("p", {}, t("No bio is published at this address right now.")));
       }
-      fill(section);
+      fill(section, button(t("Try again"), () => {
+        say("");
+        return load();
+      }, { className: "site-button secondary" }));
       say(reason(result));
     }
     async function load() {
@@ -96,16 +113,18 @@ export function publicCardPage(typed: string): Page {
         response = await api.cards.view({ handle });
         if (request !== version) return;
       }
+      const firstIncoming = !result && !refused(response) && "status" in response && response.status === "incoming";
       result = response;
       render();
+      if (firstIncoming && document.activeElement === document.body) message.focus();
     }
     if (username) {
-      // Responding from the header can change this card while it is still open.
+      // A decision by the other person or in another tab can change the open card.
       let previous: string | undefined;
       onLeave(watchMatchUpdates((matches, _arrivals, requests) => {
         matchId = matches.find(match => match.handle === handle)?.match;
         const relationship = matchId ?? requests.find(request => request.handle === handle)?.request ?? "";
-        if (previous !== undefined && relationship !== previous && !sending) void load();
+        if (previous !== undefined && relationship !== previous && !saving) void load();
         previous = relationship;
       }));
     }

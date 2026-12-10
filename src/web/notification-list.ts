@@ -17,7 +17,7 @@ export function createNotificationList({ go, compact = false }: { go: (path: str
   const list = h("ul", { className: compact ? "header-notification-list" : "notification-list", ariaLabel: t("Match notifications") });
   const status = h("div", { className: compact ? "header-notification-status" : "notification-status", role: "status" });
   const pending = createRequestList(compact, go);
-  const element = h("div", { className: "notification-feed" }, pending.feedback, status, pending.list, list);
+  const element = h("div", { className: "notification-feed" }, status, pending.list, list);
   const rows = new Map<string, NotificationRow>();
   const visible = new Set<string>();
   const timers = new Map<string, { timer: number }>();
@@ -134,7 +134,6 @@ export function createNotificationList({ go, compact = false }: { go: (path: str
       if (update.seen) stop(update.notice); else schedule(update.notice);
     }
     const state = matchUpdateStatus();
-    if (!state.loaded) pending.feedback.textContent = "";
     fill(status, state.error ? h("p", {}, state.error)
       : !state.loaded ? h("p", {}, t("Loading notifications…"))
       : updates.length || requests.length ? null
