@@ -12,7 +12,7 @@ const cardStates = [...sendStates, "available", "unavailable", "needs-bio"];
 
 const CardView = endpoint(
   "/connections/card",
-  ({ session, handle, viewer, other, bio, listed, displayed, relationship, status }) =>
+  ({ session, handle, viewer, other, bio, listed, displayed, relationship, status, request }) =>
     receive({ session, handle })
       .then(Sessioning.use({ session }).responds({ subject: viewer }))
       .afterFlowSettles()
@@ -21,15 +21,16 @@ const CardView = endpoint(
           Publishing._byHandle({ handle }).is({ user: other }),
           Publishing._published({ publisher: other }).is({ item: bio, listed }),
           whether(Publishing._published({ publisher: viewer }).is({ item: displayed })),
-          Matching._connection({ user: viewer, other }).is({ status: relationship }),
+          Matching._connection({ user: viewer, other }).is({ status: relationship, request }),
           compute(computations.connectionCardStatus, { viewer, other, listed, displayed, relationship }, status),
-        ).then(respond({ handle, bio, card: Card({ bio }), status })).named("displayed"),
+        ).then(respond({ handle, bio, card: Card({ bio }), status, request })).named("displayed"),
         where(no(PublicBio({ handle }))).then(respond({ error: "CARD_NOT_FOUND" })).named("unavailable"),
       ),
   { input: { required: ["session", "handle"] }, validators: {
     input: claimInput,
-    output: validator(v => hasOnly(v, ["handle", "bio", "card", "status"]) && text(v.handle, 128) && text(v.bio, 128) &&
-      validCard(v.card) && typeof v.status === "string" && cardStates.includes(v.status), "response must contain the card and its connection status"),
+    output: validator(v => hasOnly(v, ["handle", "bio", "card", "status", "request"]) && text(v.handle, 128) && text(v.bio, 128) &&
+      validCard(v.card) && typeof v.status === "string" && cardStates.includes(v.status) &&
+      (v.status === "incoming" ? text(v.request, 128) : v.request === null), "response must contain the card, connection status, and any incoming request identity"),
   } },
 );
 

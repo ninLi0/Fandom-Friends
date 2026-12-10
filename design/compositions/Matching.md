@@ -30,6 +30,8 @@ Connections.Respond at /connections/respond
 ```
 
 Opening a card from Find Friends shows its [connection status](reaction:Connections.CardView).
+When the viewer has received a pending request from this person, their card includes
+the same request identity as the notification so the viewer can respond directly.
 A viewer with a displayed bio can [send a request](reaction:Connections.Send) to another
 person whose current displayed card is open to new friends. The viewer's own listing
 can be closed. The server checks both the handle and bio on submission.

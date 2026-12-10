@@ -136,8 +136,9 @@ forget (user: User) : returns (user: User)
 ## Queries
 
 ```queries
-_connection (user: User, other: User) : one (status: String)
+_connection (user: User, other: User) : one (status: String, request: Request | null)
   answers connected for a mutual match, sent for the sender of a pending or declined request, incoming for a pending recipient, and available otherwise
+  returns the pending request identity for its recipient, and null for all other statuses
 
 _incoming (user: User) : many (request: Request, other: User)
   answers the identity and sender of each pending request addressed to user

@@ -11,6 +11,7 @@ import { hideBrokenCardPictures } from "./card-pictures.ts";
 import { cardStyles } from "./card-styles.ts";
 import { skinStyles } from "./skin-styles.ts";
 import { button, fill, h } from "./dom.ts";
+import { requestBioLink } from "./connection-requests.ts";
 import { editorStyles } from "./editor-styles.ts";
 import { headerActions } from "./header-actions.ts";
 import { headerStyles } from "./header-styles.ts";
@@ -65,15 +66,22 @@ function dismissNotice() {
 }
 
 function drawMatchNotice() {
+  const openHandle = handleIn(location.pathname)?.toLowerCase();
+  announcedRequests = announcedRequests.filter(row => row.handle !== openHandle);
+  if (!announcedMatches.length && !announcedRequests.length) return dismissNotice();
   matchNotice.ariaLabel = t("Notifications");
-  const handles = (rows: readonly { handle: string }[]) => rows.map(row => "@" + row.handle).join(listSeparator());
+  const requestLinks = announcedRequests.map(({ handle }) => {
+    const link = requestBioLink(handle, go);
+    link.className = "request-notice-link";
+    link.textContent = t("Connection request from @{handle}", { handle });
+    return link;
+  });
   fill(matchNotice,
-    h("p", { role: "status" }, [
-      announcedRequests.length === 1 ? t("Connection request from @{handle}", { handle: announcedRequests[0]!.handle })
-        : announcedRequests.length ? t("Connection requests from {handles}", { handles: handles(announcedRequests) }) : "",
-      announcedMatches.length ? t("You matched with {handles}!", { handles: handles(announcedMatches) }) : "",
-    ].filter(Boolean).join(" · ")),
-    button(t("View notifications"), () => { dismissNotice(); go("/notifications"); }, { className: "match-notice-link" }),
+    h("div", { className: "notice-messages", ariaLive: "polite" }, ...requestLinks,
+      announcedMatches.length ? h("p", {}, t("You matched with {handles}!", {
+        handles: announcedMatches.map(row => "@" + row.handle).join(listSeparator()),
+      })) : null),
+    announcedMatches.length ? button(t("View notifications"), () => { dismissNotice(); go("/notifications"); }, { className: "match-notice-link" }) : null,
     button(t("Dismiss"), dismissNotice, { className: "match-notice-dismiss" }),
   );
   matchNotice.hidden = false;
@@ -85,9 +93,13 @@ watchMatchUpdates((matches, arrivals, requests, newRequests) => {
     announcedRequests = newRequests;
     drawMatchNotice();
   } else if (!matchNotice.hidden) {
-    const matchWithdrawn = announcedMatches.some(old => !matches.some(row => !row.seen && row.notice === old.notice && row.handle === old.handle));
-    const requestWithdrawn = announcedRequests.some(old => !requests.some(row => row.request === old.request && row.handle === old.handle));
-    if (matchWithdrawn || requestWithdrawn) dismissNotice();
+    const remainingMatches = announcedMatches.filter(old => matches.some(row => !row.seen && row.notice === old.notice && row.handle === old.handle));
+    const remainingRequests = announcedRequests.filter(old => requests.some(row => row.request === old.request && row.handle === old.handle));
+    if (remainingMatches.length !== announcedMatches.length || remainingRequests.length !== announcedRequests.length) {
+      announcedMatches = remainingMatches;
+      announcedRequests = remainingRequests;
+      drawMatchNotice();
+    }
   }
 });
 
@@ -267,6 +279,7 @@ function show() {
   say("");
   document.title = titleFor(location.pathname);
   setMatchAccount(username ?? undefined);
+  if (!matchNotice.hidden) drawMatchNotice();
   drawBar();
   fill(view, pageFor(location.pathname)({
     say, go, signedIn, username: username ?? undefined,

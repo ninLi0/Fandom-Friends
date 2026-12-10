@@ -28,10 +28,10 @@ export class NoChoice extends Error {}
 export class NoConnectionRequest extends Error {}
 
 function relationship(pair: Pair | null, user: User) {
-  if (pair?.firstInterested && pair.secondInterested) return "connected";
-  if (pair?.request?.from === user) return "sent";
-  if (pair?.request?.state === "pending") return "incoming";
-  return "available";
+  if (pair?.firstInterested && pair.secondInterested) return { status: "connected", request: null };
+  if (pair?.request?.from === user) return { status: "sent", request: null };
+  if (pair?.request?.state === "pending" && pair.request.to === user) return { status: "incoming", request: pair.request.id };
+  return { status: "available", request: null };
 }
 
 const mutual = { $and: [{ $eq: ["$firstInterested", true] }, { $eq: ["$secondInterested", true] }] };
@@ -66,7 +66,7 @@ export class Matching {
         "$request", { $literal: request },
       ] },
     } }]);
-    return { status: relationship(saved, user) };
+    return { status: relationship(saved, user).status };
   }
 
   async respondToRequest({ user, request, accept }: { user: User; request: string; accept: boolean }) {
@@ -85,7 +85,7 @@ export class Matching {
 
   async _connection({ user, other }: { user: User; other: User }) {
     const pair = await this.pairs.findOne({ _id: pairFor(user, other)._id });
-    return { status: relationship(pair, user) };
+    return relationship(pair, user);
   }
 
   async _incoming({ user }: { user: User }) {

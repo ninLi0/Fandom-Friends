@@ -117,7 +117,12 @@ body:has(.sign-in-page) > #status, body:has(.search-page) > #status { width: min
 .match-page .match-new-group .results { margin-top: 18px; }
 .site-nav .match-nav-count { display: inline-flex; align-items: center; justify-content: center; min-width: 21px; height: 21px; margin-left: 6px; padding: 0 5px; border-radius: 20px; background: #234ee8; color: #fff; font-size: 12px; }
 .match-global-notice { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 18px; max-width: 1220px; margin: 16px auto 0; padding: 14px 20px; border: 1px solid #d8e1ff; border-radius: 12px; background: #eef2ff; color: #18203b; }
-.match-global-notice p { margin: 0; flex: 1 1 220px; }
+.match-global-notice .notice-messages { flex: 1 1 220px; min-width: 0; }
+.match-global-notice p { margin: 0; }
+.match-global-notice:has(.request-notice-link) { padding-block: 0; padding-inline-start: 0; }
+.match-global-notice .request-notice-link { display: flex; align-items: center; min-height: 48px; padding: 8px 20px; border-radius: 10px; color: var(--ff-accent-ink); text-decoration: none; overflow-wrap: anywhere; }
+.match-global-notice .request-notice-link:is(:hover, :focus-visible) { text-decoration: underline; }
+.match-global-notice .request-notice-link + p { padding: 0 20px 12px; }
 .match-global-notice button { min-height: 40px; padding: 7px 10px; border: 1px solid #c5cfe9; border-radius: 7px; background: #fff; color: #18358e; font: inherit; cursor: pointer; }
 .match-global-notice .match-notice-dismiss { background: transparent; border-color: transparent; }
 @media (pointer: coarse) {
@@ -176,6 +181,9 @@ body:has(.sign-in-page) > #status, body:has(.search-page) > #status { width: min
 .notification-content { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .notification-content h2 { margin: 0; font-size: 17px; line-height: 1.4; }
 .notification-content p { margin: 5px 0 12px; font-size: 14px; color: #657087; }
+.connection-request > .notification-row { color: inherit; text-decoration: none; }
+.connection-request > .notification-row:is(:focus-visible, :hover) h2 { text-decoration: underline; }
+.connection-request .notification-content p { margin-bottom: 0; }
 .notification-link { color: #234ee8; font-size: 14px; font-weight: 650; text-decoration: none; display: inline-block; padding-block: 7px; }
 .notification-link:hover { text-decoration: underline; }
 .notification-badge { font-size: 12px; line-height: 1.5; font-weight: 650; color: #657087; }

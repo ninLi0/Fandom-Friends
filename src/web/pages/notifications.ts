@@ -3,7 +3,7 @@ import type { Page } from "../client.ts";
 import { h } from "../dom.ts";
 import { createNotificationList } from "../notification-list.ts";
 
-/** Incoming requests can be answered here, alongside current match notices. */
+/** Request notifications open the sender's bio. Match notices open the match. */
 export const notificationsPage: Page = ({ go, onLeave }) => {
   const notifications = createNotificationList({ go });
   onLeave(notifications.dispose);
