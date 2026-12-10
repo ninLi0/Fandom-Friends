@@ -115,11 +115,11 @@ export const publicErrors: Readonly<Record<string, HttpPublicErrorCategory>> = O
 const applicationSentences: Readonly<Record<string, string>> = Object.freeze({
   // Answered by an endpoint itself
   BIO_NOT_FOUND: "There is no such bio among your saved bios.",
-  CARD_NOT_FOUND: "Nobody is displaying a bio at that handle.",
+  CARD_NOT_FOUND: "Nobody has published a bio at that handle.",
   MATCH_CARD_UNAVAILABLE: "This card is no longer available for matching.",
   PICTURE_REQUIRES_STAR: "Star this tag before adding a picture.",
-  MATCHING_CLOSED: "Display a bio and turn on Open to New Friends before choosing Interested or Pass.",
-  CONNECTION_BIO_REQUIRED: "Display a bio before sending a connection request.",
+  MATCHING_CLOSED: "Publish a bio and turn on Open to New Friends before choosing Interested or Pass.",
+  CONNECTION_BIO_REQUIRED: "Publish a bio before sending a connection request.",
   PAIRING_NOT_FOUND: "Choose two different characters from the tag list.",
   CHARACTER_FANDOM_NOT_FOUND: "The selected tag must be a fandom.",
   // Drafting: a draft is a saved bio
@@ -132,13 +132,13 @@ const applicationSentences: Readonly<Record<string, string>> = Object.freeze({
   // Templating: the item is a bio
   TEMPLATE_ALREADY_APPLIED: "This bio already uses that template.",
   LOOK_NOT_CUSTOMIZED: "This bio has no font or color scheme of its own.",
-  // Publishing: publishing is displaying a bio, and listing is being open to new friends
-  HANDLE_REQUIRED: "Claim a handle before you display a bio.",
-  ALREADY_PUBLISHED: "This bio is already displayed.",
-  NOTHING_PUBLISHED: "You are not displaying a bio.",
+  // Publishing: publishing makes a bio public at its link, and listing is being open to new friends
+  HANDLE_REQUIRED: "Choose your link before you publish a bio.",
+  ALREADY_PUBLISHED: "This bio is already published.",
+  NOTHING_PUBLISHED: "You have no published bio.",
   ALREADY_LISTED: "You are already open to new friends.",
   NOT_LISTED: "You are not open to new friends.",
-  STILL_PUBLISHED: "Stop displaying your bio before you release your handle.",
+  STILL_PUBLISHED: "Unpublish your bio before you release your handle.",
   // Moderation: the user is a moderator, the items are tags, and proposals are suggestions
   ROLE_REQUIRED: "Only moderators can do this.",
   SYNONYM_ALREADY_LINKED: "That tag is already another name of a tag.",

@@ -46,7 +46,7 @@ export function publicCardPage(typed: string): Page {
           actions.append(message, button(t("Your matches"), () => go(matchId ? "/match#match-" + encodeURIComponent(matchId) : "/match"), { className: "site-button secondary" }));
           break;
         case "needs-bio":
-          message.textContent = t("Display a bio so people can see who’s sending a connection request.");
+          message.textContent = t("Publish a bio so people can see who’s sending a connection request.");
           actions.append(message, button(t("Go to My bios"), () => go("/"), { className: "site-button secondary" }));
           break;
       }
@@ -83,7 +83,7 @@ export function publicCardPage(typed: string): Page {
         return fill(section, actions, drawCard(result.card, result.handle));
       }
       if (codeOf(result) === "CARD_NOT_FOUND") {
-        return fill(section, h("h1", {}, `@${handle}`), h("p", {}, t("Nobody is displaying a bio at this address right now.")));
+        return fill(section, h("h1", {}, `@${handle}`), h("p", {}, t("No bio is published at this address right now.")));
       }
       fill(section);
       say(reason(result));

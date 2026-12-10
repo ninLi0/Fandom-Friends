@@ -48,7 +48,7 @@ const LOOK_NOT_CUSTOMIZED = refusal(
   "LOOK_NOT_CUSTOMIZED",
   "This bio has no font or color scheme of its own.",
 );
-const CARD_NOT_FOUND = refusal(404, "NOT_FOUND", "CARD_NOT_FOUND", "Nobody is displaying a bio at that handle.");
+const CARD_NOT_FOUND = refusal(404, "NOT_FOUND", "CARD_NOT_FOUND", "Nobody has published a bio at that handle.");
 const INVALID_PALETTE_INPUT = `palette must be a six-digit lowercase hex color or one of ${palettes.join(", ")}`;
 
 /** The answer to a request that an endpoint's validator rejects. It has no code, only the validator's reason. */

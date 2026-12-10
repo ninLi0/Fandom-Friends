@@ -37,7 +37,7 @@ describe("the journey in user-journey.md, end to end over HTTP", () => {
     // Displaying needs a handle first.
     const early = await alice("/sharing/display", { bio });
     expect(early.status).toBe(409);
-    expect(early.body).toEqual({ error: "CONFLICT", code: "HANDLE_REQUIRED", detail: "Claim a handle before you display a bio." });
+    expect(early.body).toEqual({ error: "CONFLICT", code: "HANDLE_REQUIRED", detail: "Choose your link before you publish a bio." });
     expect((await alice("/sharing/claim", { handle: "alice-draws" })).body).toEqual({ handle: "alice-draws" });
     expect((await alice("/sharing/display", { bio })).body).toEqual({ bio });
 

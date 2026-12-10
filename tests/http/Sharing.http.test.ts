@@ -39,15 +39,15 @@ const STILL_PUBLISHED = refusal(
   409,
   "CONFLICT",
   "STILL_PUBLISHED",
-  "Stop displaying your bio before you release your handle.",
+  "Unpublish your bio before you release your handle.",
 );
-const HANDLE_REQUIRED = refusal(409, "CONFLICT", "HANDLE_REQUIRED", "Claim a handle before you display a bio.");
-const ALREADY_PUBLISHED = refusal(409, "CONFLICT", "ALREADY_PUBLISHED", "This bio is already displayed.");
-const NOTHING_PUBLISHED = refusal(409, "CONFLICT", "NOTHING_PUBLISHED", "You are not displaying a bio.");
+const HANDLE_REQUIRED = refusal(409, "CONFLICT", "HANDLE_REQUIRED", "Choose your link before you publish a bio.");
+const ALREADY_PUBLISHED = refusal(409, "CONFLICT", "ALREADY_PUBLISHED", "This bio is already published.");
+const NOTHING_PUBLISHED = refusal(409, "CONFLICT", "NOTHING_PUBLISHED", "You have no published bio.");
 const ALREADY_LISTED = refusal(409, "CONFLICT", "ALREADY_LISTED", "You are already open to new friends.");
 const NOT_LISTED = refusal(409, "CONFLICT", "NOT_LISTED", "You are not open to new friends.");
 const BIO_NOT_FOUND = refusal(404, "NOT_FOUND", "BIO_NOT_FOUND", "There is no such bio among your saved bios.");
-const CARD_NOT_FOUND = refusal(404, "NOT_FOUND", "CARD_NOT_FOUND", "Nobody is displaying a bio at that handle.");
+const CARD_NOT_FOUND = refusal(404, "NOT_FOUND", "CARD_NOT_FOUND", "Nobody has published a bio at that handle.");
 
 /** Input that a validator in src/compositions/validators.ts turned away: its reason, and no refusal code. */
 function notUnderstood(reason: string): Expected {

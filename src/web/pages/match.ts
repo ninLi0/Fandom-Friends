@@ -4,7 +4,7 @@ import { drawCard } from "../card.ts";
 import { stackCards } from "../card-gallery.ts";
 import type { Page } from "../client.ts";
 import { button, fill, h } from "../dom.ts";
-import { introMessage, matchReasons } from "../match-presentation.ts";
+import { introMessage, matchListLabels, matchReasons } from "../match-presentation.ts";
 import { drawMatchContacts } from "../match-contacts.ts";
 import { rankCandidates } from "../match-ranking.ts";
 import { markMatchSeen, refreshMatchesAfterChoice, refreshMatchUpdates, wasMatchSeen, watchMatchUpdates } from "../match-updates.ts";
@@ -21,6 +21,18 @@ export const matchPage: Page = ({ say, go, onLeave, onLanguageChange }) => {
   const feedback = h("p", { className: "match-feedback", role: "status" });
   const undoArea = h("div", { className: "match-undo" });
   const matchesTitle = h("h2", { textContent: t("Your matches"), tabIndex: -1 });
+  // Above the suggestion, a link with the count reaches the matches without scrolling past every card.
+  const jumpLabel = h("span");
+  const jumpToMatches = h("a", { className: "match-jump", href: "/match#new-matches", hidden: true },
+    jumpLabel, h("span", { ariaHidden: "true" }, "↓"));
+  jumpToMatches.addEventListener("click", event => {
+    event.preventDefault();
+    go(jumpToMatches.getAttribute("href")!);
+  });
+  // Under the first heading of the list, where someone looks for a way to reach their matches.
+  const contactNote = h("p");
+  const editContacts = button("", () => go("/#contact-details"), { className: "site-button secondary" });
+  const contactPrompt = h("div", { className: "match-contact-prompt" }, contactNote, editContacts);
   const drafts = new Map<string, string>();
   const matchElements = new Map<string, { snapshot: string; element: HTMLElement; contacts: HTMLElement; contactsSnapshot: string; badge: HTMLElement; heading: HTMLElement; intro: HTMLDetailsElement; notice: string; newThisVisit: boolean }>();
   let lastMatches = "";
@@ -123,10 +135,21 @@ export const matchPage: Page = ({ say, go, onLeave, onLanguageChange }) => {
 
   function updateGroupHeadings() {
     const fresh = [...matchElements.values()].filter(row => row.newThisVisit);
+    const unseen = fresh.some(row => !row.badge.hidden);
+    const labels = matchListLabels({ total: matchElements.size, fresh: fresh.length, unseen });
     newGroup.hidden = fresh.length === 0;
-    newHeading.textContent = fresh.some(row => !row.badge.hidden) ? t("New matches ({count})", { count: fresh.length }) : t("New this visit ({count})", { count: fresh.length });
-    matchesTitle.textContent = fresh.length ? t("Earlier matches ({count})", { count: matchElements.size - fresh.length }) : t("Your matches ({count})", { count: matchElements.size });
+    newHeading.textContent = labels.newHeading;
+    matchesTitle.textContent = labels.matchesTitle;
     matchesTitle.hidden = fresh.length > 0 && fresh.length === matchElements.size;
+    jumpToMatches.hidden = !labels.jump;
+    jumpLabel.textContent = labels.jump ?? "";
+    jumpToMatches.classList.toggle("has-new", unseen);
+    const firstHeading = newGroup.hidden ? matchesTitle : newHeading;
+    if (firstHeading.nextElementSibling !== contactPrompt) {
+      const focused = contactPrompt.contains(document.activeElement);
+      firstHeading.after(contactPrompt);
+      if (focused) editContacts.focus({ preventScroll: true });
+    }
   }
 
   onLeave(watchMatchUpdates((updates, arrivals) => {
@@ -214,7 +237,7 @@ export const matchPage: Page = ({ say, go, onLeave, onLanguageChange }) => {
     } else if (!canChoose) {
       fill(availability,
         h("h2", {}, t("New matching is paused")),
-        h("p", {}, t("Display a bio and turn on Open to New Friends to choose Interested or Pass. Your existing matches remain available below.")),
+        h("p", {}, t("Publish a bio and turn on Open to New Friends to choose Interested or Pass. Your existing matches remain available below.")),
         button(t("Go to My bios"), () => go("/"), { className: "site-button secondary" }),
       );
     }
@@ -370,7 +393,7 @@ export const matchPage: Page = ({ say, go, onLeave, onLanguageChange }) => {
         h("h3", {}, t("Why this person")),
         reasons.length
           ? h("ul", {}, ...reasons.map((text) => h("li", {}, text)))
-          : h("p", {}, t("Something different: no shared tags with your displayed bio yet.")),
+          : h("p", {}, t("Something different: no shared tags with your public bio yet.")),
       ),
       drawCard(card, handle),
       h("div", { className: "match-actions" }, pass, interested),
@@ -410,10 +433,10 @@ export const matchPage: Page = ({ say, go, onLeave, onLanguageChange }) => {
 
   const title = h("h1");
   const intro = h("p", { className: "search-intro" });
-  const editContacts = button("", () => go("/#contact-details"), { className: "site-button secondary" });
   function drawPageText() {
     title.textContent = t("Meet your next fandom friend");
     intro.textContent = t("People with shared tags come first, followed by shared fandoms. Choose Interested to say you’d like to connect. Your choice stays private until it’s mutual.");
+    contactNote.textContent = t("Only your matches see your contact details.");
     editContacts.textContent = t("Edit your contact details");
   }
   onLanguageChange(() => {
@@ -426,7 +449,7 @@ export const matchPage: Page = ({ say, go, onLeave, onLanguageChange }) => {
   drawPageText();
   void load();
   return h("section", { className: "search-page match-page" },
-    title, intro, availability, candidate, feedback, undoArea,
-    h("section", { className: "match-list" }, editContacts, newGroup, matchesTitle, matches),
+    title, intro, jumpToMatches, availability, candidate, feedback, undoArea,
+    h("section", { className: "match-list" }, newGroup, matchesTitle, contactPrompt, matches),
   );
 };

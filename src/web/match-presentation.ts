@@ -1,5 +1,15 @@
 import type { Card } from "./api.ts";
-import { getLanguage, tagLabel } from "./i18n.ts";
+import { getLanguage, t, tagLabel } from "./i18n.ts";
+
+/**
+ * The two headings of the match list, and the label of the link at the top of Match that jumps to it.
+ * The link repeats whichever heading comes first, and there is no link without a match.
+ */
+export function matchListLabels({ total, fresh, unseen }: { total: number; fresh: number; unseen: boolean }) {
+  const newHeading = unseen ? t("New matches ({count})", { count: fresh }) : t("New this visit ({count})", { count: fresh });
+  const matchesTitle = fresh ? t("Earlier matches ({count})", { count: total - fresh }) : t("Your matches ({count})", { count: total });
+  return { newHeading, matchesTitle, jump: total ? (fresh ? newHeading : matchesTitle) : undefined };
+}
 
 /** Explain the server's overlap using names already included on the public card. */
 export function matchReasons(candidate: { card: Card; exactTags: readonly string[]; inferredSeries: readonly string[] }): string[] {

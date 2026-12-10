@@ -268,6 +268,15 @@ body:has(.editor-page) > #bar, body:has(.editor-page) > #status { max-width: 130
 .editor-page .publish-panel { margin-top: 20px; }
 .editor-page .publish-panel > h2 { font-size: 21px; }
 .editor-page .publish-panel > .help-text { margin-top: 14px; }
+.editor-page .publish-steps { display: grid; gap: 18px; margin: 0; padding: 0; list-style: none; }
+.editor-page .publish-step + .publish-step { padding-top: 18px; border-top: 1px solid var(--line); }
+.editor-page .publish-step-title { display: flex; align-items: center; gap: 9px; margin-bottom: 12px; font-size: 15px; font-weight: 700; letter-spacing: -.01em; line-height: 1.4; }
+.editor-page .publish-step-number { display: inline-grid; place-items: center; flex: 0 0 24px; width: 24px; height: 24px; border-radius: 50%; background: var(--soft); color: var(--blue-dark); font-size: 12px; font-weight: 750; letter-spacing: 0; }
+.editor-page .publish-step .field { margin-bottom: 12px; }
+.editor-page .publish-step .public-link > span { padding-block: 4px; }
+.editor-page .publish-step .publish-link-state { margin-top: 8px; }
+.editor-page .publish-step .notice { margin: 0 0 12px; }
+.editor-page .publish-step .button.wide + .help-text { margin-top: 10px; }
 .editor-page .publish-state { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .editor-page .status-badge { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 30px; padding: 5px 10px; font-size: 11px; font-weight: 700; color: #68718a; background: #f6f7fb; }
 .editor-page .status-badge.live { color: #216d52; background: #edf8f2; border-color: #cde9da; }

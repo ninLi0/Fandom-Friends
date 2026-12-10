@@ -560,7 +560,11 @@ export const editorPage: Page = (context) => {
       if (focusSearch) searchInput().focus({ preventScroll: true });
     }
     const publish = root.querySelector<HTMLButtonElement>('[data-action="publish"]');
-    if (publish) publish.textContent = publication?.item === draft.id ? t("Save public changes") : t("Save & display this bio");
+    if (publish) {
+      publish.textContent = publication?.item === draft.id ? t("Save public changes") : t("Save & publish this bio");
+      // "Your bio is public" is drawn as a quiet button; once there is something to save, it is the main action again.
+      if (dirty) publish.classList.replace("secondary", "primary");
+    }
   }
 
   function previewCardColor(color?: string) {
@@ -803,10 +807,10 @@ export const editorPage: Page = (context) => {
     if (name === "publish") {
       if (dirty || !draft.id) await save();
       if (publication?.item !== draft!.id) await answer(api.sharing.display({ bio: draft!.id as BioID }));
-      await refreshSharing(); render(); toast(t("Your bio is public at your link.")); return;
+      await refreshSharing(); render(); toast(t("Published. Anyone with your link can read this bio now.")); return;
     }
     if (name === "unpublish") {
-      if (!window.confirm(t("Unpublish your public bio? Your saved bios will stay private, and discovery will turn off."))) return;
+      if (!window.confirm(t("Unpublish your public bio? Your saved bios will stay private, and Open to New Friends will turn off."))) return;
       await answer(api.sharing.hide({})); publication = null; render(); toast(t("Your bio is now private.")); return;
     }
     if (name === "delete-bio") {
@@ -971,7 +975,7 @@ export const editorPage: Page = (context) => {
     event.preventDefault();
     void run(async () => {
       await answer(api.sharing.claim({ handle: String(new FormData(form).get("handle") ?? "") }));
-      await refreshSharing(); render(); toast(t("Your public handle is reserved."));
+      await refreshSharing(); render(); toast(t("Handle saved. Next, publish a bio to make your link work."));
     });
   });
 
@@ -982,7 +986,7 @@ export const editorPage: Page = (context) => {
     void run(async () => {
       try {
         if (requested) await answer(api.sharing.open({})); else await answer(api.sharing.close({}));
-        await refreshSharing(); render(); toast(requested ? t("You’re open to new friends.") : t("Discovery is off. Your public link still works."));
+        await refreshSharing(); render(); toast(requested ? t("You’re open to new friends.") : t("Open to New Friends is off. Your public link still works."));
       } catch (error) { input.checked = !requested; throw error; }
     });
   });

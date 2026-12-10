@@ -63,6 +63,10 @@ body:has(.sign-in-page) > #status, body:has(.search-page) > #status { width: min
 .sign-in-page input:hover { border-color: #abb6d2; }
 .sign-in-page input:focus { border-color: #234ee8; }
 .sign-in-page .help { margin: 0 0 12px; font-size: 12px; line-height: 1.6; color: #657087; }
+/* A refusal shows under its field in red (6.6:1 on white), and the field's border turns red, focused or not. */
+.sign-in-page .field-error { margin: 0; font-size: 13px; font-weight: 650; line-height: 1.5; color: #b42318; }
+.sign-in-page .field-error:not(:empty) { margin-bottom: 2px; }
+.sign-in-page input[aria-invalid="true"], .sign-in-page input[aria-invalid="true"]:is(:hover, :focus) { border-color: #b42318; }
 .sign-in-page .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
 .sign-in-page .actions .site-button { flex: 1 1 150px; }
 .sign-in-page .sign-in-sample { min-width: 0; }
@@ -97,17 +101,26 @@ body:has(.sign-in-page) > #status, body:has(.search-page) > #status { width: min
 .match-page .match-intro-disclosure { margin-top: 12px; }
 .match-page .match-intro-disclosure summary { padding: 5px 0; color: var(--fc-ink); font-size: 13px; line-height: 1.5; cursor: pointer; }
 .match-page .match-intro-disclosure > p { margin-top: 7px; }
-.match-page .matched-card .match-copy-intro { padding: 7px 11px; border: 1px solid var(--fc-line); border-radius: 7px; background: var(--fc-paper); color: var(--fc-ink); font: inherit; font-size: 13px; }
+.match-page .matched-card :is(.match-copy-intro, .match-copy-discord) { padding: 7px 11px; border: 1px solid var(--fc-line); border-radius: 7px; background: var(--fc-paper); color: var(--fc-ink); font: inherit; font-size: 13px; }
 .match-page .match-handoff .match-contact-disclaimer { margin-top: 12px; color: var(--fc-soft); font-size: 11px; }
 .match-page .match-copy-status:empty { display: none; }
 .match-page .match-copy-status:not(:empty) { margin-top: 8px; }
-.match-page .match-list > .site-button { margin-top: 12px; }
+/* Near the top of Match, a link with the match count jumps to the list; it stands out while a match is new. */
+.match-page .match-jump { display: flex; align-items: center; gap: 8px; width: fit-content; max-width: 100%; min-height: 44px; margin: 0 0 20px; padding: 9px 16px; border: 1px solid var(--ff-line-strong); border-radius: 999px; background: #fff; color: var(--ff-ink); font-size: 14px; font-weight: 700; line-height: 1.4; text-decoration: none; }
+.match-page .match-jump:hover { border-color: var(--ff-line-hover); background: var(--ff-tint); }
+.match-page .match-jump.has-new { border-color: var(--ff-accent); background: var(--ff-tint); color: var(--ff-accent-ink); }
+/* The contact details button sits under the first heading of the list, with a line saying who sees the details. */
+.match-page .match-contact-prompt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 10px; }
+.match-page .match-contact-prompt p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--ff-muted); }
 .match-page .match-contact-methods ul { list-style: none; display: grid; margin: 8px 0 0; padding: 0; }
 .match-page .match-contact-methods li { margin: 0; padding: 0; }
-.match-page .matched-card .match-contact-link { display: flex; width: 100%; flex-wrap: wrap; justify-content: space-between; gap: 3px 10px; align-items: baseline; padding: 7px 0; border: 0; border-bottom: 1px solid var(--fc-line); border-radius: 0; background: transparent; color: var(--fc-ink); font: inherit; font-size: 14px; text-align: left; text-decoration: none; overflow-wrap: anywhere; }
+.match-page .matched-card .match-contact-link { display: flex; width: 100%; flex-wrap: wrap; justify-content: space-between; gap: 3px 10px; align-items: center; padding: 7px 0; border: 0; border-bottom: 1px solid var(--fc-line); border-radius: 0; background: transparent; color: var(--fc-ink); font: inherit; font-size: 14px; text-align: left; text-decoration: none; overflow-wrap: anywhere; }
 .match-page .match-contact-link:hover strong { text-decoration: underline; }
 .match-page .match-contact-link small { color: var(--fc-soft); font-size: 12px; overflow-wrap: anywhere; }
-.match-page .match-discord-handle { margin-left: 7px; }
+/* Discord is a username to copy, not a link: plain text beside a button, like Copy intro. */
+.match-page .match-discord-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 7px 0; border-bottom: 1px solid var(--fc-line); color: var(--fc-ink); font-size: 14px; overflow-wrap: anywhere; }
+.match-page .match-contact-name { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-width: 0; }
+.match-page .match-contact-logo { flex: none; width: 18px; height: 18px; color: var(--fc-ink); }
 .match-page .match-discord-name { width: 100%; min-width: 0; border: 1px solid var(--fc-line); border-radius: 7px; padding: 8px; font: inherit; font-size: 14px; color: var(--fc-ink); background: var(--fc-paper); }
 .match-page .matched-card [data-card-identity] { position: relative; padding-top: 28px; }
 .match-page .matched-card .fc-name { max-width: 100%; }
@@ -121,7 +134,7 @@ body:has(.sign-in-page) > #status, body:has(.search-page) > #status { width: min
 .match-global-notice button { min-height: 40px; padding: 7px 10px; border: 1px solid #c5cfe9; border-radius: 7px; background: #fff; color: #18358e; font: inherit; cursor: pointer; }
 .match-global-notice .match-notice-dismiss { background: transparent; border-color: transparent; }
 @media (pointer: coarse) {
-  .match-page .matched-card :is(.match-contact-link, .match-copy-intro, summary) { min-height: 44px; }
+  .match-page .matched-card :is(.match-contact-link, .match-copy-intro, .match-copy-discord, summary) { min-height: 44px; }
   .match-page .match-intro { font-size: 16px; }
 }
 .editor-page .contact-editor { margin-top: 24px; scroll-margin-top: 20px; }
@@ -160,6 +173,7 @@ body:has(.sign-in-page) > #status, body:has(.search-page) > #status { width: min
   .sign-in-page { grid-template-columns: minmax(0, 480px); gap: 32px; padding: 32px 16px 56px; }
   .sign-in-page .sign-in-panel { padding: 26px 20px; }
   .search-page { padding: 28px 16px 56px; }
+  .match-page .match-jump { margin-bottom: 14px; }
   body:has(.sign-in-page) > #bar, body:has(.search-page) > #bar { padding-inline: 16px; }
   body:has(.sign-in-page) > #status, body:has(.search-page) > #status { width: calc(100% - 32px); }
 }

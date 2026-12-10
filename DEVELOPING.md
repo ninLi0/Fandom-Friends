@@ -168,7 +168,7 @@ A `card` contains `displayName`, `note`, public `boundaries`, uploaded `pictures
 A refused request answers with a status of 400, 401, 403, 404, or 409 and a body like this. Show `detail` to the person as it is.
 
 ```json
-{ "error": "CONFLICT", "code": "HANDLE_REQUIRED", "detail": "Claim a handle before you display a bio." }
+{ "error": "CONFLICT", "code": "HANDLE_REQUIRED", "detail": "Choose your link before you publish a bio." }
 ```
 
 ## Calling it from a page
@@ -201,9 +201,11 @@ To check existing tags again after Wikidata publishes more translations, run `bu
 
 ## How the editor saves
 
-Edits stay in the browser's draft and live preview until **Save bio** or **Save & display this bio**. **Save as new** makes a copy, Ctrl/Cmd+S saves, and the page asks before discarding unsaved changes. The editor offers six layouts (Convention poster, Side by side, Quiet notes, Con badge, Snapshot, and Ticket stub) and three fonts. **Card color** opens preset swatches and accepts a custom HEX, RGB, or HSL color.
+Edits stay in the browser's draft and live preview until **Save bio** or **Save & publish this bio**. **Save as new** makes a copy, Ctrl/Cmd+S saves, and the page asks before discarding unsaved changes. The editor offers six layouts (Convention poster, Side by side, Quiet notes, Con badge, Snapshot, and Ticket stub) and three fonts. **Card color** opens preset swatches and accepts a custom HEX, RGB, or HSL color.
 
 The **Contact details** form has its own Save and Discard actions. Its draft survives switching or saving bios, and Ctrl/Cmd+S inside that form saves only contact details. Navigation warns when either form has unsaved changes. Existing matches see saved edits or removals on their next read; automatic checks on the Match page replace the contact section without discarding the intro draft.
+
+Sharing takes two numbered steps in the editor: choose a public handle, which sets the link `/u/<handle>`, then publish one bio there. Until a bio is public, the panel shows the address as plain text and offers no **Copy link**.
 
 A bio's saved name stays private; its display name and note are what other people see. Saved names must be unique, so **Save as new** gives a copy with the same name a `(copy)` suffix. A bio keeps its look until its owner changes it. Saving calls one endpoint per change; if a request fails midway, the draft stays unsaved, and the next save reads the server's current state before retrying.
 
@@ -222,6 +224,8 @@ The current foil renderer and its consumers share `data-bio-card`, `data-card-co
 ## Matching, Undo, and Notifications
 
 New choices require both people to have a displayed bio with **Open to New Friends** enabled. `/match/choose` checks the caller's publication in the composition and returns `409 MATCHING_CLOSED` before recording any choice when that prerequisite is missing. The Match page shows a prerequisite panel instead of the candidate stream. Closing discovery preserves existing matches, their contact details, and seen-state actions. Read-only recommendations remain public-card data; they do not grant permission to choose.
+
+On a matched card, each profile link shows its site's logo and name when `src/web/contact-platforms.ts` knows the site (Instagram, X, Xiaohongshu and about twenty others), and a plain link symbol otherwise. The logos are single SVG paths from [Simple Icons](https://simpleicons.org) 16.40.0 (CC0-1.0), drawn in the card's ink color; they remain their owners' trademarks. The Discord row shows the Discord logo but stays plain text with a copy button, because a username has no profile address.
 
 One Undo control handles the latest successful Pass or Interested choice until another choice or leaving Match. The server returns an opaque receipt for that exact choice. Undoing Interested withdraws that participant's choice, removes any mutual match and its notice, and makes the candidate available again if still eligible. The other participant's interest is preserved. Re-choosing gets a new receipt and, if mutual again, a fresh notice; old receipts and acknowledgements cannot alter the new state. There is no separate Unmatch control or permanent exclusion after Undo.
 

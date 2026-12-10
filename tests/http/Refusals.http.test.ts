@@ -212,7 +212,7 @@ describe("refusals over HTTP", () => {
     expect(card.body).toEqual({
       error: "NOT_FOUND",
       code: "CARD_NOT_FOUND",
-      detail: "Nobody is displaying a bio at that handle.",
+      detail: "Nobody has published a bio at that handle.",
     });
 
     // A bio that does not exist and a bio that is someone else's answer alike, so the answer gives nothing away.
@@ -349,7 +349,7 @@ describe("refusals over HTTP", () => {
     expect(card.body).toEqual({
       error: "NOT_FOUND",
       code: "CARD_NOT_FOUND",
-      detail: "Nobody is displaying a bio at that handle.",
+      detail: "Nobody has published a bio at that handle.",
     });
 
     for (const answer of [templates, tags, card]) {
