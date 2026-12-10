@@ -214,7 +214,7 @@ test("Commons picture search requires sign-in and returns the reusable choices",
   expect(searches).toEqual(["Genshin Impact"]);
 });
 
-test("verified Commons pictures stay on one bio's imported tag attachments", async () => {
+test("verified Commons pictures stay on one bio's tag attachments, built-in or imported", async () => {
   const character: FandomCandidate = {
     id: "Q8910", name: "Gandalf", kind: "character", description: "fictional wizard", aliases: [],
   };
@@ -242,9 +242,13 @@ test("verified Commons pictures stay on one bio's imported tag attachments", asy
   expect((await app.visitor(path, choice)).status).toBe(401);
   expect((await bob(path, choice)).body.code).toBe("BIO_NOT_FOUND");
   expect((await alice(path, choice)).body.code).toBe("ARTWORK_TAG_UNAVAILABLE");
-  expect((await alice("/bios/tags/add", { bio, tag: starter })).status).toBe(200);
-  expect((await alice(path, { ...choice, tag: starter })).body.code).toBe("ARTWORK_TAG_UNAVAILABLE");
   expect(lookups).toEqual([]);
+  // A built-in tag such as Frieren takes a chosen picture too, once it is on the bio.
+  expect((await alice("/bios/tags/add", { bio, tag: starter })).status).toBe(200);
+  const builtIn = await alice(path, { ...choice, tag: starter });
+  expect(builtIn.status).toBe(200);
+  expect(builtIn.body.card.tags).toContainEqual(expect.objectContaining({ tag: starter, artwork: commonsArtwork }));
+  expect(lookups).toEqual([commonsArtwork.title]);
 
   for (const tag of [work, person]) {
     expect((await alice("/bios/tags/add", { bio, tag })).status).toBe(200);
@@ -261,7 +265,7 @@ test("verified Commons pictures stay on one bio's imported tag attachments", asy
     expect.objectContaining({ tag: work, favorite: true, picture: null, artwork: commonsArtwork }),
     expect.objectContaining({ tag: person, favorite: false, picture: null, artwork: commonsArtwork }),
   ]));
-  expect(lookups).toEqual(["File:Missing.jpg", commonsArtwork.title, commonsArtwork.title]);
+  expect(lookups).toEqual([commonsArtwork.title, "File:Missing.jpg", commonsArtwork.title, commonsArtwork.title]);
 
   const otherCard = (await bob("/bios/view", { bio: other })).body.card;
   expect(otherCard.tags.map(({ artwork }: { artwork: unknown }) => artwork)).toEqual([null, null]);

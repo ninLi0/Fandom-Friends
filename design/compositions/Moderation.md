@@ -40,8 +40,7 @@ second, and its own other names follow it. Both must be
 bios [now hold the tag it joined](reaction:Moderation.Cascades.MergedTagMovesItsBios),
 and the tags under it [move under that tag](reaction:Moderation.Cascades.MergedTagMovesItsMembers).
 On each bio, a star on the merged tag stars the tag it joined. A chosen catalog
-artwork moves along when the tag it joined is an imported fandom or character
-and the bio chose none for it, and is dropped otherwise. The bio's uploaded
+artwork moves along unless the bio already chose one for the tag it joined. The bio's uploaded
 picture moves too, unless the bio already has one for that tag (see Pictures).
 
 [Retiring a tag](reaction:Moderation.Tags.Retire) removes it from every bio,

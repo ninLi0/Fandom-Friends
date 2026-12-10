@@ -20,8 +20,9 @@ export function isSourcedCharacter(id: string): boolean {
   return id.startsWith("source:wikidata-character:");
 }
 
-export function canChooseTagArtwork(id: string): boolean {
-  return isSourcedFandom(id) || isSourcedCharacter(id);
+/** Every fandom and character tag, built in or imported, can take a picture from AniList or Wikimedia Commons. */
+export function canChooseTagArtwork(tag: Pick<Tag, "category">): boolean {
+  return tag.category === "fandom" || tag.category === "character";
 }
 
 export interface Tag {

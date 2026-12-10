@@ -130,7 +130,7 @@ describe("Tagging moves items from one tag to another", () => {
     expect(await concept._cardTagsOf({ item: "bob-bio" })).toEqual([{ tag: to, name: "Frieren", zhName: null, picture: null, favorite: true, artwork: null }]);
   });
 
-  test("a chosen artwork moves to a sourced tag, never replaces one already chosen, and is dropped on a hand-made tag", async () => {
+  test("a chosen artwork moves with the tag, to a sourced or hand-made tag, and never replaces one already chosen", async () => {
     const concept = tagging();
     const artwork = (title: string) => ({
       title: `File:${title}.jpg`,
@@ -150,11 +150,13 @@ describe("Tagging moves items from one tag to another", () => {
     expect((await concept._cardTagsOf({ item: "alice-bio" })).map(row => row.artwork)).toEqual([artwork("alice")]);
     expect((await concept._cardTagsOf({ item: "bob-bio" })).map(row => row.artwork)).toEqual([artwork("bob-kept")]);
 
-    // A hand-made tag cannot carry artwork, so a merge into one leaves the item's tag without it.
+    // A hand-made tag, such as a built-in one, carries artwork too, so a merge into one keeps each item's choice.
     const { tag: made } = await concept.define({ name: "Frieren (hand-made)" });
     await concept.retag({ from: to, to: made });
-    expect(await concept._cardTagsOf({ item: "alice-bio" })).toEqual([{ tag: made, name: "Frieren (hand-made)", zhName: null, picture: null, favorite: false, artwork: null }]);
-    expect(await concept._cardTagsOf({ item: "bob-bio" })).toEqual([{ tag: made, name: "Frieren (hand-made)", zhName: null, picture: null, favorite: false, artwork: null }]);
+    expect(await concept._cardTagsOf({ item: "alice-bio" })).toEqual([{ tag: made, name: "Frieren (hand-made)", zhName: null, picture: null, favorite: false, artwork: artwork("alice") }]);
+    expect(await concept._cardTagsOf({ item: "bob-bio" })).toEqual([{ tag: made, name: "Frieren (hand-made)", zhName: null, picture: null, favorite: false, artwork: artwork("bob-kept") }]);
+    // Artwork still needs the tag on the item.
+    await expect(concept.setArtwork({ item: "carol-bio", tag: made, artwork: artwork("carol") })).rejects.toThrow("Choose a tag attached to this bio.");
   });
 
   test("moving to a tag that does not exist is refused and moves nothing; moving to itself changes nothing", async () => {

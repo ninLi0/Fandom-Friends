@@ -640,7 +640,7 @@ export const editorPage: Page = (context) => {
       name,
       query: tag.name.replace(/\s+\([^()]+\)$/u, ""),
       signal: lifetime.signal,
-      search: canChooseTagArtwork(tag.id) ? searchCatalog : undefined,
+      search: canChooseTagArtwork(tag) ? searchCatalog : undefined,
       upload: createTagUpload({ id: tag.id, name }, () => active, () => { dirty = true; updateEditor(); }),
       startOnUpload: active.pictures.some(picture => picture.tag === tag.id),
     });

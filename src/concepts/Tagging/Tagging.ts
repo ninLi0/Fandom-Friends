@@ -57,8 +57,7 @@ interface AddedDocument<Item> {
 const INVALID_NAME = "A tag name must not be blank and must be at most 64 characters.";
 const NOT_FOUND = "There is no such tag.";
 const NOT_ADDED = "The item does not have this tag.";
-const ARTWORK_TAG_UNAVAILABLE = "Choose an imported fandom or character attached to this bio.";
-const artworkTag = /^source:wikidata(?:-character)?:Q[1-9][0-9]*$/u;
+const ARTWORK_TAG_UNAVAILABLE = "Choose a tag attached to this bio.";
 const NAME_TAKEN = "Another tag already has this name.";
 const active = { pending: { $ne: true } } as const;
 /** Compares names ignoring case, as people read them. */
@@ -337,9 +336,8 @@ export class TaggingConcept<Item extends string = string> {
   }
 
   /**
-   * Moves every item from one tag to another, as when two tags are merged. A star moves with the item. A chosen
-   * artwork moves only to a sourced fandom or character, which is the only kind of tag that can carry one, and
-   * never replaces an artwork the item already chose for `to`.
+   * Moves every item from one tag to another, as when two tags are merged. A star and a chosen artwork move with the
+   * item, but the artwork never replaces one the item already chose for `to`.
    */
   async retag({ from, to }: { from: Tag; to: Tag }) {
     if ((await this.tags.countDocuments({ _id: to, ...active }, { limit: 1 })) === 0) throw new TagNotFound(NOT_FOUND);
@@ -347,7 +345,6 @@ export class TaggingConcept<Item extends string = string> {
     await this.#ready();
     const moving = await this.added.find({ tag: from }).toArray();
     if (moving.length === 0) return { from, to };
-    const keepsArtwork = artworkTag.test(to);
     const already = new Map(
       (await this.added.find({ tag: to, item: { $in: moving.map(({ item }) => item) } } as never).toArray())
         .map((attachment) => [attachment.item, attachment]),
@@ -358,7 +355,7 @@ export class TaggingConcept<Item extends string = string> {
         try {
           await this.added.updateOne(
             { item, tag: from } as AddedDocument<Item>,
-            keepsArtwork ? { $set: { tag: to } } : { $set: { tag: to }, $unset: { artwork: "" } },
+            { $set: { tag: to } },
           );
           continue;
         } catch (error) {
@@ -370,7 +367,7 @@ export class TaggingConcept<Item extends string = string> {
       if (wasStarred && (kept?.favorite ?? kept?.starred) !== true) {
         await this.added.updateOne({ item, tag: to } as AddedDocument<Item>, { $set: { favorite: true }, $unset: { starred: "" } });
       }
-      if (artwork && keepsArtwork) {
+      if (artwork) {
         await this.added.updateOne({ item, tag: to, artwork: { $exists: false } } as Filter<AddedDocument<Item>>, { $set: { artwork } });
       }
       await this.added.deleteOne({ item, tag: from } as AddedDocument<Item>);
@@ -414,7 +411,6 @@ export class TaggingConcept<Item extends string = string> {
   }
 
   async setArtwork({ item, tag, artwork }: { item: Item; tag: Tag; artwork: CatalogArtwork }) {
-    if (!artworkTag.test(tag)) throw new ArtworkTagUnavailable(ARTWORK_TAG_UNAVAILABLE);
     const updated = await this.added.updateOne({ item, tag } as AddedDocument<Item>, { $set: { artwork } });
     if (updated.matchedCount === 0) throw new ArtworkTagUnavailable(ARTWORK_TAG_UNAVAILABLE);
     return { item, tag };
@@ -460,7 +456,6 @@ export class TaggingConcept<Item extends string = string> {
   }
 
   async _artworkTarget({ item, tag }: { item: Item; tag: Tag }): Promise<Array<{ tag: Tag }>> {
-    if (!artworkTag.test(tag)) return [];
     const found = await this.added.findOne({ item, tag } as AddedDocument<Item>, { projection: { _id: 1 } });
     return found ? [{ tag }] : [];
   }

@@ -58,7 +58,7 @@ a set of Items with
   a favorites set of Tags
 
 Rule: Favorites are a subset of the tags attached to an item. New attachments start unmarked.
-Rule: Each attachment of a sourced fandom or character can have its own artwork for that item.
+Rule: Each attachment of a tag can have its own artwork for that item.
 Rule: A sourced tag has an external identity and may have alternate names and a qualifier. That identity selects one tag.
 Rule: A sourced character can have an initial parent. Reads and attachment ignore the character until it is published.
 Rule: Defining an existing character with another parent returns that parent too, so the character can lie under several fandoms.
@@ -154,8 +154,7 @@ retag (from: Tag, to: Tag) : returns (from: Tag, to: Tag)
   then
     give every item that has from the tag to in its place, keeping an attachment of to the item already has
     make to a favorite of each item that had from as a favorite
-    when to is a sourced fandom or character, carry from's artwork choice to to on each item that has no artwork choice for to
-    otherwise discard from's artwork choices
+    carry from's artwork choice to to on each item that has no artwork choice for to
     returns from, to
 
 retire (tag: Tag) : returns (tag: Tag)
@@ -208,13 +207,13 @@ clearItems (items: ItemList) : returns (items: ItemList)
     returns items
 
 setArtwork (item: Item, tag: Tag, artwork: Artwork) : returns (item: Item, tag: Tag)
-  where tag is a sourced fandom or character attached to item
+  where tag is attached to item
   then
     save artwork on that attachment
     returns item, tag
-  where tag is not a sourced fandom or character attached to item
+  where tag is not attached to item
   then
-    refuses ARTWORK_TAG_UNAVAILABLE "Choose an imported fandom or character attached to this bio."
+    refuses ARTWORK_TAG_UNAVAILABLE "Choose a tag attached to this bio."
 ```
 
 ## Queries
@@ -249,7 +248,7 @@ _get (tag: Tag) : optional (name: String, zhName: String | null)
 _picture (tag: Tag) : optional (picture: Picture)
   answers the tag's picture when available
 _artworkTarget (item: Item, tag: Tag) : optional (tag: Tag)
-  answers tag when it is a sourced fandom or character attached to item
+  answers tag when it is attached to item
 _tagsOf (item: Item) : many (tag: Tag, name: String)
   answers the item's tags with their names
   answers no rows when the item has no tags

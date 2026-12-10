@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { editorView, type EditorViewState } from "../src/web/editor-view.ts";
 import { setLanguage } from "../src/web/i18n.ts";
-import type { Draft, Tag } from "../src/web/mvp-types.ts";
+import { canChooseTagArtwork, type Draft, type Tag } from "../src/web/mvp-types.ts";
 import { zhShell } from "../src/web/zh-shell.ts";
 import { zhUi } from "../src/web/zh-ui.ts";
 
@@ -97,6 +97,14 @@ describe("the panel on each tag", () => {
     expect(chip(picked, "fern")).toContain(`src="${chosen}"`);
     expect(text(panel(picked))).toContain("Picture: a picture you chose Change picture");
     expect(chip(picked, "stark")).not.toContain("tag-chip-thumb");
+  });
+
+  test("every fandom and character tag, built in or imported, can search AniList and Commons; others take an upload", () => {
+    const builtIn = catalog.tags.filter(({ category }) => category === "fandom" || category === "character");
+    const imported = [tag("source:wikidata-character:Q89418968", "Anna", "character"), tag("source:wikidata:Q42", "A work", "fandom")];
+    for (const each of [...builtIn, ...imported]) expect(canChooseTagArtwork(each), each.name).toBe(true);
+    expect(canChooseTagArtwork(tag("sketch", "Sketch swaps", "interest"))).toBe(false);
+    expect(canChooseTagArtwork(tag("source:pairing:a|b", "Fern/Stark", "pairing"))).toBe(false);
   });
 
   test("the help text explains the panel, without a rule that stars hide pictures", () => {

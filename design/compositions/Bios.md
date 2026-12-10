@@ -62,7 +62,7 @@ For each operation, the tag they picked
 is first replaced by the main tag it stands for, so picking "Sousou no Frieren"
 adds "Frieren", and a bio only ever holds main tags. Favorite status belongs to
 one bio's attachment. The owner can also [choose artwork](reaction:Bios.Tagging.SetTagPicture)
-for an [attached imported fandom or character](view:Bios.Tagging.ArtworkTarget). The server verifies the Commons file
+for an [attached tag](view:Bios.Tagging.ArtworkTarget); the editor offers this for fandoms and characters, built in or imported. The server verifies the Commons file
 before saving its current image and credit on the attachment. Each operation answers with the updated card.
 
 An owner can [star or unstar an attached tag](reaction:Bios.Tagging.SetFavoriteTag).

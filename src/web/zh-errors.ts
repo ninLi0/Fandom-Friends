@@ -14,7 +14,7 @@ export const zhErrors: Readonly<Record<string, string>> = {
   TAG_NOT_FOUND: "找不到这个标签。",
   TAG_ALREADY_ADDED: "这张名片已经有这个标签了。",
   TAG_NOT_ADDED: "这张名片上没有这个标签。",
-  ARTWORK_TAG_UNAVAILABLE: "请选择这张名片上从目录导入的作品或角色标签。",
+  ARTWORK_TAG_UNAVAILABLE: "请选择这张名片上的标签。",
   TAG_NAME_TAKEN: "其他标签已使用这个名称。",
   ALIAS_NOT_FOUND: "这个标签没有该别名。",
   FANDOM_NOT_FOUND: "目录中没有找到这部作品。",

@@ -426,7 +426,7 @@ Defined in [Tagging](../design/concepts/Tagging.md), line 1.
   - Refuses `TAG_NOT_ADDED`: The item does not have this tag.
 - `clearItems(items: ItemList) : returns (items: ItemList)`
 - `setArtwork(item: Item, tag: Tag, artwork: Artwork) : returns (item: Item, tag: Tag)`
-  - Refuses `ARTWORK_TAG_UNAVAILABLE`: Choose an imported fandom or character attached to this bio.
+  - Refuses `ARTWORK_TAG_UNAVAILABLE`: Choose a tag attached to this bio.
 
 #### Queries
 
@@ -514,12 +514,12 @@ Concrete types:
 - `pairingDetails(characters: CharacterNames, matches: CharacterMatches) : PairingDetails` — [Pairings](../design/compositions/Pairings.md), line 34.
 - `pairingLookupNames(text?: String, characters?: CharacterNames) : PairingLookup` — [Pairings](../design/compositions/Pairings.md), line 28.
 - `pairingTagSource(first: Tagging.Tag, second: Tagging.Tag, existing: Tagging.Tag) : PairingSource` — [Pairings](../design/compositions/Pairings.md), line 37.
-- `proposalCheck(kind: String, subject: Tagging.Tag, other: Tagging.Tag, value: String, reason: String, tags: TagCatalog, placements: Placements, links: Links) : ProposalCheck` — [Moderation](../design/compositions/Moderation.md), line 150.
+- `proposalCheck(kind: String, subject: Tagging.Tag, other: Tagging.Tag, value: String, reason: String, tags: TagCatalog, placements: Placements, links: Links) : ProposalCheck` — [Moderation](../design/compositions/Moderation.md), line 149.
 - `qualifiedCharacterTags(tags: TagCatalog, placements: Placements, links: Links, text: String, limit: Number) : QualifiedCharacterTags` — [Vocabulary](../design/compositions/Vocabulary.md), line 30.
-- `reviewVocabulary(tags: TagCatalog, placements: Placements, links: Links, after: String) : ReviewVocabulary` — [Moderation](../design/compositions/Moderation.md), line 147.
+- `reviewVocabulary(tags: TagCatalog, placements: Placements, links: Links, after: String) : ReviewVocabulary` — [Moderation](../design/compositions/Moderation.md), line 146.
 - `searchedTagAt(tags: TagList, at: Number) : SearchedTag` — [Discovery](../design/compositions/Discovery.md), line 30.
 - `searchedTags(tags: TagList) : TagList` — [Discovery](../design/compositions/Discovery.md), line 27.
-- `tagReviewList(tags: TagCatalog, placements: Placements, links: Links, text: String, offset: Number) : TagReviewPage` — [Moderation](../design/compositions/Moderation.md), line 144.
+- `tagReviewList(tags: TagCatalog, placements: Placements, links: Links, text: String, offset: Number) : TagReviewPage` — [Moderation](../design/compositions/Moderation.md), line 143.
 
 ## Views
 
@@ -614,7 +614,7 @@ Authored path: `Discovery.Matching.LacksASearchedTag`.
 ### (kind) of (subject) with (other) and (value) still fits the tag list
 
 Authored path: `Moderation.Suggestions.StillFits`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 122.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 121.
 
 ```view
 (kind) of (subject) with (other) and (value) still fits the tag list — inputs (kind, subject, other, value, reason); outputs (); bindings (tags, placements, links)
@@ -628,7 +628,7 @@ Authored path: `Moderation.Suggestions.StillFits`.
 ### (suggestion) is pending and proposes (kind) of (subject) with (other) and (value)
 
 Authored path: `Moderation.Suggestions.PendingSuggestion`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 109.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 108.
 
 ```view
 (suggestion) is pending and proposes (kind) of (subject) with (other) and (value) — inputs (suggestion, kind, subject, other, value); outputs (); bindings ()
@@ -674,7 +674,7 @@ Authored path: `Moderation.Tags.KnownTags`.
 ### (tag) has tags under it
 
 Authored path: `Moderation.Tags.HasMembers`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 52.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 51.
 
 ```view
 (tag) has tags under it — inputs (tag); outputs (); bindings (name, member)
@@ -979,7 +979,7 @@ Former "the font and palette overrides of (bio)" — inputs (bio); bindings (fon
 ### the latest tag review
 
 Authored path: `Moderation.Suggestions.LatestReview`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 106.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 105.
 
 ```former
 Former "the latest tag review" — inputs (); bindings (status, startedAt, finishedAt, problem, reviewed, found); promises at most one record — forms:
@@ -1028,7 +1028,7 @@ Former "the pending connection requests received by (viewer)" — inputs (viewer
 ### the pending fandom requests
 
 Authored path: `Moderation.Requests.PendingRequests`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 80.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 79.
 
 ```former
 Former "the pending fandom requests" — inputs (); bindings (request, name, requestedAt); promises exactly one record — forms:
@@ -1042,7 +1042,7 @@ Former "the pending fandom requests" — inputs (); bindings (request, name, req
 ### the pending suggestions
 
 Authored path: `Moderation.Suggestions.PendingSuggestions`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 105.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 104.
 
 ```former
 Former "the pending suggestions" — inputs (); bindings (suggestion, kind, subject, subjectName, other, otherName, value, reason, proposedAt); promises exactly one record — forms:
@@ -3061,7 +3061,7 @@ then
 ### Moderation.Cascades.RetiredTagLeavesItsPlacements
 
 Authored path: `Moderation.Cascades.RetiredTagLeavesItsPlacements`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 51.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 50.
 
 ```reaction
 when Tagging.retire (tag)
@@ -3072,7 +3072,7 @@ then
 ### Moderation.Cascades.RetiredTagLosesItsLink
 
 Authored path: `Moderation.Cascades.RetiredTagLosesItsLink`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 50.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 49.
 
 ```reaction
 when Tagging.retire (tag)
@@ -3085,7 +3085,7 @@ then
 ### Moderation.Cascades.RetiredTagTakesItsOtherNames
 
 Authored path: `Moderation.Cascades.RetiredTagTakesItsOtherNames`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 49.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 48.
 
 ```reaction
 when Tagging.retire (tag)
@@ -3127,8 +3127,8 @@ then
 ### Moderation.Requests.HandleRequest
 
 Authored path: `Moderation.Requests.HandleRequest`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 81.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 86.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 80.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 85.
 
 ```reaction
 when RequestBoundary.request (path: "/moderation/requests/handle", request, requestId, session)
@@ -3139,8 +3139,8 @@ then
 ### Moderation.Requests.HandleRequest#2
 
 Authored path: `Moderation.Requests.HandleRequest`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 81.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 86.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 80.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 85.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Moderation.Requests.HandleRequest
@@ -3151,8 +3151,8 @@ then
 ### Moderation.Requests.HandleRequest#3
 
 Authored path: `Moderation.Requests.HandleRequest`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 81.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 86.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 80.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 85.
 
 ```reaction
 when Granting.confirm (role: "moderator", user), asked by Moderation.Requests.HandleRequest#2
@@ -3165,8 +3165,8 @@ then
 ### Moderation.Requests.HandleRequest#4
 
 Authored path: `Moderation.Requests.HandleRequest`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 81.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 86.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 80.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 85.
 
 ```reaction
 when FandomCataloging.handle (request), asked by Moderation.Requests.HandleRequest#3
@@ -3179,8 +3179,8 @@ then
 ### Moderation.Requests.ListRequests
 
 Authored path: `Moderation.Requests.ListRequests`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 79.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 85.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 78.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 84.
 
 ```reaction
 when RequestBoundary.request (path: "/moderation/requests/list", requestId, session)
@@ -3191,8 +3191,8 @@ then
 ### Moderation.Requests.ListRequests#2
 
 Authored path: `Moderation.Requests.ListRequests`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 79.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 85.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 78.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 84.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Moderation.Requests.ListRequests
@@ -3203,8 +3203,8 @@ then
 ### Moderation.Requests.ListRequests#3
 
 Authored path: `Moderation.Requests.ListRequests`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 79.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 85.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 78.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 84.
 
 ```reaction
 when Granting.confirm (role: "moderator", user), asked by Moderation.Requests.ListRequests#2
@@ -3217,7 +3217,7 @@ then
 ### Moderation.Review.FindingsBecomeSuggestions
 
 Authored path: `Moderation.Review.FindingsBecomeSuggestions`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 100.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 99.
 
 ```reaction
 when Reviewing.review (run)
@@ -3235,8 +3235,8 @@ then
 ### Moderation.Review.StartReview
 
 Authored path: `Moderation.Review.StartReview`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 91.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 130.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 90.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 129.
 
 ```reaction
 when RequestBoundary.request (path: "/moderation/review", requestId, session)
@@ -3249,8 +3249,8 @@ then
 ### Moderation.Review.StartReview#2
 
 Authored path: `Moderation.Review.StartReview`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 91.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 130.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 90.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 129.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Moderation.Review.StartReview
@@ -3261,8 +3261,8 @@ then
 ### Moderation.Review.StartReview#3
 
 Authored path: `Moderation.Review.StartReview`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 91.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 130.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 90.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 129.
 
 ```reaction
 when Granting.confirm (role: "moderator", user), asked by Moderation.Review.StartReview#2
@@ -3273,8 +3273,8 @@ then
 ### Moderation.Review.StartReview#4
 
 Authored path: `Moderation.Review.StartReview`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 91.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 130.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 90.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 129.
 
 ```reaction
 when Reviewing.start (run), asked by Moderation.Review.StartReview#3
@@ -3287,8 +3287,8 @@ then
 ### Moderation.Review.StartReviewRefused
 
 Authored path: `Moderation.Review.StartReviewRefused`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 93.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 131.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 92.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 130.
 
 ```reaction
 when RequestBoundary.request (path: "/moderation/review", requestId, session)
@@ -3301,8 +3301,8 @@ then
 ### Moderation.Review.StartReviewRefused#2
 
 Authored path: `Moderation.Review.StartReviewRefused`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 93.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 131.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 92.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 130.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Moderation.Review.StartReviewRefused
@@ -3313,8 +3313,8 @@ then
 ### Moderation.Review.StartReviewRefused#3
 
 Authored path: `Moderation.Review.StartReviewRefused`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 93.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 131.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 92.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 130.
 
 ```reaction
 when Granting.confirm (role: "moderator", user), asked by Moderation.Review.StartReviewRefused#2
@@ -3327,7 +3327,7 @@ then
 ### Moderation.Review.StartedReviewReadsTheTags
 
 Authored path: `Moderation.Review.StartedReviewReadsTheTags`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 96.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 95.
 
 ```reaction
 when Reviewing.begin (run)
@@ -3344,8 +3344,8 @@ then
 ### Moderation.Suggestions.AcceptMerge
 
 Authored path: `Moderation.Suggestions.AcceptMerge`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 111.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 133.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 110.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 132.
 
 ```reaction
 when RequestBoundary.request (kind: "merge", other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
@@ -3359,8 +3359,8 @@ then
 ### Moderation.Suggestions.AcceptMerge#2
 
 Authored path: `Moderation.Suggestions.AcceptMerge`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 111.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 133.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 110.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 132.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Moderation.Suggestions.AcceptMerge
@@ -3371,8 +3371,8 @@ then
 ### Moderation.Suggestions.AcceptMerge#3
 
 Authored path: `Moderation.Suggestions.AcceptMerge`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 111.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 133.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 110.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 132.
 
 ```reaction
 when Granting.confirm (role: "moderator", user), asked by Moderation.Suggestions.AcceptMerge#2
@@ -3385,8 +3385,8 @@ then
 ### Moderation.Suggestions.AcceptMerge#4
 
 Authored path: `Moderation.Suggestions.AcceptMerge`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 111.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 133.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 110.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 132.
 
 ```reaction
 when Synonymizing.merge (canonical: other, item: subject), asked by Moderation.Suggestions.AcceptMerge#3
@@ -3401,8 +3401,8 @@ then
 ### Moderation.Suggestions.AcceptMerge#5
 
 Authored path: `Moderation.Suggestions.AcceptMerge`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 111.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 133.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 110.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 132.
 
 ```reaction
 when Approving.accept (by: user, proposal: suggestion), asked by Moderation.Suggestions.AcceptMerge#4
@@ -3415,8 +3415,8 @@ then
 ### Moderation.Suggestions.AcceptMove
 
 Authored path: `Moderation.Suggestions.AcceptMove`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 113.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 135.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 112.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 134.
 
 ```reaction
 when RequestBoundary.request (kind: "move", other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
@@ -3432,8 +3432,8 @@ then
 ### Moderation.Suggestions.AcceptMove#2
 
 Authored path: `Moderation.Suggestions.AcceptMove`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 113.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 135.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 112.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 134.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Moderation.Suggestions.AcceptMove
@@ -3444,8 +3444,8 @@ then
 ### Moderation.Suggestions.AcceptMove#3
 
 Authored path: `Moderation.Suggestions.AcceptMove`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 113.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 135.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 112.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 134.
 
 ```reaction
 when Granting.confirm (role: "moderator", user), asked by Moderation.Suggestions.AcceptMove#2
@@ -3458,8 +3458,8 @@ then
 ### Moderation.Suggestions.AcceptMove#4
 
 Authored path: `Moderation.Suggestions.AcceptMove`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 113.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 135.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 112.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 134.
 
 ```reaction
 when Grouping.move (item: subject, parent: other), asked by Moderation.Suggestions.AcceptMove#3
@@ -3474,8 +3474,8 @@ then
 ### Moderation.Suggestions.AcceptMove#5
 
 Authored path: `Moderation.Suggestions.AcceptMove`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 113.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 135.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 112.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 134.
 
 ```reaction
 when Approving.accept (by: user, proposal: suggestion), asked by Moderation.Suggestions.AcceptMove#4
@@ -3488,8 +3488,8 @@ then
 ### Moderation.Suggestions.AcceptName
 
 Authored path: `Moderation.Suggestions.AcceptName`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 112.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 134.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 111.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 133.
 
 ```reaction
 when RequestBoundary.request (kind: "name", other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
@@ -3504,8 +3504,8 @@ then
 ### Moderation.Suggestions.AcceptName#2
 
 Authored path: `Moderation.Suggestions.AcceptName`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 112.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 134.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 111.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 133.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Moderation.Suggestions.AcceptName
@@ -3516,8 +3516,8 @@ then
 ### Moderation.Suggestions.AcceptName#3
 
 Authored path: `Moderation.Suggestions.AcceptName`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 112.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 134.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 111.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 133.
 
 ```reaction
 when Granting.confirm (role: "moderator", user), asked by Moderation.Suggestions.AcceptName#2
@@ -3530,8 +3530,8 @@ then
 ### Moderation.Suggestions.AcceptName#4
 
 Authored path: `Moderation.Suggestions.AcceptName`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 112.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 134.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 111.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 133.
 
 ```reaction
 when Tagging.define (name: value, tag: added), asked by Moderation.Suggestions.AcceptName#3
@@ -3544,8 +3544,8 @@ then
 ### Moderation.Suggestions.AcceptName#5
 
 Authored path: `Moderation.Suggestions.AcceptName`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 112.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 134.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 111.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 133.
 
 ```reaction
 when Synonymizing.link (canonical: subject, item: added), asked by Moderation.Suggestions.AcceptName#4
@@ -3560,8 +3560,8 @@ then
 ### Moderation.Suggestions.AcceptName#6
 
 Authored path: `Moderation.Suggestions.AcceptName`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 112.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 134.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 111.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 133.
 
 ```reaction
 when Approving.accept (by: user, proposal: suggestion), asked by Moderation.Suggestions.AcceptName#5
@@ -3574,8 +3574,8 @@ then
 ### Moderation.Suggestions.AcceptPlace
 
 Authored path: `Moderation.Suggestions.AcceptPlace`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 114.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 136.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 113.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 135.
 
 ```reaction
 when RequestBoundary.request (kind: "place", other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
@@ -3589,8 +3589,8 @@ then
 ### Moderation.Suggestions.AcceptPlace#2
 
 Authored path: `Moderation.Suggestions.AcceptPlace`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 114.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 136.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 113.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 135.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Moderation.Suggestions.AcceptPlace
@@ -3601,8 +3601,8 @@ then
 ### Moderation.Suggestions.AcceptPlace#3
 
 Authored path: `Moderation.Suggestions.AcceptPlace`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 114.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 136.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 113.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 135.
 
 ```reaction
 when Granting.confirm (role: "moderator", user), asked by Moderation.Suggestions.AcceptPlace#2
@@ -3615,8 +3615,8 @@ then
 ### Moderation.Suggestions.AcceptPlace#4
 
 Authored path: `Moderation.Suggestions.AcceptPlace`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 114.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 136.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 113.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 135.
 
 ```reaction
 when Grouping.place (item: subject, parent: other), asked by Moderation.Suggestions.AcceptPlace#3
@@ -3631,8 +3631,8 @@ then
 ### Moderation.Suggestions.AcceptPlace#5
 
 Authored path: `Moderation.Suggestions.AcceptPlace`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 114.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 136.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 113.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 135.
 
 ```reaction
 when Approving.accept (by: user, proposal: suggestion), asked by Moderation.Suggestions.AcceptPlace#4
@@ -3645,8 +3645,8 @@ then
 ### Moderation.Suggestions.AcceptRefused:changed
 
 Authored path: `Moderation.Suggestions.AcceptRefused`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 119.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 138.
 
 ```reaction
 when RequestBoundary.request (kind, other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
@@ -3660,8 +3660,8 @@ then
 ### Moderation.Suggestions.AcceptRefused:changed#2
 
 Authored path: `Moderation.Suggestions.AcceptRefused`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 119.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 138.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Moderation.Suggestions.AcceptRefused:changed
@@ -3672,8 +3672,8 @@ then
 ### Moderation.Suggestions.AcceptRefused:changed#3
 
 Authored path: `Moderation.Suggestions.AcceptRefused`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 119.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 138.
 
 ```reaction
 when Granting.confirm (role: "moderator", user), asked by Moderation.Suggestions.AcceptRefused:changed#2
@@ -3686,8 +3686,8 @@ then
 ### Moderation.Suggestions.AcceptRefused:decided
 
 Authored path: `Moderation.Suggestions.AcceptRefused`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 119.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 138.
 
 ```reaction
 when RequestBoundary.request (kind, other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
@@ -3700,8 +3700,8 @@ then
 ### Moderation.Suggestions.AcceptRefused:decided#2
 
 Authored path: `Moderation.Suggestions.AcceptRefused`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 119.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 138.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Moderation.Suggestions.AcceptRefused:decided
@@ -3712,8 +3712,8 @@ then
 ### Moderation.Suggestions.AcceptRefused:decided#3
 
 Authored path: `Moderation.Suggestions.AcceptRefused`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 119.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 138.
 
 ```reaction
 when Granting.confirm (role: "moderator", user), asked by Moderation.Suggestions.AcceptRefused:decided#2
@@ -3726,8 +3726,8 @@ then
 ### Moderation.Suggestions.AcceptRefused:merge-tag-gone
 
 Authored path: `Moderation.Suggestions.AcceptRefused`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 119.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 138.
 
 ```reaction
 when RequestBoundary.request (kind, other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
@@ -3742,8 +3742,8 @@ then
 ### Moderation.Suggestions.AcceptRefused:merge-tag-gone#2
 
 Authored path: `Moderation.Suggestions.AcceptRefused`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 119.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 138.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Moderation.Suggestions.AcceptRefused:merge-tag-gone
@@ -3754,8 +3754,8 @@ then
 ### Moderation.Suggestions.AcceptRefused:merge-tag-gone#3
 
 Authored path: `Moderation.Suggestions.AcceptRefused`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 119.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 138.
 
 ```reaction
 when Granting.confirm (role: "moderator", user), asked by Moderation.Suggestions.AcceptRefused:merge-tag-gone#2
@@ -3768,8 +3768,8 @@ then
 ### Moderation.Suggestions.AcceptRefused:move-parents-changed
 
 Authored path: `Moderation.Suggestions.AcceptRefused`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 119.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 138.
 
 ```reaction
 when RequestBoundary.request (kind, other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
@@ -3786,8 +3786,8 @@ then
 ### Moderation.Suggestions.AcceptRefused:move-parents-changed#2
 
 Authored path: `Moderation.Suggestions.AcceptRefused`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 119.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 138.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Moderation.Suggestions.AcceptRefused:move-parents-changed
@@ -3798,8 +3798,8 @@ then
 ### Moderation.Suggestions.AcceptRefused:move-parents-changed#3
 
 Authored path: `Moderation.Suggestions.AcceptRefused`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 119.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 138.
 
 ```reaction
 when Granting.confirm (role: "moderator", user), asked by Moderation.Suggestions.AcceptRefused:move-parents-changed#2
@@ -3812,8 +3812,8 @@ then
 ### Moderation.Suggestions.AcceptRefused:move-tag-gone
 
 Authored path: `Moderation.Suggestions.AcceptRefused`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 119.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 138.
 
 ```reaction
 when RequestBoundary.request (kind, other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
@@ -3828,8 +3828,8 @@ then
 ### Moderation.Suggestions.AcceptRefused:move-tag-gone#2
 
 Authored path: `Moderation.Suggestions.AcceptRefused`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 119.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 138.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Moderation.Suggestions.AcceptRefused:move-tag-gone
@@ -3840,8 +3840,8 @@ then
 ### Moderation.Suggestions.AcceptRefused:move-tag-gone#3
 
 Authored path: `Moderation.Suggestions.AcceptRefused`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 119.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 138.
 
 ```reaction
 when Granting.confirm (role: "moderator", user), asked by Moderation.Suggestions.AcceptRefused:move-tag-gone#2
@@ -3854,8 +3854,8 @@ then
 ### Moderation.Suggestions.AcceptRefused:name-tag-gone
 
 Authored path: `Moderation.Suggestions.AcceptRefused`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 119.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 138.
 
 ```reaction
 when RequestBoundary.request (kind, other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
@@ -3870,8 +3870,8 @@ then
 ### Moderation.Suggestions.AcceptRefused:name-tag-gone#2
 
 Authored path: `Moderation.Suggestions.AcceptRefused`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 119.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 138.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Moderation.Suggestions.AcceptRefused:name-tag-gone
@@ -3882,8 +3882,8 @@ then
 ### Moderation.Suggestions.AcceptRefused:name-tag-gone#3
 
 Authored path: `Moderation.Suggestions.AcceptRefused`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 119.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 138.
 
 ```reaction
 when Granting.confirm (role: "moderator", user), asked by Moderation.Suggestions.AcceptRefused:name-tag-gone#2
@@ -3896,8 +3896,8 @@ then
 ### Moderation.Suggestions.AcceptRefused:name-taken
 
 Authored path: `Moderation.Suggestions.AcceptRefused`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 119.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 138.
 
 ```reaction
 when RequestBoundary.request (kind, other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
@@ -3912,8 +3912,8 @@ then
 ### Moderation.Suggestions.AcceptRefused:name-taken#2
 
 Authored path: `Moderation.Suggestions.AcceptRefused`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 119.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 138.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Moderation.Suggestions.AcceptRefused:name-taken
@@ -3924,8 +3924,8 @@ then
 ### Moderation.Suggestions.AcceptRefused:name-taken#3
 
 Authored path: `Moderation.Suggestions.AcceptRefused`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 119.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 138.
 
 ```reaction
 when Granting.confirm (role: "moderator", user), asked by Moderation.Suggestions.AcceptRefused:name-taken#2
@@ -3938,8 +3938,8 @@ then
 ### Moderation.Suggestions.AcceptRefused:retire-has-members
 
 Authored path: `Moderation.Suggestions.AcceptRefused`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 119.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 138.
 
 ```reaction
 when RequestBoundary.request (kind, other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
@@ -3954,8 +3954,8 @@ then
 ### Moderation.Suggestions.AcceptRefused:retire-has-members#2
 
 Authored path: `Moderation.Suggestions.AcceptRefused`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 119.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 138.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Moderation.Suggestions.AcceptRefused:retire-has-members
@@ -3966,8 +3966,8 @@ then
 ### Moderation.Suggestions.AcceptRefused:retire-has-members#3
 
 Authored path: `Moderation.Suggestions.AcceptRefused`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 119.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 138.
 
 ```reaction
 when Granting.confirm (role: "moderator", user), asked by Moderation.Suggestions.AcceptRefused:retire-has-members#2
@@ -3980,8 +3980,8 @@ then
 ### Moderation.Suggestions.AcceptRefused:unknown
 
 Authored path: `Moderation.Suggestions.AcceptRefused`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 119.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 138.
 
 ```reaction
 when RequestBoundary.request (kind, other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
@@ -3994,8 +3994,8 @@ then
 ### Moderation.Suggestions.AcceptRefused:unknown#2
 
 Authored path: `Moderation.Suggestions.AcceptRefused`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 119.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 138.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Moderation.Suggestions.AcceptRefused:unknown
@@ -4006,8 +4006,8 @@ then
 ### Moderation.Suggestions.AcceptRefused:unknown#3
 
 Authored path: `Moderation.Suggestions.AcceptRefused`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 120.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 119.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 138.
 
 ```reaction
 when Granting.confirm (role: "moderator", user), asked by Moderation.Suggestions.AcceptRefused:unknown#2
@@ -4020,8 +4020,8 @@ then
 ### Moderation.Suggestions.AcceptRename
 
 Authored path: `Moderation.Suggestions.AcceptRename`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 116.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 137.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 115.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 136.
 
 ```reaction
 when RequestBoundary.request (kind: "rename", other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
@@ -4034,8 +4034,8 @@ then
 ### Moderation.Suggestions.AcceptRename#2
 
 Authored path: `Moderation.Suggestions.AcceptRename`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 116.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 137.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 115.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 136.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Moderation.Suggestions.AcceptRename
@@ -4046,8 +4046,8 @@ then
 ### Moderation.Suggestions.AcceptRename#3
 
 Authored path: `Moderation.Suggestions.AcceptRename`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 116.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 137.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 115.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 136.
 
 ```reaction
 when Granting.confirm (role: "moderator", user), asked by Moderation.Suggestions.AcceptRename#2
@@ -4060,8 +4060,8 @@ then
 ### Moderation.Suggestions.AcceptRename#4
 
 Authored path: `Moderation.Suggestions.AcceptRename`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 116.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 137.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 115.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 136.
 
 ```reaction
 when Tagging.rename (name: value, tag: subject), asked by Moderation.Suggestions.AcceptRename#3
@@ -4076,8 +4076,8 @@ then
 ### Moderation.Suggestions.AcceptRename#5
 
 Authored path: `Moderation.Suggestions.AcceptRename`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 116.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 137.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 115.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 136.
 
 ```reaction
 when Approving.accept (by: user, proposal: suggestion), asked by Moderation.Suggestions.AcceptRename#4
@@ -4090,8 +4090,8 @@ then
 ### Moderation.Suggestions.AcceptRetire
 
 Authored path: `Moderation.Suggestions.AcceptRetire`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 117.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 138.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 116.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 137.
 
 ```reaction
 when RequestBoundary.request (kind: "retire", other, path: "/moderation/suggestions/accept", requestId, session, subject, suggestion, value)
@@ -4105,8 +4105,8 @@ then
 ### Moderation.Suggestions.AcceptRetire#2
 
 Authored path: `Moderation.Suggestions.AcceptRetire`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 117.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 138.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 116.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 137.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Moderation.Suggestions.AcceptRetire
@@ -4117,8 +4117,8 @@ then
 ### Moderation.Suggestions.AcceptRetire#3
 
 Authored path: `Moderation.Suggestions.AcceptRetire`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 117.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 138.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 116.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 137.
 
 ```reaction
 when Granting.confirm (role: "moderator", user), asked by Moderation.Suggestions.AcceptRetire#2
@@ -4131,8 +4131,8 @@ then
 ### Moderation.Suggestions.AcceptRetire#4
 
 Authored path: `Moderation.Suggestions.AcceptRetire`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 117.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 138.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 116.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 137.
 
 ```reaction
 when Tagging.retire (tag: subject), asked by Moderation.Suggestions.AcceptRetire#3
@@ -4147,8 +4147,8 @@ then
 ### Moderation.Suggestions.AcceptRetire#5
 
 Authored path: `Moderation.Suggestions.AcceptRetire`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 117.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 138.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 116.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 137.
 
 ```reaction
 when Approving.accept (by: user, proposal: suggestion), asked by Moderation.Suggestions.AcceptRetire#4
@@ -4161,8 +4161,8 @@ then
 ### Moderation.Suggestions.Dismiss
 
 Authored path: `Moderation.Suggestions.Dismiss`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 127.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 140.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 126.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
 
 ```reaction
 when RequestBoundary.request (path: "/moderation/suggestions/dismiss", requestId, session, suggestion)
@@ -4173,8 +4173,8 @@ then
 ### Moderation.Suggestions.Dismiss#2
 
 Authored path: `Moderation.Suggestions.Dismiss`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 127.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 140.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 126.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Moderation.Suggestions.Dismiss
@@ -4185,8 +4185,8 @@ then
 ### Moderation.Suggestions.Dismiss#3
 
 Authored path: `Moderation.Suggestions.Dismiss`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 127.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 140.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 126.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
 
 ```reaction
 when Granting.confirm (role: "moderator", user), asked by Moderation.Suggestions.Dismiss#2
@@ -4199,8 +4199,8 @@ then
 ### Moderation.Suggestions.Dismiss#4
 
 Authored path: `Moderation.Suggestions.Dismiss`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 127.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 140.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 126.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 139.
 
 ```reaction
 when Approving.dismiss (by: user, proposal: suggestion), asked by Moderation.Suggestions.Dismiss#3
@@ -4213,8 +4213,8 @@ then
 ### Moderation.Suggestions.ListSuggestions
 
 Authored path: `Moderation.Suggestions.ListSuggestions`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 104.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 132.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 103.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 131.
 
 ```reaction
 when RequestBoundary.request (path: "/moderation/suggestions/list", requestId, session)
@@ -4225,8 +4225,8 @@ then
 ### Moderation.Suggestions.ListSuggestions#2
 
 Authored path: `Moderation.Suggestions.ListSuggestions`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 104.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 132.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 103.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 131.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Moderation.Suggestions.ListSuggestions
@@ -4237,8 +4237,8 @@ then
 ### Moderation.Suggestions.ListSuggestions#3
 
 Authored path: `Moderation.Suggestions.ListSuggestions`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 104.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 132.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 103.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 131.
 
 ```reaction
 when Granting.confirm (role: "moderator", user), asked by Moderation.Suggestions.ListSuggestions#2
@@ -4252,7 +4252,7 @@ then
 
 Authored path: `Moderation.Tags.AddName`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 21.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 61.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 60.
 
 ```reaction
 when RequestBoundary.request (name, path: "/moderation/tags/names/add", requestId, session, tag)
@@ -4267,7 +4267,7 @@ then
 
 Authored path: `Moderation.Tags.AddName`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 21.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 61.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 60.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Moderation.Tags.AddName
@@ -4279,7 +4279,7 @@ then
 
 Authored path: `Moderation.Tags.AddName`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 21.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 61.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 60.
 
 ```reaction
 when Granting.confirm (role: "moderator", user), asked by Moderation.Tags.AddName#2
@@ -4293,7 +4293,7 @@ then
 
 Authored path: `Moderation.Tags.AddName`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 21.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 61.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 60.
 
 ```reaction
 when Tagging.define (name, tag: added), asked by Moderation.Tags.AddName#3
@@ -4307,7 +4307,7 @@ then
 
 Authored path: `Moderation.Tags.AddName`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 21.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 61.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 60.
 
 ```reaction
 when Synonymizing.link (canonical: tag, item: added), asked by Moderation.Tags.AddName#4
@@ -4321,7 +4321,7 @@ then
 
 Authored path: `Moderation.Tags.AddNameRefused`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 23.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 62.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 61.
 
 ```reaction
 when RequestBoundary.request (name, path: "/moderation/tags/names/add", requestId, session, tag)
@@ -4335,7 +4335,7 @@ then
 
 Authored path: `Moderation.Tags.AddNameRefused`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 23.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 62.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 61.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Moderation.Tags.AddNameRefused:name-taken
@@ -4347,7 +4347,7 @@ then
 
 Authored path: `Moderation.Tags.AddNameRefused`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 23.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 62.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 61.
 
 ```reaction
 when Granting.confirm (role: "moderator", user), asked by Moderation.Tags.AddNameRefused:name-taken#2
@@ -4361,7 +4361,7 @@ then
 
 Authored path: `Moderation.Tags.AddNameRefused`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 23.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 62.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 61.
 
 ```reaction
 when RequestBoundary.request (name, path: "/moderation/tags/names/add", requestId, session, tag)
@@ -4375,7 +4375,7 @@ then
 
 Authored path: `Moderation.Tags.AddNameRefused`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 23.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 62.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 61.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Moderation.Tags.AddNameRefused:not-main
@@ -4387,7 +4387,7 @@ then
 
 Authored path: `Moderation.Tags.AddNameRefused`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 23.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 62.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 61.
 
 ```reaction
 when Granting.confirm (role: "moderator", user), asked by Moderation.Tags.AddNameRefused:not-main#2
@@ -4401,7 +4401,7 @@ then
 
 Authored path: `Moderation.Tags.AddParent`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 29.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 66.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 65.
 
 ```reaction
 when RequestBoundary.request (parent, path: "/moderation/tags/parents/add", requestId, session, tag)
@@ -4415,7 +4415,7 @@ then
 
 Authored path: `Moderation.Tags.AddParent`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 29.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 66.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 65.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Moderation.Tags.AddParent
@@ -4427,7 +4427,7 @@ then
 
 Authored path: `Moderation.Tags.AddParent`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 29.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 66.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 65.
 
 ```reaction
 when Granting.confirm (role: "moderator", user), asked by Moderation.Tags.AddParent#2
@@ -4441,7 +4441,7 @@ then
 
 Authored path: `Moderation.Tags.AddParent`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 29.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 66.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 65.
 
 ```reaction
 when Grouping.place (item: tag, parent), asked by Moderation.Tags.AddParent#3
@@ -4455,7 +4455,7 @@ then
 
 Authored path: `Moderation.Tags.AddParentRefused`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 33.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 67.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 66.
 
 ```reaction
 when RequestBoundary.request (parent, path: "/moderation/tags/parents/add", requestId, session, tag)
@@ -4469,7 +4469,7 @@ then
 
 Authored path: `Moderation.Tags.AddParentRefused`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 33.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 67.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 66.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Moderation.Tags.AddParentRefused
@@ -4481,7 +4481,7 @@ then
 
 Authored path: `Moderation.Tags.AddParentRefused`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 33.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 67.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 66.
 
 ```reaction
 when Granting.confirm (role: "moderator", user), asked by Moderation.Tags.AddParentRefused#2
@@ -4495,7 +4495,7 @@ then
 
 Authored path: `Moderation.Tags.ListTags`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 16.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 59.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 58.
 
 ```reaction
 when RequestBoundary.request (offset, path: "/moderation/tags/list", requestId, session, text)
@@ -4507,7 +4507,7 @@ then
 
 Authored path: `Moderation.Tags.ListTags`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 16.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 59.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 58.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Moderation.Tags.ListTags
@@ -4519,7 +4519,7 @@ then
 
 Authored path: `Moderation.Tags.ListTags`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 16.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 59.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 58.
 
 ```reaction
 when Granting.confirm (role: "moderator", user), asked by Moderation.Tags.ListTags#2
@@ -4537,7 +4537,7 @@ then
 
 Authored path: `Moderation.Tags.Merge`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 36.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 71.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 70.
 
 ```reaction
 when RequestBoundary.request (into, path: "/moderation/tags/merge", requestId, session, tag)
@@ -4551,7 +4551,7 @@ then
 
 Authored path: `Moderation.Tags.Merge`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 36.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 71.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 70.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Moderation.Tags.Merge
@@ -4563,7 +4563,7 @@ then
 
 Authored path: `Moderation.Tags.Merge`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 36.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 71.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 70.
 
 ```reaction
 when Granting.confirm (role: "moderator", user), asked by Moderation.Tags.Merge#2
@@ -4577,7 +4577,7 @@ then
 
 Authored path: `Moderation.Tags.Merge`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 36.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 71.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 70.
 
 ```reaction
 when Synonymizing.merge (canonical: into, item: tag), asked by Moderation.Tags.Merge#3
@@ -4592,7 +4592,7 @@ then
 
 Authored path: `Moderation.Tags.MergeRefused`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 39.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 72.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 71.
 
 ```reaction
 when RequestBoundary.request (into, path: "/moderation/tags/merge", requestId, session, tag)
@@ -4606,7 +4606,7 @@ then
 
 Authored path: `Moderation.Tags.MergeRefused`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 39.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 72.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 71.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Moderation.Tags.MergeRefused
@@ -4618,7 +4618,7 @@ then
 
 Authored path: `Moderation.Tags.MergeRefused`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 39.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 72.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 71.
 
 ```reaction
 when Granting.confirm (role: "moderator", user), asked by Moderation.Tags.MergeRefused#2
@@ -4632,7 +4632,7 @@ then
 
 Authored path: `Moderation.Tags.Move`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 31.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 69.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 68.
 
 ```reaction
 when RequestBoundary.request (parent, path: "/moderation/tags/move", requestId, session, tag)
@@ -4646,7 +4646,7 @@ then
 
 Authored path: `Moderation.Tags.Move`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 31.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 69.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 68.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Moderation.Tags.Move
@@ -4658,7 +4658,7 @@ then
 
 Authored path: `Moderation.Tags.Move`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 31.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 69.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 68.
 
 ```reaction
 when Granting.confirm (role: "moderator", user), asked by Moderation.Tags.Move#2
@@ -4672,7 +4672,7 @@ then
 
 Authored path: `Moderation.Tags.Move`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 31.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 69.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 68.
 
 ```reaction
 when Grouping.move (item: tag, parent), asked by Moderation.Tags.Move#3
@@ -4686,7 +4686,7 @@ then
 
 Authored path: `Moderation.Tags.MoveRefused`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 34.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 70.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 69.
 
 ```reaction
 when RequestBoundary.request (parent, path: "/moderation/tags/move", requestId, session, tag)
@@ -4700,7 +4700,7 @@ then
 
 Authored path: `Moderation.Tags.MoveRefused`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 34.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 70.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 69.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Moderation.Tags.MoveRefused
@@ -4712,7 +4712,7 @@ then
 
 Authored path: `Moderation.Tags.MoveRefused`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 34.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 70.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 69.
 
 ```reaction
 when Granting.confirm (role: "moderator", user), asked by Moderation.Tags.MoveRefused#2
@@ -4726,7 +4726,7 @@ then
 
 Authored path: `Moderation.Tags.RemoveAlias`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 27.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 65.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 64.
 
 ```reaction
 when RequestBoundary.request (name, path: "/moderation/tags/aliases/remove", requestId, session, tag)
@@ -4738,7 +4738,7 @@ then
 
 Authored path: `Moderation.Tags.RemoveAlias`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 27.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 65.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 64.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Moderation.Tags.RemoveAlias
@@ -4750,7 +4750,7 @@ then
 
 Authored path: `Moderation.Tags.RemoveAlias`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 27.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 65.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 64.
 
 ```reaction
 when Granting.confirm (role: "moderator", user), asked by Moderation.Tags.RemoveAlias#2
@@ -4764,7 +4764,7 @@ then
 
 Authored path: `Moderation.Tags.RemoveAlias`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 27.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 65.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 64.
 
 ```reaction
 when Tagging.removeAlias (name, tag), asked by Moderation.Tags.RemoveAlias#3
@@ -4778,7 +4778,7 @@ then
 
 Authored path: `Moderation.Tags.RemoveName`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 24.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 63.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 62.
 
 ```reaction
 when RequestBoundary.request (path: "/moderation/tags/names/remove", requestId, session, tag)
@@ -4792,7 +4792,7 @@ then
 
 Authored path: `Moderation.Tags.RemoveName`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 24.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 63.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 62.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Moderation.Tags.RemoveName
@@ -4804,7 +4804,7 @@ then
 
 Authored path: `Moderation.Tags.RemoveName`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 24.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 63.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 62.
 
 ```reaction
 when Granting.confirm (role: "moderator", user), asked by Moderation.Tags.RemoveName#2
@@ -4818,7 +4818,7 @@ then
 
 Authored path: `Moderation.Tags.RemoveName`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 24.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 63.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 62.
 
 ```reaction
 when Tagging.retire (tag), asked by Moderation.Tags.RemoveName#3
@@ -4833,7 +4833,7 @@ then
 
 Authored path: `Moderation.Tags.RemoveNameRefused`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 26.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 64.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 63.
 
 ```reaction
 when RequestBoundary.request (path: "/moderation/tags/names/remove", requestId, session, tag)
@@ -4847,7 +4847,7 @@ then
 
 Authored path: `Moderation.Tags.RemoveNameRefused`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 26.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 64.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 63.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Moderation.Tags.RemoveNameRefused
@@ -4859,7 +4859,7 @@ then
 
 Authored path: `Moderation.Tags.RemoveNameRefused`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 26.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 64.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 63.
 
 ```reaction
 when Granting.confirm (role: "moderator", user), asked by Moderation.Tags.RemoveNameRefused#2
@@ -4873,7 +4873,7 @@ then
 
 Authored path: `Moderation.Tags.RemoveParent`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 30.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 68.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 67.
 
 ```reaction
 when RequestBoundary.request (parent, path: "/moderation/tags/parents/remove", requestId, session, tag)
@@ -4885,7 +4885,7 @@ then
 
 Authored path: `Moderation.Tags.RemoveParent`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 30.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 68.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 67.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Moderation.Tags.RemoveParent
@@ -4897,7 +4897,7 @@ then
 
 Authored path: `Moderation.Tags.RemoveParent`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 30.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 68.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 67.
 
 ```reaction
 when Granting.confirm (role: "moderator", user), asked by Moderation.Tags.RemoveParent#2
@@ -4911,7 +4911,7 @@ then
 
 Authored path: `Moderation.Tags.RemoveParent`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 30.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 68.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 67.
 
 ```reaction
 when Grouping.remove (item: tag, parent), asked by Moderation.Tags.RemoveParent#3
@@ -4925,7 +4925,7 @@ then
 
 Authored path: `Moderation.Tags.Rename`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 20.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 60.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 59.
 
 ```reaction
 when RequestBoundary.request (name, path: "/moderation/tags/rename", requestId, session, tag)
@@ -4937,7 +4937,7 @@ then
 
 Authored path: `Moderation.Tags.Rename`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 20.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 60.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 59.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Moderation.Tags.Rename
@@ -4949,7 +4949,7 @@ then
 
 Authored path: `Moderation.Tags.Rename`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 20.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 60.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 59.
 
 ```reaction
 when Granting.confirm (role: "moderator", user), asked by Moderation.Tags.Rename#2
@@ -4963,7 +4963,7 @@ then
 
 Authored path: `Moderation.Tags.Rename`.
 - Covered by [Moderation](../design/compositions/Moderation.md), line 20.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 60.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 59.
 
 ```reaction
 when Tagging.rename (name, tag), asked by Moderation.Tags.Rename#3
@@ -4976,8 +4976,8 @@ then
 ### Moderation.Tags.Retire
 
 Authored path: `Moderation.Tags.Retire`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 47.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 73.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 46.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 72.
 
 ```reaction
 when RequestBoundary.request (path: "/moderation/tags/retire", requestId, session, tag)
@@ -4990,8 +4990,8 @@ then
 ### Moderation.Tags.Retire#2
 
 Authored path: `Moderation.Tags.Retire`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 47.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 73.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 46.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 72.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Moderation.Tags.Retire
@@ -5002,8 +5002,8 @@ then
 ### Moderation.Tags.Retire#3
 
 Authored path: `Moderation.Tags.Retire`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 47.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 73.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 46.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 72.
 
 ```reaction
 when Granting.confirm (role: "moderator", user), asked by Moderation.Tags.Retire#2
@@ -5016,8 +5016,8 @@ then
 ### Moderation.Tags.Retire#4
 
 Authored path: `Moderation.Tags.Retire`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 47.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 73.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 46.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 72.
 
 ```reaction
 when Tagging.retire (tag), asked by Moderation.Tags.Retire#3
@@ -5031,8 +5031,8 @@ then
 ### Moderation.Tags.RetireRefused
 
 Authored path: `Moderation.Tags.RetireRefused`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 53.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 74.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 52.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 73.
 
 ```reaction
 when RequestBoundary.request (path: "/moderation/tags/retire", requestId, session, tag)
@@ -5045,8 +5045,8 @@ then
 ### Moderation.Tags.RetireRefused#2
 
 Authored path: `Moderation.Tags.RetireRefused`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 53.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 74.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 52.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 73.
 
 ```reaction
 when Sessioning.use (session, subject: user), asked by Moderation.Tags.RetireRefused
@@ -5057,8 +5057,8 @@ then
 ### Moderation.Tags.RetireRefused#3
 
 Authored path: `Moderation.Tags.RetireRefused`.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 53.
-- Covered by [Moderation](../design/compositions/Moderation.md), line 74.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 52.
+- Covered by [Moderation](../design/compositions/Moderation.md), line 73.
 
 ```reaction
 when Granting.confirm (role: "moderator", user), asked by Moderation.Tags.RetireRefused#2
