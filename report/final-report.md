@@ -4,7 +4,9 @@
 
 ## The problem
 
-<!-- To be written: the domain and the bad situation we set out to solve. -->
+People in online fandoms share art, write stories, and talk about their favorite books, shows, and games. Take Alice, a fan of the anime *Frieren*. She enjoys drawing two of its characters, Fern and Stark, and wants to find someone who would enjoy trading sketches of them. Her social media bio simply says “anime fan,” so someone with the same interest could visit her profile but still have no idea they had anything to talk about.
+
+Alice tries making a separate page for her interests and artwork, with a link to it in her bio. She wants the page to show what she draws and make it clear that messages about sketch swaps are welcome. After looking at other fans’ pages for ideas, she gets stuck deciding what to include and how to lay it out. She leaves the page unfinished, and the details that could help another fan start a conversation never make it onto her profile.
 
 ## Our design, and how it changed
 
