@@ -12,7 +12,15 @@
 
 ## The final implementation
 
-<!-- To be written: what we built and how. -->
+Our final implementation of Fandom Friends supports three connected tasks: introducing yourself through your fandom interests, finding people with specific interests in common, and choosing whether to exchange contact information. The web app supports English and Simplified Chinese.
+
+The bio editor lets users build a personal introduction from fandom, character, pairing, and activity tags, alongside a display name and a short description. Users can mark tags as current favorites and choose artwork or upload their own pictures for individual tags. Six card layouts, adjustable fonts, and color choices provide room for personal expression without requiring users to design a card from scratch. A live preview shows the card as they edit it. Users can save multiple bios, allowing them to prepare different introductions while keeping only one public at a time.
+
+Publishing makes the selected bio available at a shareable link. Users separately choose whether to turn on Open to New Friends, which makes their profile discoverable within the app. On Find friends, visitors can combine tags to narrow the results. For example, searching for both “Frieren” and “sketch swaps” finds people whose bios include both interests. Search recognizes alternative names and relationships between tags, so a broader fandom search can also find someone who selected a character from that fandom.
+
+The app offers two ways to connect. On Match, users receive recommendations ordered by shared tags and fandoms, with an explanation of their overlap. They can choose Interested or Pass and undo their most recent choice before moving on. Interest stays private until both people choose Interested. Alternatively, users can open someone’s bio from Find friends and send an explicit connection request, which the recipient can accept or decline. Notifications let users review incoming requests and revisit matches. In either flow, saved social links and Discord usernames become available to the other person only after mutual agreement. Conversations then continue through those external services.
+
+We built the application in TypeScript, using Bun for the server and MongoDB for persistent storage. The implementation separates responsibilities into modules that each manage their own data and actions, such as saving bios, organizing tags, publishing cards, and recording matches. Coordination rules connect these modules into complete workflows and enforce ownership and contact-sharing permissions on the server. Automated tests cover individual modules and interactions through the app’s API. A moderator interface also supports maintaining the shared tag catalog, including correcting names, merging duplicates, and managing relationships between fandoms and characters. 
 
 ## What user testing revealed, and how we improved it
 
